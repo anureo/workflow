@@ -23,6 +23,12 @@ $installedBinary = Join-Path $installDir "luft.exe"
 
 Push-Location $repoRoot
 try {
+    $runningLuft = @(Get-Process -Name "luft" -ErrorAction SilentlyContinue)
+    if ($runningLuft.Count -gt 0) {
+        Write-Host "==> Stopping running Luft process(es)"
+        $runningLuft | Stop-Process -Force -ErrorAction Stop
+    }
+
     Write-Host "==> Building Luft (release)"
     cargo build --release
     if ($LASTEXITCODE -ne 0) {

@@ -7,6 +7,7 @@
 //! error responses for all pending requests, then auto-reconnects with
 //! exponential backoff. Status messages are written to stderr.
 
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,6 +28,30 @@ const MAX_RECONNECT_DELAY_MS: u64 = 500;
 /// Tracks in-flight JSON-RPC requests. On daemon disconnect, sends error
 /// responses for pending requests, then auto-reconnects with backoff.
 pub async fn run_proxy(daemon_addr: &str, backend: Option<&str>) -> Result<()> {
+    let daemon_addr = daemon_addr.to_owned();
+    run_proxy_with_resolver(
+        move || {
+            let daemon_addr = daemon_addr.clone();
+            async move { Ok(daemon_addr) }
+        },
+        backend,
+    )
+    .await
+}
+
+/// Connect to the daemon through a resolver that may discover or start it.
+///
+/// The resolver is called before every connection attempt. This lets callers
+/// recover when the daemon behind the previous address has exited and its
+/// replacement receives a new address.
+pub async fn run_proxy_with_resolver<F, Fut>(
+    resolve_addr: F,
+    backend: Option<&str>,
+) -> Result<()>
+where
+    F: Fn() -> Fut,
+    Fut: Future<Output = Result<String>>,
+{
     let mut reconnect_attempt = 0u32;
     let mut delay = Duration::from_millis(INITIAL_RECONNECT_DELAY_MS);
 
@@ -43,18 +68,61 @@ pub async fn run_proxy(daemon_addr: &str, backend: Option<&str>) -> Result<()> {
     let stdin = tokio::io::stdin();
     let mut reader = BufReader::new(stdin);
 
-    tracing::info!(daemon_addr = %daemon_addr, backend = ?backend, "MCP proxy starting");
+    tracing::info!(backend = ?backend, "MCP proxy starting");
 
     loop {
+        let daemon_addr = match resolve_addr().await {
+            Ok(addr) => addr,
+            Err(error) => {
+                reconnect_attempt += 1;
+                if reconnect_attempt > MAX_RECONNECT_ATTEMPTS {
+                    return Err(error).context(format!(
+                        "failed to discover daemon after {} reconnect attempts",
+                        MAX_RECONNECT_ATTEMPTS
+                    ));
+                }
+                tracing::warn!(
+                    attempt = reconnect_attempt,
+                    error = %error,
+                    "daemon discovery failed, retrying"
+                );
+                tokio::time::sleep(delay).await;
+                delay = (delay + Duration::from_millis(50))
+                    .min(Duration::from_millis(MAX_RECONNECT_DELAY_MS));
+                continue;
+            }
+        };
         let url = match backend {
             Some(b) if !b.is_empty() => format!("ws://{daemon_addr}/mcp?backend={b}"),
             _ => format!("ws://{daemon_addr}/mcp"),
         };
-        let ws = connect_with_retry(&url).await?;
+        let ws = match connect_with_retry(&url).await {
+            Ok(ws) => ws,
+            Err(error) => {
+                reconnect_attempt += 1;
+                if reconnect_attempt > MAX_RECONNECT_ATTEMPTS {
+                    return Err(error).context(format!(
+                        "failed to connect to daemon after {} reconnect attempts",
+                        MAX_RECONNECT_ATTEMPTS
+                    ));
+                }
+                tracing::warn!(
+                    attempt = reconnect_attempt,
+                    error = %error,
+                    "daemon connection failed, rediscovering and retrying"
+                );
+                tokio::time::sleep(delay).await;
+                delay = (delay + Duration::from_millis(50))
+                    .min(Duration::from_millis(MAX_RECONNECT_DELAY_MS));
+                continue;
+            }
+        };
         tracing::debug!(url = %url, "connected to daemon");
 
         if reconnect_attempt > 0 {
             tracing::info!(attempt = reconnect_attempt, "reconnected to daemon");
+            reconnect_attempt = 0;
+            delay = Duration::from_millis(INITIAL_RECONNECT_DELAY_MS);
         }
 
         match run_session(

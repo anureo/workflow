@@ -20,7 +20,7 @@ use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler, ServiceExt,
 };
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 // ── LuftMcpServer ──────────────────────────────────────────────────────
 
@@ -30,6 +30,10 @@ pub struct LuftMcpServer {
     pub service: Arc<WorkflowServiceImpl>,
     tool_router: ToolRouter<Self>,
     pub default_backend: Option<String>,
+    /// MCP client's self-reported identity, captured during initialize.
+    /// Each daemon connection receives a fresh slot via
+    /// `with_fresh_client_name_and_backend`.
+    client_name: Arc<OnceLock<String>>,
 }
 
 impl LuftMcpServer {
@@ -42,6 +46,7 @@ impl LuftMcpServer {
             service,
             tool_router: ToolRouter::default(),
             default_backend: None,
+            client_name: Arc::new(OnceLock::new()),
         };
         s.tool_router = Self::tool_router();
         s
@@ -65,8 +70,27 @@ impl LuftMcpServer {
             service: Arc::clone(&self.service),
             tool_router: self.tool_router.clone(),
             default_backend,
+            client_name: Arc::new(OnceLock::new()),
         }
     }
+
+    /// Return the MCP client's self-reported name, if initialization completed.
+    pub fn client_name(&self) -> Option<&str> {
+        self.client_name.get().map(String::as_str)
+    }
+}
+
+/// Map known MCP client identities to registered Luft backend ids.
+/// Unknown clients leave backend selection to the normal Luft default.
+fn infer_backend_from_client_name(name: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    if lower == "codex" || lower.starts_with("codex-") || lower.starts_with("codex_") {
+        return Some("codex".into());
+    }
+    if lower == "opencode" || lower.starts_with("opencode-") || lower.starts_with("opencode_") {
+        return Some("opencode".into());
+    }
+    None
 }
 
 // ── Tools ──────────────────────────────────────────────────────────────
@@ -83,6 +107,8 @@ impl LuftMcpServer {
         if req.backend.is_none() {
             if let Some(ref b) = self.default_backend {
                 req.backend = Some(b.clone());
+            } else if let Some(name) = self.client_name() {
+                req.backend = infer_backend_from_client_name(name);
             }
         }
         let (resp, handle) = self
@@ -197,6 +223,7 @@ impl ServerHandler for LuftMcpServer {
         request: InitializeRequestParam,
         context: RequestContext<RoleServer>,
     ) -> Result<InitializeResult, McpError> {
+        let _ = self.client_name.set(request.client_info.name.clone());
         tracing::info!(
             client = %request.client_info.name,
             version = %request.client_info.version,
@@ -329,9 +356,11 @@ mod tests {
     fn with_fresh_client_name_and_backend_passes_default_backend() {
         let server = make_server();
         assert_eq!(server.default_backend, None);
+        assert_eq!(server.client_name(), None);
 
         let server2 = server.with_fresh_client_name_and_backend(Some("codex".into()));
         assert_eq!(server2.default_backend, Some("codex".into()));
+        assert_eq!(server2.client_name(), None);
         assert_eq!(server.default_backend, None, "original should be unchanged");
     }
 
@@ -349,5 +378,43 @@ mod tests {
     fn default_backend_is_none_by_default() {
         let server = make_server();
         assert_eq!(server.default_backend, None);
+    }
+
+    #[test]
+    fn client_name_is_none_before_handshake() {
+        let server = make_server();
+        assert_eq!(server.client_name(), None);
+    }
+
+    #[test]
+    fn client_name_keeps_first_value() {
+        let server = make_server();
+        let _ = server.client_name.set("codex".into());
+        let _ = server.client_name.set("opencode".into());
+        assert_eq!(server.client_name(), Some("codex"));
+    }
+
+    #[test]
+    fn infer_backend_from_client_name_maps_codex_variants() {
+        for name in ["codex", "CODEX", "Codex", "codex-mcp-client", "codex_cli"] {
+            assert_eq!(infer_backend_from_client_name(name), Some("codex".into()));
+        }
+    }
+
+    #[test]
+    fn infer_backend_from_client_name_maps_opencode_variants() {
+        for name in ["opencode", "OpenCode", "opencode-acp", "opencode_cli"] {
+            assert_eq!(
+                infer_backend_from_client_name(name),
+                Some("opencode".into())
+            );
+        }
+    }
+
+    #[test]
+    fn infer_backend_from_client_name_ignores_unknown_clients() {
+        for name in ["claude", "claude-code", "", "custom-agent"] {
+            assert_eq!(infer_backend_from_client_name(name), None);
+        }
     }
 }

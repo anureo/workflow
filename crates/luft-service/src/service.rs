@@ -445,7 +445,11 @@ fn summarize_output(output: &Value) -> Option<String> {
     }
     const MAX: usize = 200;
     if s.len() > MAX {
-        Some(format!("{}…", &s[..MAX]))
+        let mut end = MAX;
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        Some(format!("{}…", &s[..end]))
     } else {
         Some(s)
     }
@@ -797,6 +801,15 @@ mod tests {
         let summary = summarize_output(&big).unwrap();
         assert!(summary.ends_with('\u{2026}'));
         assert!(summary.len() < big.to_string().len());
+    }
+
+    #[test]
+    fn summarize_output_truncation_respects_char_boundary() {
+        let s = "速".repeat(300);
+        let big = json!({ "s": s });
+        let summary = summarize_output(&big).unwrap();
+        assert!(summary.ends_with('\u{2026}'));
+        assert!(summary.is_char_boundary(summary.len()));
     }
 
     #[test]
