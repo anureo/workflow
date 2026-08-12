@@ -1,13 +1,13 @@
 // ============================================================================
-// McpClient — JSON-RPC 2.0 client for the Luft MCP endpoint (/mcp).
+// McpClient — JSON-RPC 2.0 client for the Loom Workflow MCP endpoint (/mcp).
 //
-// Wraps a LuftWsClient to provide typed, Promise-based access to MCP tools
+// Wraps a Loom WorkflowWsClient to provide typed, Promise-based access to MCP tools
 // (workflow_execute, workflow_status, etc.) and resources.  Handles the
 // MCP initialize handshake, request/response correlation by JSON-RPC id,
 // and automatic re-initialization after reconnection.
 // ============================================================================
 
-import { LuftWsClient } from './ws-client.js';
+import { Loom WorkflowWsClient } from './ws-client.js';
 import type {
   ServerInfo,
   McpTool,
@@ -34,7 +34,7 @@ import { McpError as McpErrorClass, isJsonRpcResponse } from './types.js';
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export interface McpClientConfig {
-  ws: LuftWsClient;
+  ws: Loom WorkflowWsClient;
   clientInfo?: { name: string; version: string };
   protocolVersion?: string;
 }
@@ -48,13 +48,13 @@ interface PendingRequest {
 type NotificationHandler = (method: string, params: unknown) => void;
 
 const DEFAULT_PROTOCOL_VERSION = '2024-11-05';
-const DEFAULT_CLIENT_INFO = { name: 'luft-dashboard', version: '0.4.6' };
+const DEFAULT_CLIENT_INFO = { name: 'loom-workflow-dashboard', version: '0.4.6' };
 const REQUEST_TIMEOUT_MS = 30_000;
 
 // ── McpClient ─────────────────────────────────────────────────────────────
 
 export class McpClient {
-  private readonly ws: LuftWsClient;
+  private readonly ws: Loom WorkflowWsClient;
   private readonly clientInfo: { name: string; version: string };
   private readonly protocolVersion: string;
 
@@ -193,7 +193,7 @@ export class McpClient {
     return () => { this.notificationHandlers.delete(handler); };
   }
 
-  // ── Typed Luft tool wrappers ───────────────────────────────────────────
+  // ── Typed Loom Workflow tool wrappers ───────────────────────────────────────────
 
   async executeWorkflow(req: ExecuteWorkflowRequest): Promise<ExecuteWorkflowResponse> {
     return this.callTool<ExecuteWorkflowResponse>('workflow_execute', req as Record<string, unknown>);
@@ -307,7 +307,7 @@ export class McpClient {
     this.pending.clear();
   }
 
-  // Called by LuftClient when auto-reconnect is desired
+  // Called by Loom WorkflowClient when auto-reconnect is desired
   _markReconnectInit(): void {
     this._reconnectInit = true;
   }

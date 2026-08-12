@@ -2,17 +2,17 @@
 
 > **状态**：提案
 >
-> **目标**：`luft mcp serve --backend <id>` 在 daemon 已运行的情况下，也能将 backend 参数传递到 daemon，作为该连接的默认 backend。
+> **目标**：`loom-workflow mcp serve --backend <id>` 在 daemon 已运行的情况下，也能将 backend 参数传递到 daemon，作为该连接的默认 backend。
 
 ---
 
 ## 摘要
 
-**问题**：`luft mcp serve --backend codex` 只在 daemon 未运行时生效（通过 `luft daemon start --backend codex` 传递）。若 daemon 已在运行，`--backend` 被静默丢弃——Proxy 连上已有 daemon 后，backend 仍是 daemon 启动时的默认值。
+**问题**：`loom-workflow mcp serve --backend codex` 只在 daemon 未运行时生效（通过 `loom-workflow daemon start --backend codex` 传递）。若 daemon 已在运行，`--backend` 被静默丢弃——Proxy 连上已有 daemon 后，backend 仍是 daemon 启动时的默认值。
 
 **根因**：Proxy 是纯字节转发层，`run_proxy(addr)` 只收一个地址字符串，不传任何元数据到 daemon。
 
-**方案**：Proxy 连接 daemon 时，将 `--backend` 附加到 WebSocket URL 的 query string 中。Daemon 在 accept 时提取该参数，为每个连接创建带有 `default_backend` 的 `LuftMcpServer` 实例。
+**方案**：Proxy 连接 daemon 时，将 `--backend` 附加到 WebSocket URL 的 query string 中。Daemon 在 accept 时提取该参数，为每个连接创建带有 `default_backend` 的 `LoomWorkflowMcpServer` 实例。
 
 **优先级链**（`workflow_execute` 中）：
 
@@ -29,8 +29,8 @@ req.backend (显式 per-request)
 ### 1.1 场景
 
 ```
-终端 A: luft daemon start          # daemon auto-detect，首个 backend 为默认
-终端 B: luft mcp serve --backend codex
+终端 A: loom-workflow daemon start          # daemon auto-detect，首个 backend 为默认
+终端 B: loom-workflow mcp serve --backend codex
 ```
 
 期望：终端 B 的 MCP 客户端使用 `codex` 作为默认 backend。
@@ -40,11 +40,11 @@ req.backend (显式 per-request)
 ### 1.2 当前调用链
 
 ```
-luft mcp serve --backend codex
+loom-workflow mcp serve --backend codex
   │
   ├─ discover_or_autostart()
   │   ├─ daemon 已运行 → 返回 addr，backend 丢弃 ❌
-  │   └─ daemon 未运行 → spawn luft daemon start（无 --backend）
+  │   └─ daemon 未运行 → spawn loom-workflow daemon start（无 --backend）
   │
   └─ run_proxy("127.0.0.1:7878")  ← 只传地址，不传 backend
        │
@@ -70,11 +70,11 @@ luft mcp serve --backend codex
 ### 2.1 总览
 
 ```
-luft mcp serve --backend codex
+loom-workflow mcp serve --backend codex
   │
   ├─ discover_or_autostart()                            ← 不传 backend
   │   ├─ daemon 已运行 → 返回 addr
-  │   └─ daemon 未运行 → spawn luft daemon start（auto-detect）
+  │   └─ daemon 未运行 → spawn loom-workflow daemon start（auto-detect）
   │
   └─ run_proxy("127.0.0.1:7878", Some("codex"))        ← 传递 backend
        │
@@ -84,7 +84,7 @@ luft mcp serve --backend codex
        Daemon handle_connection
             │  提取 query param "backend=codex"
             ▼
-       LuftMcpServer { default_backend: Some("codex") }
+       LoomWorkflowMcpServer { default_backend: Some("codex") }
             │
             ▼
        workflow_execute 时:
@@ -120,19 +120,19 @@ Query param 是最简方案：Proxy 改一行 URL 拼接，daemon 在 `accept_hd
 
 ### 2.4 多连接隔离
 
-每个 WS 连接通过 `with_fresh_client_name_and_backend` 创建独立的 `LuftMcpServer`：
+每个 WS 连接通过 `with_fresh_client_name_and_backend` 创建独立的 `LoomWorkflowMcpServer`：
 
 ```
 Daemon
   │
   ├─ WS conn 1 (from Proxy --backend codex)
-  │   LuftMcpServer { default_backend: Some("codex") }
+  │   LoomWorkflowMcpServer { default_backend: Some("codex") }
   │
   ├─ WS conn 2 (from Proxy --backend opencode)
-  │   LuftMcpServer { default_backend: Some("opencode") }
+  │   LoomWorkflowMcpServer { default_backend: Some("opencode") }
   │
   └─ WS conn 3 (from Proxy, no --backend)
-      LuftMcpServer { default_backend: None }
+      LoomWorkflowMcpServer { default_backend: None }
 ```
 
 所有连接共享 `WorkflowServiceImpl`（`Arc`），但 backend 默认值 per-connection 隔离。
@@ -143,12 +143,12 @@ Daemon
 
 | 文件 | 改动 | 量 |
 |------|------|-----|
-| `crates/luft-mcp/src/proxy.rs` | `run_proxy` 签名增加 `backend: Option<&str>`；URL 拼接 `?backend=...` | ~10 行 |
-| `crates/luft-cli/src/commands/mcp_server.rs` | 不传 backend 给 `discover_or_autostart`，只传给 `run_proxy` | ~3 行 |
-| `crates/luft-cli/src/commands/daemon.rs` | **移除 `--backend` flag**（DaemonSubcommand::Start、run_foreground、spawn_detached） | ~15 行 |
-| `crates/luft-daemon/src/autostart.rs` | **移除 `backend` 参数**（discover_or_autostart 签名） | ~5 行 |
-| `crates/luft-daemon/src/server.rs` | `accept_async` → `accept_hdr_async`；提取 query param；`Arc<LuftMcpServer>` | ~25 行 |
-| `crates/luft-mcp/src/server_rmcp.rs` | 新增 `default_backend` + `with_fresh_client_name_and_backend`；删除 `client_name`、`is_codex`、`with_fresh_client_name`、`infer_backend_from_client_name`；调整 `workflow_execute` 优先级 | ~40 行 |
+| `crates/loom-workflow-mcp/src/proxy.rs` | `run_proxy` 签名增加 `backend: Option<&str>`；URL 拼接 `?backend=...` | ~10 行 |
+| `crates/loom-workflow-cli/src/commands/mcp_server.rs` | 不传 backend 给 `discover_or_autostart`，只传给 `run_proxy` | ~3 行 |
+| `crates/loom-workflow-cli/src/commands/daemon.rs` | **移除 `--backend` flag**（DaemonSubcommand::Start、run_foreground、spawn_detached） | ~15 行 |
+| `crates/loom-workflow-daemon/src/autostart.rs` | **移除 `backend` 参数**（discover_or_autostart 签名） | ~5 行 |
+| `crates/loom-workflow-daemon/src/server.rs` | `accept_async` → `accept_hdr_async`；提取 query param；`Arc<LoomWorkflowMcpServer>` | ~25 行 |
+| `crates/loom-workflow-mcp/src/server_rmcp.rs` | 新增 `default_backend` + `with_fresh_client_name_and_backend`；删除 `client_name`、`is_codex`、`with_fresh_client_name`、`infer_backend_from_client_name`；调整 `workflow_execute` 优先级 | ~40 行 |
 | `docs/design/backend-per-request.md` | 更新优先级链（增加 proxy backend 层） | ~5 行 |
 
 无新增依赖。Backend ID 不含特殊字符，无需 URL decode。
@@ -198,8 +198,8 @@ async fn connect_with_retry(url: &str) -> Result<WebSocketStream<...>> {
 
 ```rust
 pub async fn serve(args: McpServeArgs) -> Result<()> {
-    let addr = luft_daemon::discover_or_autostart().await?;
-    luft_mcp::proxy::run_proxy(&addr, args.backend.as_deref()).await?;
+    let addr = loom_workflow_daemon::discover_or_autostart().await?;
+    loom_workflow_mcp::proxy::run_proxy(&addr, args.backend.as_deref()).await?;
     Ok(())
 }
 ```
@@ -212,7 +212,7 @@ pub async fn serve(args: McpServeArgs) -> Result<()> {
 #[derive(Debug, Subcommand)]
 pub enum DaemonSubcommand {
     Start {
-        #[arg(long, default_value_t = luft_daemon::autostart::DEFAULT_PORT)]
+        #[arg(long, default_value_t = loom_workflow_daemon::autostart::DEFAULT_PORT)]
         port: u16,
         // ⬇ REMOVED: backend: Option<String>,
         #[arg(long)]
@@ -230,7 +230,7 @@ async fn run_foreground(port: u16) -> Result<()> {
     if ids.is_empty() {
         ids.push("mock");
     }
-    let mut reg = luft_core::scheduler::BackendRegistry::new();
+    let mut reg = loom_workflow_core::scheduler::BackendRegistry::new();
     for id in &ids {
         match backend::create_backend(id, false, None) {
             Ok(b) => {
@@ -242,7 +242,7 @@ async fn run_foreground(port: u16) -> Result<()> {
     }
     // 不再有 `if let Some(ref id) = default_backend` 分支
     println!("Daemon backends: {}", ids.join(", "));
-    let luft = luft::Luft::builder().registry(reg).build()?;
+    let loom-workflow = loom-workflow::LoomWorkflow::builder().registry(reg).build()?;
     // ...
 }
 ```
@@ -273,10 +273,10 @@ pub async fn discover_or_autostart() -> Result<String> {
 
 ### 4.5 `server.rs` — 提取 query param
 
-accept loop 改为传递 `Arc<LuftMcpServer>`：
+accept loop 改为传递 `Arc<LoomWorkflowMcpServer>`：
 
 ```rust
-let mcp_server = Arc::new(LuftMcpServer::new(luft));
+let mcp_server = Arc::new(LoomWorkflowMcpServer::new(loom-workflow));
 
 loop {
     // ...
@@ -295,7 +295,7 @@ loop {
 async fn handle_connection(
     stream: tokio::net::TcpStream,
     peer: std::net::SocketAddr,
-    mcp_server: Arc<LuftMcpServer>,
+    mcp_server: Arc<LoomWorkflowMcpServer>,
 ) -> Result<()> {
     let backend: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
 
@@ -318,7 +318,7 @@ async fn handle_connection(
 
     let server = mcp_server.with_fresh_client_name_and_backend(backend.into_inner());
     info!(%peer, backend = ?server.default_backend, "connection routed to /mcp");
-    luft_mcp::ws_transport::serve_ws(server, ws_stream).await?;
+    loom_workflow_mcp::ws_transport::serve_ws(server, ws_stream).await?;
     Ok(())
 }
 ```
@@ -328,7 +328,7 @@ async fn handle_connection(
 新增字段：
 
 ```rust
-pub struct LuftMcpServer {
+pub struct LoomWorkflowMcpServer {
     pub service: Arc<WorkflowServiceImpl>,
     tool_router: ToolRouter<Self>,
     // REMOVED: client_name: Arc<OnceLock<String>>,
@@ -371,7 +371,7 @@ pub fn with_fresh_client_name_and_backend(&self, default_backend: Option<String>
 `new()` 初始化：
 
 ```rust
-pub fn new(luft: Luft) -> Self {
+pub fn new(loom-workflow: Loom Workflow) -> Self {
     // ...
     let mut s = Self {
         service,
@@ -437,28 +437,28 @@ fn infer_backend_from_client_name(name: &str) -> Option<String> {
 ### 场景 A：daemon 已在运行
 
 ```
-luft mcp serve --backend codex
+loom-workflow mcp serve --backend codex
   → discover_or_autostart()
       → daemon 已运行，返回 "127.0.0.1:7878"
   → run_proxy("127.0.0.1:7878", Some("codex"))
   → connect_async("ws://127.0.0.1:7878/mcp?backend=codex")
   → daemon accept_hdr_async → 提取 backend=codex
-  → LuftMcpServer { default_backend: Some("codex") }
+  → LoomWorkflowMcpServer { default_backend: Some("codex") }
   → workflow_execute 时 req.backend 为 None → 取 self.default_backend → "codex" ✅
 ```
 
 ### 场景 B：daemon 未运行，自动拉起
 
 ```
-luft mcp serve --backend codex
+loom-workflow mcp serve --backend codex
   → discover_or_autostart()
       → daemon 未运行
-      → spawn "luft daemon start --foreground"（无 --backend）
+      → spawn "loom-workflow daemon start --foreground"（无 --backend）
       → daemon auto-detect 所有可用 backend，首个为默认
   → run_proxy("127.0.0.1:7878", Some("codex"))
   → connect_async("ws://127.0.0.1:7878/mcp?backend=codex")
   → daemon accept_hdr_async → 提取 backend=codex
-  → LuftMcpServer { default_backend: Some("codex") }
+  → LoomWorkflowMcpServer { default_backend: Some("codex") }
   → query param 覆盖 daemon 默认 → "codex" ✅
 ```
 
@@ -470,9 +470,9 @@ luft mcp serve --backend codex
 
 | 场景 | 行为 |
 |------|------|
-| `luft mcp serve`（无 `--backend`） | `run_proxy(addr, None)` → URL 无 query param → `default_backend` 为 `None` → 走 registry 默认 |
-| `luft daemon start` | 不再接受 `--backend`，纯 auto-detect |
-| `luft run`（CLI 直连 daemon） | 不受影响，CLI 不经过 Proxy |
+| `loom-workflow mcp serve`（无 `--backend`） | `run_proxy(addr, None)` → URL 无 query param → `default_backend` 为 `None` → 走 registry 默认 |
+| `loom-workflow daemon start` | 不再接受 `--backend`，纯 auto-detect |
+| `loom-workflow run`（CLI 直连 daemon） | 不受影响，CLI 不经过 Proxy |
 | 旧版 Proxy + 新版 daemon | 旧 Proxy 不传 query param → `default_backend = None` → 行为等同升级前 |
 | 新版 Proxy + 旧版 daemon | 新版 Proxy 传 `?backend=codex` → 旧 daemon 忽略 query param → 无负面影响 |
 | `workflow_execute(backend="mock")` 显式传入 | 仍优先于所有默认值（不受影响） |
@@ -530,11 +530,11 @@ Lua agent({backend="..."})
 
 否决：破坏 Proxy 的纯转发模型；增加 Proxy 复杂度；需要解析每一条 JSON-RPC 消息。
 
-### 9.2 per-connection `Luft` 实例
+### 9.2 per-connection `Loom Workflow` 实例
 
-> 每个连接创建独立的 `Luft`（通过 `with_default_backend`），而非共享 `WorkflowServiceImpl`。
+> 每个连接创建独立的 `Loom Workflow`（通过 `with_default_backend`），而非共享 `WorkflowServiceImpl`。
 
-否决：`Luft` 包含 `active_runs`（`Arc<Mutex<HashMap>>`），多实例会导致 cancel/list 等操作无法跨连接工作。
+否决：`Loom Workflow` 包含 `active_runs`（`Arc<Mutex<HashMap>>`），多实例会导致 cancel/list 等操作无法跨连接工作。
 
 ### 9.3 修改 `discover_or_autostart` 返回 backend
 

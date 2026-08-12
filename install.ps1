@@ -1,9 +1,9 @@
-# Luft binary installer (Windows).
+# Loom Workflow binary installer (Windows).
 #
 # Install latest:
-#   irm https://raw.githubusercontent.com/hi-youichi/luft/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.ps1 | iex
 # Install a specific version:
-#   $v = 'v0.3.3'; & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hi-youichi/luft/main/install.ps1))) -Version $v
+#   $v = 'v0.3.3'; & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.ps1))) -Version $v
 # Run directly:
 #   .\install.ps1 [-Version v0.3.3] [-InstallDir DIR] [-SkipVerify]
 
@@ -23,29 +23,29 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 
 if ($Help) {
     Write-Host @"
-Luft installer (Windows)
+Loom Workflow installer (Windows)
 
 Usage:
-  irm https://raw.githubusercontent.com/hi-youichi/luft/main/install.ps1 | iex
+  irm https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.ps1 | iex
   .\install.ps1 [-Version v0.3.3] [-InstallDir DIR] [-SkipVerify]
 
 Options:
   -Version <ver>      Version to install, e.g. v0.3.3 (default: latest)
-  -InstallDir <dir>   Install directory (default: %USERPROFILE%\.luft\bin)
+  -InstallDir <dir>   Install directory (default: %USERPROFILE%\.loom\bin)
   -SkipVerify         Skip SHA256 verification (not recommended)
   -Help               Show this help
 
 Environment:
-  LUFT_VERSION        Override version
-  LUFT_INSTALL_DIR    Override install directory
+  LOOM_WORKFLOW_VERSION        Override version
+  LOOM_WORKFLOW_INSTALL_DIR    Override install directory
 "@
     return
 }
 
-$Repo = "hi-youichi/luft"
-if (-not $Version)    { $Version = $env:LUFT_VERSION }
-if (-not $InstallDir) { $InstallDir = $env:LUFT_INSTALL_DIR }
-if (-not $InstallDir) { $InstallDir = Join-Path $env:USERPROFILE ".luft\bin" }
+$Repo = "hi-youichi/loom-workflow"
+if (-not $Version)    { $Version = $env:LOOM_WORKFLOW_VERSION }
+if (-not $InstallDir) { $InstallDir = $env:LOOM_WORKFLOW_INSTALL_DIR }
+if (-not $InstallDir) { $InstallDir = Join-Path $env:USERPROFILE ".loom\bin" }
 
 # ---- platform check ----
 $arch = $env:PROCESSOR_ARCHITECTURE
@@ -53,10 +53,10 @@ if ($arch -notin @("AMD64", "x64")) {
     throw "Unsupported architecture: $arch (only x86_64 Windows builds are available)"
 }
 
-$Asset   = "luft-x86_64-windows-msvc"
+$Asset   = "loom-workflow-x86_64-windows-msvc"
 $Ext     = "zip"
 $Archive = "$Asset.$Ext"
-$Binary  = "luft.exe"
+$Binary  = "loom-workflow.exe"
 
 # ---- build download url ----
 if (-not $Version) {
@@ -68,10 +68,10 @@ if (-not $Version) {
     $VersionDisplay = "v$Version"
 }
 
-Write-Host "==> Installing luft $VersionDisplay ($Archive) to $InstallDir"
+Write-Host "==> Installing loom-workflow $VersionDisplay ($Archive) to $InstallDir"
 
 # ---- temp workspace ----
-$Tmp = Join-Path $env:TEMP "luft-install-$(Get-Random)"
+$Tmp = Join-Path $env:TEMP "loom-workflow-install-$(Get-Random)"
 New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
 try {
     Write-Host "==> Downloading $Archive"
@@ -123,25 +123,25 @@ try {
     & (Join-Path $InstallDir $Binary) --version
 
     # ---- post-install setup (best effort) ----
-    Write-Host "==> Running 'luft install' (post-install setup)"
-    $luftExe = Join-Path $InstallDir $Binary
+    Write-Host "==> Running 'loom-workflow install' (post-install setup)"
+    $loomWorkflowExe = Join-Path $InstallDir $Binary
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & $luftExe install
+    & $loomWorkflowExe install
     $code = $LASTEXITCODE
     $ErrorActionPreference = $prevEAP
     if ($null -ne $code -and $code -ne 0) {
-        Write-Host "    'luft install' exited with $code (non-fatal)."
-        Write-Host "    Re-run it later after installing an agent:  $luftExe install"
+        Write-Host "    'loom-workflow install' exited with $code (non-fatal)."
+        Write-Host "    Re-run it later after installing an agent:  $loomWorkflowExe install"
     } else {
         Write-Host "    OK"
     }
 
     Write-Host ""
-    Write-Host "==> luft $VersionDisplay installed to $(Join-Path $InstallDir $Binary)"
+    Write-Host "==> loom-workflow $VersionDisplay installed to $(Join-Path $InstallDir $Binary)"
     Write-Host ""
     Write-Host "Next steps:"
-    Write-Host "  Open a new terminal (to reload PATH), then:  luft --version"
+    Write-Host "  Open a new terminal (to reload PATH), then:  loom-workflow --version"
 } finally {
     Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue
 }

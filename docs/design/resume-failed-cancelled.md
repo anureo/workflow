@@ -10,7 +10,7 @@
 
 ### 1.1 现状
 
-当前 Luft 只允许 `Running` 状态的 run 被 resume。`Failed` 和 `Cancelled` 被 `check_resumable()` 和 `resolve_resume()` 双重拦截：
+当前 Loom Workflow 只允许 `Running` 状态的 run 被 resume。`Failed` 和 `Cancelled` 被 `check_resumable()` 和 `resolve_resume()` 双重拦截：
 
 ```
 check_resumable (run.rs:181-186)
@@ -76,7 +76,7 @@ Resume 的执行模型是**Lua 脚本从头重新执行**，靠 journal cache �
 
 ### 3.1 放开门控：`check_resumable`
 
-**文件**：`crates/luft/src/run.rs:168-194`
+**文件**：`crates/loom-workflow/src/run.rs:168-194`
 
 ```rust
 // 之前：阻止 Completed | Cancelled | Failed
@@ -97,7 +97,7 @@ if matches!(status, CheckpointStatus::Completed) {
 
 ### 3.2 放开门控：`resolve_resume`
 
-**文件**：`crates/luft/src/run.rs:198-230`
+**文件**：`crates/loom-workflow/src/run.rs:198-230`
 
 ```rust
 // 之前：bail on Completed | Cancelled | Failed
@@ -116,7 +116,7 @@ if matches!(checkpoint.status, CheckpointStatus::Completed) {
 
 ### 3.3 智能 cache 查询：`single.rs`
 
-**文件**：`crates/luft-runtime/src/sdk/agent/single.rs:39-52`
+**文件**：`crates/loom-workflow-runtime/src/sdk/agent/single.rs:39-52`
 
 当前代码无条件返回任何缓存结果（包括 error）：
 
@@ -159,7 +159,7 @@ if let Some(ref j) = journal {
 
 ### 3.4 重置 checkpoint 状态：`prepare`
 
-**文件**：`crates/luft/src/run.rs:308-341`
+**文件**：`crates/loom-workflow/src/run.rs:308-341`
 
 Resume 时 `journal.open(run_id)` 之后，需要将 checkpoint 状态重置为 `running`：
 
@@ -175,7 +175,7 @@ if spec.resuming {
 }
 ```
 
-**新增方法** `reset_status_to_running`（`crates/luft-core/src/state.rs`）：
+**新增方法** `reset_status_to_running`（`crates/loom-workflow-core/src/state.rs`）：
 
 ```rust
 pub fn reset_status_to_running(&self, _run_id: RunId) {
@@ -203,7 +203,7 @@ pub fn reset_status_to_running(&self, _run_id: RunId) {
 
 ### 3.5 放开辅助查找：`find_resumable_by_task`
 
-**文件**：`crates/luft/src/run.rs:249-269`
+**文件**：`crates/loom-workflow/src/run.rs:249-269`
 
 ```rust
 // 之前：只匹配 Running
@@ -223,11 +223,11 @@ if cp.task == task && !matches!(cp.status, CheckpointStatus::Completed) {
 
 | 文件 | 改动类型 | 说明 |
 |---|---|---|
-| `crates/luft/src/run.rs` | 修改 | `check_resumable`、`resolve_resume`、`find_resumable_by_task` |
-| `crates/luft-runtime/src/sdk/agent/single.rs` | 修改 | cache 查询只跳过 ok |
-| `crates/luft-runtime/src/sdk/agent/parallel.rs` | 修改 | `has_completed` 只对 ok 返回 true |
-| `crates/luft-core/src/state.rs` | 新增方法 | `reset_status_to_running` |
-| `crates/luft/src/run.rs` `prepare()` | 修改 | resume 时调用 `reset_status_to_running` |
+| `crates/loom-workflow/src/run.rs` | 修改 | `check_resumable`、`resolve_resume`、`find_resumable_by_task` |
+| `crates/loom-workflow-runtime/src/sdk/agent/single.rs` | 修改 | cache 查询只跳过 ok |
+| `crates/loom-workflow-runtime/src/sdk/agent/parallel.rs` | 修改 | `has_completed` 只对 ok 返回 true |
+| `crates/loom-workflow-core/src/state.rs` | 新增方法 | `reset_status_to_running` |
+| `crates/loom-workflow/src/run.rs` `prepare()` | 修改 | resume 时调用 `reset_status_to_running` |
 
 ---
 

@@ -6,7 +6,7 @@
 // server sends "complete".  The session can be cancelled at any time.
 // ============================================================================
 
-import { LuftWsClient } from './ws-client.js';
+import { Loom WorkflowWsClient } from './ws-client.js';
 import type {
   WsClientConfig,
 } from './ws-client.js';
@@ -42,11 +42,11 @@ export interface RunCompleteResult {
 // ── RunClient ─────────────────────────────────────────────────────────────
 
 export class RunClient {
-  private readonly ws: LuftWsClient;
+  private readonly ws: Loom WorkflowWsClient;
   private activeSession: RunSessionImpl | null = null;
   private unsubMessage: (() => void) | null = null;
 
-  constructor(ws: LuftWsClient) {
+  constructor(ws: Loom WorkflowWsClient) {
     this.ws = ws;
     this.unsubMessage = this.ws.onMessage((data) => this.handleMessage(data));
   }
@@ -57,10 +57,10 @@ export class RunClient {
 
   async start(options: StartOptions): Promise<RunSession> {
     if (this.activeSession) {
-      throw new LuftWsErrorWrapper('A run session is already active');
+      throw new Loom WorkflowWsErrorWrapper('A run session is already active');
     }
     if (!options.script && !options.resumeFromId) {
-      throw new LuftWsErrorWrapper('Either script or resumeFromId must be provided');
+      throw new Loom WorkflowWsErrorWrapper('Either script or resumeFromId must be provided');
     }
 
     await this.ws.connect();
@@ -79,7 +79,7 @@ export class RunClient {
         if (!session.runId) {
           this.activeSession = null;
           session.dispose();
-          reject(new LuftWsErrorWrapper('Timeout waiting for run to start'));
+          reject(new Loom WorkflowWsErrorWrapper('Timeout waiting for run to start'));
         }
       }, 15_000);
 
@@ -128,7 +128,7 @@ export class RunClient {
 // ── RunSessionImpl ────────────────────────────────────────────────────────
 
 class RunSessionImpl implements RunSession {
-  private readonly ws: LuftWsClient;
+  private readonly ws: Loom WorkflowWsClient;
   private _runId = '';
   private _done = false;
 
@@ -143,7 +143,7 @@ class RunSessionImpl implements RunSession {
 
   private startedCallback: ((err: Error | null) => void) | null = null;
 
-  constructor(ws: LuftWsClient, initialEventHandler?: (e: AgentEvent) => void) {
+  constructor(ws: Loom WorkflowWsClient, initialEventHandler?: (e: AgentEvent) => void) {
     this.ws = ws;
     if (initialEventHandler) {
       this.eventHandlers.add(initialEventHandler);
@@ -241,7 +241,7 @@ class RunSessionImpl implements RunSession {
         break;
       }
       case 'error': {
-        const err = new LuftWsErrorWrapper(msg.message);
+        const err = new Loom WorkflowWsErrorWrapper(msg.message);
         if (!this._runId) {
           this.startedCallback?.(err);
           this.startedCallback = null;
@@ -265,15 +265,15 @@ class RunSessionImpl implements RunSession {
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
-class LuftWsErrorWrapper extends Error {
+class Loom WorkflowWsErrorWrapper extends Error {
   readonly code = 'RUN_SESSION_ERROR';
   constructor(message: string) {
     super(message);
-    this.name = 'LuftWsError';
+    this.name = 'Loom WorkflowWsError';
   }
 }
 
 export function createRunClient(config: WsClientConfig): RunClient {
-  const ws = new LuftWsClient({ reconnect: false, ...config });
+  const ws = new Loom WorkflowWsClient({ reconnect: false, ...config });
   return new RunClient(ws);
 }

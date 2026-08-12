@@ -54,7 +54,7 @@ export interface BackendAPI {
   delete(id: string): Promise<DeleteBackendResponse>
 }
 
-export interface LuftAPI {
+export interface Loom WorkflowAPI {
   runs: RunAPI
   stats: StatsAPI
   system: SystemAPI

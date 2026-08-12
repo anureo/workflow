@@ -1,6 +1,6 @@
 # GitHub CI Documentation
 
-This document describes the GitHub CI/CD setup for the Luft project, which automates building, testing, and releasing binary artifacts across multiple platforms.
+This document describes the GitHub CI/CD setup for the Loom Workflow project, which automates building, testing, and releasing binary artifacts across multiple platforms.
 
 ## Workflows Overview
 
@@ -98,22 +98,22 @@ git push origin v0.3.3
 
 Release binaries are automatically uploaded to GitHub Releases under the specific release version. Available formats:
 
-- **Linux**: `luft-x86_64-linux-gnu.gz` and `luft-x86_64-linux-musl.gz`
-- **Windows**: `luft-x86_64-windows-msvc.exe.zip`
-- **macOS**: `luft-x86_64-apple-darwin.gz` and `luft-aarch64-apple-darwin.gz`
+- **Linux**: `loom-workflow-x86_64-linux-gnu.gz` and `loom-workflow-x86_64-linux-musl.gz`
+- **Windows**: `loom-workflow-x86_64-windows-msvc.exe.zip`
+- **macOS**: `loom-workflow-x86_64-apple-darwin.gz` and `loom-workflow-aarch64-apple-darwin.gz`
 
 ### Installation
 
 After downloading and extracting:
 ```bash
 # Linux/macOS
-gunzip luft-x86_64-linux-gnu.gz
-chmod +x luft-x86_64-linux-gnu
-./luft-x86_64-linux-gnu --version
+gunzip loom-workflow-x86_64-linux-gnu.gz
+chmod +x loom-workflow-x86_64-linux-gnu
+./loom-workflow-x86_64-linux-gnu --version
 
 # Windows
-unzip luft-x86_64-windows-msvc.exe.zip
-luft-x86_64-windows-msvc.exe --version
+unzip loom-workflow-x86_64-windows-msvc.exe.zip
+loom-workflow-x86_64-windows-msvc.exe --version
 ```
 
 ## Build Optimization
@@ -152,7 +152,7 @@ luft-x86_64-windows-msvc.exe --version
 
 ## Contributing
 
-When contributing to the Luft project:
+When contributing to the Loom Workflow project:
 
 1. Ensure all CI checks pass before creating PR
 2. Follow semantic versioning for release tags

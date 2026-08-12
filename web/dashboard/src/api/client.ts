@@ -1,5 +1,5 @@
 // ============================================================================
-// LuftClient — Unified facade combining MCP query API and real-time run
+// Loom WorkflowClient — Unified facade combining MCP query API and real-time run
 // session streaming.
 //
 // Manages a persistent MCP WebSocket connection for queries (list runs, get
@@ -7,7 +7,7 @@
 // session.  Exposes both through a single, ergonomic interface.
 // ============================================================================
 
-import { LuftWsClient } from './ws-client.js';
+import { Loom WorkflowWsClient } from './ws-client.js';
 import type { WsClientConfig } from './ws-client.js';
 import { McpClient } from './mcp-client.js';
 import type { McpClientConfig } from './mcp-client.js';
@@ -32,7 +32,7 @@ import type {
 
 // ── Configuration ─────────────────────────────────────────────────────────
 
-export interface LuftClientConfig {
+export interface Loom WorkflowClientConfig {
   url: string;
   backend?: string;
   reconnect?: WsClientConfig['reconnect'];
@@ -51,19 +51,19 @@ function buildWsUrl(base: string, path: string, backend?: string): string {
   return url;
 }
 
-// ── LuftClient ────────────────────────────────────────────────────────────
+// ── Loom WorkflowClient ────────────────────────────────────────────────────────────
 
-export class LuftClient {
+export class Loom WorkflowClient {
   private readonly baseUrl: string;
   private readonly backend?: string;
-  private readonly mcpWs: LuftWsClient;
+  private readonly mcpWs: Loom WorkflowWsClient;
   readonly mcp: McpClient;
 
-  constructor(config: LuftClientConfig) {
+  constructor(config: Loom WorkflowClientConfig) {
     this.baseUrl = config.url;
     this.backend = config.backend;
 
-    this.mcpWs = new LuftWsClient({
+    this.mcpWs = new Loom WorkflowWsClient({
       url: buildWsUrl(config.url, '/mcp', config.backend),
       reconnect: config.reconnect ?? true,
       reconnectOptions: config.reconnectOptions,
@@ -149,7 +149,7 @@ export class LuftClient {
   // ── Run session streaming ──────────────────────────────────────────────
 
   createRunSession(options: StartOptions): Promise<RunSession> {
-    const runWs = new LuftWsClient({
+    const runWs = new Loom WorkflowWsClient({
       url: buildWsUrl(this.baseUrl, '/run', this.backend),
       reconnect: false,
       connectTimeoutMs: 15_000,

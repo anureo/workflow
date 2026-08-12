@@ -1,9 +1,9 @@
 // ============================================================================
-// Luft Dashboard API — Public Surface
+// Loom Workflow Dashboard API — Public Surface
 // ============================================================================
 
 // Core transport
-export { LuftWsClient } from './ws-client.js';
+export { Loom WorkflowWsClient } from './ws-client.js';
 export type {
   WsClientConfig,
   ReconnectOptions,
@@ -22,8 +22,8 @@ export type {
 } from './run-client.js';
 
 // Unified facade
-export { LuftClient } from './client.js';
-export type { LuftClientConfig } from './client.js';
+export { Loom WorkflowClient } from './client.js';
+export type { Loom WorkflowClientConfig } from './client.js';
 
 // All protocol types and errors
 export type {
@@ -88,7 +88,7 @@ export type {
 } from './types.js';
 
 export {
-  LuftWsError,
+  Loom WorkflowWsError,
   McpError,
   isRunServerMessage,
   isJsonRpcResponse,

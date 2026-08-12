@@ -1,10 +1,10 @@
 <##
 .SYNOPSIS
-    Build Luft in release mode and install the binary for the current user.
+    Build Loom Workflow in release mode and install the binary for the current user.
 
 .DESCRIPTION
     Runs `cargo build --release`, copies the resulting binary to
-    %USERPROFILE%\.luft\bin, then runs `luft install` using that exact binary.
+    %USERPROFILE%\.loom\bin, then runs `loom-workflow install` using that exact binary.
 
 .EXAMPLE
     .\scripts\build-install.ps1
@@ -17,19 +17,19 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\")).Path
-$releaseBinary = Join-Path $repoRoot "target\release\luft.exe"
-$installDir = Join-Path $env:USERPROFILE ".luft\bin"
-$installedBinary = Join-Path $installDir "luft.exe"
+$releaseBinary = Join-Path $repoRoot "target\release\loom-workflow.exe"
+$installDir = Join-Path $env:USERPROFILE ".loom\bin"
+$installedBinary = Join-Path $installDir "loom-workflow.exe"
 
 Push-Location $repoRoot
 try {
-    $runningLuft = @(Get-Process -Name "luft" -ErrorAction SilentlyContinue)
-    if ($runningLuft.Count -gt 0) {
-        Write-Host "==> Stopping running Luft process(es)"
-        $runningLuft | Stop-Process -Force -ErrorAction Stop
+    $runningLoom Workflow = @(Get-Process -Name "loom-workflow" -ErrorAction SilentlyContinue)
+    if ($runningLoom Workflow.Count -gt 0) {
+        Write-Host "==> Stopping running Loom Workflow process(es)"
+        $runningLoom Workflow | Stop-Process -Force -ErrorAction Stop
     }
 
-    Write-Host "==> Building Luft (release)"
+    Write-Host "==> Building Loom Workflow (release)"
     cargo build --release
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build --release failed with exit code $LASTEXITCODE"
@@ -43,7 +43,7 @@ try {
     New-Item -ItemType Directory -Path $installDir -Force | Out-Null
     Copy-Item -LiteralPath $releaseBinary -Destination $installedBinary -Force
 
-    # Make the current PowerShell process resolve `luft` from the freshly
+    # Make the current PowerShell process resolve `loom-workflow` from the freshly
     # installed location, while also invoking the exact copied binary below.
     if (($env:PATH -split ';') -notcontains $installDir) {
         $env:PATH = "$installDir;$env:PATH"
@@ -52,17 +52,17 @@ try {
     Write-Host "==> Verifying installed binary"
     & $installedBinary --version
     if ($LASTEXITCODE -ne 0) {
-        throw "Installed Luft binary failed version check"
+        throw "Installed Loom Workflow binary failed version check"
     }
 
-    Write-Host "==> Running luft install"
+    Write-Host "==> Running loom-workflow install"
     & $installedBinary install
     if ($LASTEXITCODE -ne 0) {
-        throw "luft install failed with exit code $LASTEXITCODE"
+        throw "loom-workflow install failed with exit code $LASTEXITCODE"
     }
 
     Write-Host ""
-    Write-Host "==> Luft installed successfully: $installedBinary" -ForegroundColor Green
+    Write-Host "==> Loom Workflow installed successfully: $installedBinary" -ForegroundColor Green
 }
 finally {
     Pop-Location

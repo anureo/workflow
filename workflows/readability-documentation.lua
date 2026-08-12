@@ -1,5 +1,5 @@
 --------------------------------------------
--- Goal: Produce a complete, source-grounded readability improvement document for Luft
+-- Goal: Produce a complete, source-grounded readability improvement document for Loom Workflow
 -- Arch:
 --   discover ==> inspect in parallel ==> draft ==> verify ==> report
 -- Flow: repository map -> evidence findings[] -> draft document -> verified document
@@ -30,7 +30,7 @@ function main()
   local discovery = agent({
     name = "readability-discover",
     description = "Map the repository and current working tree",
-    prompt = "你是 Luft 项目的仓库分析员。只读检查当前工作区 C:\\Users\\heycj\\dev\\luft。使用 rg、git status、git diff --stat、Get-Content 等工具，盘点 workspace/crates、CLI 入口、Luft facade、runtime/scheduler、journal/storage、MCP/service、测试和现有 docs。必须区分当前工作树未提交修改与基线代码，不要修改文件。输出普通文本，包含真实相对路径、符号、行号、主要执行链路、文档现状和可读性热点。"
+    prompt = "你是 Loom Workflow 项目的仓库分析员。只读检查当前工作区 C:\\Users\\heycj\\dev\\loom-workflow。使用 rg、git status、git diff --stat、Get-Content 等工具，盘点 workspace/crates、CLI 入口、Loom Workflow facade、runtime/scheduler、journal/storage、MCP/service、测试和现有 docs。必须区分当前工作树未提交修改与基线代码，不要修改文件。输出普通文本，包含真实相对路径、符号、行号、主要执行链路、文档现状和可读性热点。"
   })
   if not discovery.ok then
     report({ error = "discovery failed", status = discovery.status })
@@ -48,7 +48,7 @@ function main()
     return {
       name = "readability-" .. item.name,
       description = "Review readability: " .. item.name,
-      prompt = "请只读审查 Luft 项目 C:\\Users\\heycj\\dev\\luft，不要修改文件。\n\n仓库盘点：\n"
+      prompt = "请只读审查 Loom Workflow 项目 C:\\Users\\heycj\\dev\\loom-workflow，不要修改文件。\n\n仓库盘点：\n"
         .. output_of(discovery)
         .. "\n\n你的审查角度：" .. item.focus
         .. "\n\n请回到真实源文件核验，输出 5-12 条高价值发现。每条包括：P0/P1/P2 优先级、相对路径、符号或行号、代码证据、理解成本、具体建议、收益、成本/行为风险。明确哪些问题来自当前未提交改动，哪些属于基线问题。不要把纯风格偏好当成缺陷。"
@@ -64,7 +64,7 @@ function main()
   local draft = agent({
     name = "readability-draft",
     description = "Write the complete readability improvement plan",
-    prompt = "你是技术设计文档作者。请基于仓库盘点和三份独立审查，为 Luft 编写一份完整、可执行、基于源码证据的中文可读性改进文档。\n\n仓库盘点：\n"
+    prompt = "你是技术设计文档作者。请基于仓库盘点和三份独立审查，为 Loom Workflow 编写一份完整、可执行、基于源码证据的中文可读性改进文档。\n\n仓库盘点：\n"
       .. output_of(discovery)
       .. "\n\n独立审查：\n"
       .. table.concat(review_text, "\n\n--- REVIEW ---\n")
@@ -90,7 +90,7 @@ function main()
   local verification = agent({
     name = "readability-doc-verify",
     description = "Verify the generated readability document",
-    prompt = "请审查文档 " .. document_path .. " 与当前 Luft 源码的一致性。只读，不要修改文件。逐项检查：引用的路径/符号/行号是否存在；建议是否与当前未提交工作树相冲突；是否遗漏关键执行链路；是否把风格偏好误写成问题；实施顺序和测试验收是否可执行。输出问题清单，按 blocker/high/medium/low 分类，并给出精确修订建议。"
+    prompt = "请审查文档 " .. document_path .. " 与当前 Loom Workflow 源码的一致性。只读，不要修改文件。逐项检查：引用的路径/符号/行号是否存在；建议是否与当前未提交工作树相冲突；是否遗漏关键执行链路；是否把风格偏好误写成问题；实施顺序和测试验收是否可执行。输出问题清单，按 blocker/high/medium/low 分类，并给出精确修订建议。"
   })
 
   report({

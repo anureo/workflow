@@ -1,4 +1,4 @@
-# Luft Example Workflows
+# Loom Workflow Example Workflows
 
 This guide walks through every built-in example, from simplest to most complex.
 Each step includes the command to run it and the expected output.
@@ -6,7 +6,7 @@ Each step includes the command to run it and the expected output.
 ## Prerequisites
 
 ```bash
-luft --version          # Luft installed
+loom-workflow --version          # Loom Workflow installed
 
 # For real LLM runs (not mock):
 opencode --version      # OpenCode >= 1.17.0
@@ -34,8 +34,8 @@ Useful for verifying wiring, event flow, and script correctness.
 ### hello.lua — Simplest Agent Call
 
 ```bash
-luft run -w examples/hello.lua -b mock \
-    --log .luft/example_logs/hello.jsonl --log-format jsonl
+loom-workflow run -w examples/hello.lua -b mock \
+    --log .loom/example_logs/hello.jsonl --log-format jsonl
 ```
 
 **Expected:** exit code 0, report contains `status == "ok"`.
@@ -43,8 +43,8 @@ luft run -w examples/hello.lua -b mock \
 ### parallel-demo.lua — Parallel Fan-Out
 
 ```bash
-luft run -w examples/parallel-demo.lua -b mock \
-    --log .luft/example_logs/parallel.jsonl --log-format jsonl
+loom-workflow run -w examples/parallel-demo.lua -b mock \
+    --log .loom/example_logs/parallel.jsonl --log-format jsonl
 ```
 
 **Expected:** `total_files == 3`, each `results[i].status == "ok"`.
@@ -52,8 +52,8 @@ luft run -w examples/parallel-demo.lua -b mock \
 ### pipeline-demo.lua — Streaming Pipeline
 
 ```bash
-luft run -w examples/pipeline-demo.lua -b mock \
-    --log .luft/example_logs/pipeline.jsonl --log-format jsonl
+loom-workflow run -w examples/pipeline-demo.lua -b mock \
+    --log .loom/example_logs/pipeline.jsonl --log-format jsonl
 ```
 
 **Expected:** `ok == 3`, `failed == 0`, `total_stages == 2`.
@@ -61,8 +61,8 @@ luft run -w examples/pipeline-demo.lua -b mock \
 ### schema-demo.lua — Structured Output
 
 ```bash
-luft run -w examples/schema-demo.lua -b mock \
-    --log .luft/example_logs/schema.jsonl --log-format jsonl
+loom-workflow run -w examples/schema-demo.lua -b mock \
+    --log .loom/example_logs/schema.jsonl --log-format jsonl
 ```
 
 **Expected:** script completes with fallback data (mock skips real LLM extraction).
@@ -70,8 +70,8 @@ luft run -w examples/schema-demo.lua -b mock \
 ### phased_hello.lua — Multi-Phase Workflow
 
 ```bash
-luft run -w examples/phased_hello.lua -b mock \
-    --log .luft/example_logs/phased.jsonl --log-format jsonl
+loom-workflow run -w examples/phased_hello.lua -b mock \
+    --log .loom/example_logs/phased.jsonl --log-format jsonl
 ```
 
 **Expected:** two phases execute in sequence, each reporting completion.
@@ -86,8 +86,8 @@ These examples exercise the full data flow including LLM reasoning.
 ### schema-demo.lua — Structured Output with Schema
 
 ```bash
-luft run -w examples/schema-demo.lua -b opencode \
-    --log .luft/example_logs/schema-opencode.jsonl --log-format jsonl
+loom-workflow run -w examples/schema-demo.lua -b opencode \
+    --log .loom/example_logs/schema-opencode.jsonl --log-format jsonl
 ```
 
 **Expected:** `extracted.name` is populated from real LLM output, `summary` is non-empty.
@@ -102,9 +102,9 @@ luft run -w examples/schema-demo.lua -b opencode \
 ### deep-research.lua — Multi-Agent Deep Research
 
 ```bash
-luft run -w examples/deep-research.lua -b opencode \
+loom-workflow run -w examples/deep-research.lua -b opencode \
     -o deep-research.md \
-    --log .luft/example_logs/deep-research.jsonl --log-format jsonl
+    --log .loom/example_logs/deep-research.jsonl --log-format jsonl
 ```
 
 **Four phases:** plan → research (parallel) → synthesize → verify
@@ -117,9 +117,9 @@ luft run -w examples/deep-research.lua -b opencode \
 ### architecture-report.lua — Codebase Architecture Analysis
 
 ```bash
-luft run -w examples/architecture-report.lua -b opencode \
+loom-workflow run -w examples/architecture-report.lua -b opencode \
     -o architecture.md \
-    --log .luft/example_logs/architecture.jsonl --log-format jsonl
+    --log .loom/example_logs/architecture.jsonl --log-format jsonl
 ```
 
 **Three phases:** discovery → analysis (parallel) → synthesis

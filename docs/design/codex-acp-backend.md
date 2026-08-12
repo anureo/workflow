@@ -2,19 +2,19 @@
 
 > **状态**：提案
 >
-> **目标**：将 [`@agentclientprotocol/codex-acp`](https://github.com/agentclientprotocol/codex-acp) 作为 Luft 的一等 ACP 后端接入，同时保留现有 OpenCode 与 Loom 后端。
+> **目标**：将 [`@agentclientprotocol/codex-acp`](https://github.com/agentclientprotocol/codex-acp) 作为 Loom Workflow 的一等 ACP 后端接入，同时保留现有 OpenCode 与 Loom 后端。
 >
-> ⚠️ **前提已变**：本提案写作时 `loom-acp` 是现有后端之一，该支持后来已移除（luft 不再把 loom 当 ACP backend spawn；loom 改为把 `luft` 当库依赖使用）。下文提到 `loom-acp` 的地方按历史记录保留未改写，当前实际后端为 `mock` / `opencode` / `codex`。
+> ⚠️ **前提已变**：本提案写作时 `loom-acp` 是现有后端之一，该支持后来已移除（loom-workflow 不再把 loom 当 ACP backend spawn；loom 改为把 `loom-workflow` 当库依赖使用）。下文提到 `loom-acp` 的地方按历史记录保留未改写，当前实际后端为 `mock` / `opencode` / `codex`。
 >
-> **相关代码**：`crates/luft-adapters/src/acp_adapter.rs`、`crates/luft-cli/src/backend.rs`、`crates/luft-cli/src/config.rs`
+> **相关代码**：`crates/loom-workflow-adapters/src/acp_adapter.rs`、`crates/loom-workflow-cli/src/backend.rs`、`crates/loom-workflow-cli/src/config.rs`
 
 ---
 
 ## 1. 背景与目标
 
-Luft 已经是一个 ACP（Agent Client Protocol）客户端：`AcpAdapter` 启动一个 stdio 子进程，完成 `initialize → session/new → session/prompt`，接收 `session/update` 与权限请求，并投射为 Luft 的 `AgentResult` 和 `AgentEvent`。
+Loom Workflow 已经是一个 ACP（Agent Client Protocol）客户端：`AcpAdapter` 启动一个 stdio 子进程，完成 `initialize → session/new → session/prompt`，接收 `session/update` 与权限请求，并投射为 Loom Workflow 的 `AgentResult` 和 `AgentEvent`。
 
-`codex-acp` 是一个 stdio ACP agent server。它在内部启动 Codex App Server，并把 ACP 请求及事件映射到 Codex。因此无需新建第二套传输层或直接依赖 Codex 私有协议：Luft 应复用既有 `AcpAdapter`，仅增加 Codex 的显式后端描述、认证与可观测性支持。
+`codex-acp` 是一个 stdio ACP agent server。它在内部启动 Codex App Server，并把 ACP 请求及事件映射到 Codex。因此无需新建第二套传输层或直接依赖 Codex 私有协议：Loom Workflow 应复用既有 `AcpAdapter`，仅增加 Codex 的显式后端描述、认证与可观测性支持。
 
 本设计目标：
 
@@ -28,7 +28,7 @@ Luft 已经是一个 ACP（Agent Client Protocol）客户端：`AcpAdapter` 启�
 
 - 不直接嵌入 Codex App Server 或复制 `codex-acp` 实现。
 - P0 不实现会话复用；维持当前“一次 `AgentBackend::run` = 一个 ACP session”的隔离模型。
-- P0 不把 Codex 内部 subagent 纳入 Luft scheduler，避免双重调度、预算重复计算和取消语义冲突。
+- P0 不把 Codex 内部 subagent 纳入 Loom Workflow scheduler，避免双重调度、预算重复计算和取消语义冲突。
 
 ---
 
@@ -38,7 +38,7 @@ Luft 已经是一个 ACP（Agent Client Protocol）客户端：`AcpAdapter` 启�
 Lua workflow
   │
   ▼
-Luft scheduler
+Loom Workflow scheduler
   │ AgentBackend::run
   ▼
 AcpAdapter (ACP client)
@@ -56,7 +56,7 @@ AcpAdapter (ACP client)
 3. 必要时 `authenticate`。
 4. `session/new`，传入 workspace、MCP servers 与配置。
 5. 发送 `session/prompt`，并消费流式 `session/update`。
-6. 根据 `session/request_permission` 执行 Luft `ToolPolicy`。
+6. 根据 `session/request_permission` 执行 Loom Workflow `ToolPolicy`。
 7. 收集 stop reason、文本、structured output 与 token usage。
 
 ACP 标准覆盖消息、推理、tool call、plan、权限、session mode、config option、slash command 和 MCP 注入。Codex 特有数据通过标准 tool call 或 `_meta.codex.*` 扩展携带；未知扩展必须原样保留为 `AcpRaw`。
@@ -80,7 +80,7 @@ ACP 标准覆盖消息、推理、tool call、plan、权限、session mode、con
 
 ### 3.2 P0 配置
 
-用户级配置文件位于 `dirs::config_dir()/luft/config.toml`。Windows 的零安装启动配置如下：
+用户级配置文件位于 `dirs::config_dir()/loom-workflow/config.toml`。Windows 的零安装启动配置如下：
 
 ```toml
 [backend]
@@ -103,13 +103,13 @@ command = "npx"
 args = ["-y", "@agentclientprotocol/codex-acp"]
 ```
 
-`npx` 首次运行会下载并缓存包；由于 Luft 每个 agent task 会创建一个 ACP 子进程，高并发或长期运行时建议改用全局安装：
+`npx` 首次运行会下载并缓存包；由于 Loom Workflow 每个 agent task 会创建一个 ACP 子进程，高并发或长期运行时建议改用全局安装：
 
 ```bash
 npm install -g @agentclientprotocol/codex-acp
 ```
 
-随后将 `command` 改为 `codex-acp`，其余 Luft 配置保持不变。
+随后将 `command` 改为 `codex-acp`，其余 Loom Workflow 配置保持不变。
 
 ### 3.3 配置结构建议
 
@@ -133,7 +133,7 @@ pub struct AcpBackendOverride {
 - `env` 仅允许非敏感运行时选项，如 `INITIAL_AGENT_MODE`、`APP_SERVER_LOGS` 和 `NO_BROWSER`。
 - 禁止把 `CODEX_API_KEY`、`OPENAI_API_KEY` 或 token 值序列化进 TOML。
 
-`log_level` 不应作为所有 ACP backend 的通用 CLI 参数继续追加。现有 adapter 会附加 `--log-level`，而 `npx` 与 `codex-acp` 未必接受该参数。Luft 自身使用 tracing；Codex adapter 的日志使用 `APP_SERVER_LOGS` 环境变量。
+`log_level` 不应作为所有 ACP backend 的通用 CLI 参数继续追加。现有 adapter 会附加 `--log-level`，而 `npx` 与 `codex-acp` 未必接受该参数。Loom Workflow 自身使用 tracing；Codex adapter 的日志使用 `APP_SERVER_LOGS` 环境变量。
 
 ---
 
@@ -150,7 +150,7 @@ pub struct AcpBackendOverride {
 | CI / 无浏览器环境 | 设置 `NO_BROWSER=1`；只使用 API key 或预置的非交互认证 |
 | 自定义网关 | 仅在明确配置并通过 capability 协商后启用 |
 
-建议默认 `INITIAL_AGENT_MODE=agent`，而不是 `agent-full-access`。同时，Luft 在存在 `ToolPolicy` 时应严格执行命令、编辑和 MCP allowlist；无 policy 自动批准全部权限只适合受信任的本地开发，不适合共享或 CI 环境。
+建议默认 `INITIAL_AGENT_MODE=agent`，而不是 `agent-full-access`。同时，Loom Workflow 在存在 `ToolPolicy` 时应严格执行命令、编辑和 MCP allowlist；无 policy 自动批准全部权限只适合受信任的本地开发，不适合共享或 CI 环境。
 
 ---
 
@@ -158,7 +158,7 @@ pub struct AcpBackendOverride {
 
 ### 5.1 标准 ACP：P0/P1 直接复用
 
-| Codex 活动 | ACP 表达 | Luft 处理 |
+| Codex 活动 | ACP 表达 | Loom Workflow 处理 |
 |---|---|---|
 | 回答、推理 | `session/update` message / thought chunk | `ProgressDelta::Message`，累积最终文本 |
 | shell、文件、MCP、终端 | tool call / tool call update | 工具进度、文件编辑、原始事件 |
@@ -166,13 +166,13 @@ pub struct AcpBackendOverride {
 | token usage | usage update 或结束信息 | `TokenUsage` |
 | 权限 | `session/request_permission` | `ToolPolicy` 决策 |
 | model、reasoning、approval、sandbox | session config option / session mode | 初始化后按能力协商设置 |
-| MCP server | `session/new.mcp_servers` | 复用 Luft structured-output MCP server |
+| MCP server | `session/new.mcp_servers` | 复用 Loom Workflow structured-output MCP server |
 
 ### 5.2 Codex 扩展：P2 增量映射
 
 | 能力 | 传输方式 | P2 行为 |
 |---|---|---|
-| Codex subagent | 标准 tool call + `_meta.codex.subagent` | 新增可选 `AgentEvent::CodexSubagent`；不创建 Luft scheduler task |
+| Codex subagent | 标准 tool call + `_meta.codex.subagent` | 新增可选 `AgentEvent::CodexSubagent`；不创建 Loom Workflow scheduler task |
 | review | tool call / tool update / slash command | 新增 review 进度与最终摘要 |
 | web search、image generation、image view | tool call / update | 记录为结构化工具事件，必要时保留 metadata |
 | 未知的 Codex 新事件 | `_meta` 或未知 payload | 始终投射为 `AcpRaw`，不造成 protocol error |
@@ -185,11 +185,11 @@ pub struct AcpBackendOverride {
 
 ### P0 — 启动与回归验证
 
-1. 在 `crates/luft-cli/src/backend.rs` 注册 `codex`。
+1. 在 `crates/loom-workflow-cli/src/backend.rs` 注册 `codex`。
 2. 在 `config.rs` 新增 `backend.codex_acp`，并让 backend factory 只读取对应配置。
 3. 支持 Windows `npx.cmd -y @agentclientprotocol/codex-acp` 与 Unix `npx -y @agentclientprotocol/codex-acp`。
 4. 增加 `#[ignore]` 集成测试，执行简单 prompt，断言成功状态与非空文本。
-5. `luft backend check codex` 只执行 ACP `initialize`，不创建 session，验证二进制与协议兼容性。
+5. `loom-workflow backend check codex` 只执行 ACP `initialize`，不创建 session，验证二进制与协议兼容性。
 
 ### P1 — 认证、审批与诊断
 
@@ -204,7 +204,7 @@ pub struct AcpBackendOverride {
 1. 将 plan、review、subagent、web 与 image 事件从 `AcpRaw` 增量升格为结构化事件。
 2. 在 web dashboard 显示 Codex subagent 的父线程关系与活动状态。
 3. 为扩展 metadata 加版本兼容测试：字段缺失、未知字段、未知 tool type 都必须安全降级。
-4. 评估 session/load 与会话复用；只有在可证明不会破坏 Luft 的隔离、重试、缓存与取消语义后再引入。
+4. 评估 session/load 与会话复用；只有在可证明不会破坏 Loom Workflow 的隔离、重试、缓存与取消语义后再引入。
 
 ---
 

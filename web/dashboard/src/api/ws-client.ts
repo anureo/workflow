@@ -1,5 +1,5 @@
 // ============================================================================
-// LuftWsClient — Protocol-agnostic WebSocket transport with auto-reconnect.
+// Loom WorkflowWsClient — Protocol-agnostic WebSocket transport with auto-reconnect.
 //
 // Provides connection state management, exponential-backoff reconnection,
 // message queueing while disconnected, and a clean event subscription API.
@@ -40,9 +40,9 @@ type MessageHandler = (data: string) => void;
 type StateHandler = (state: ConnectionState, prev: ConnectionState) => void;
 type ErrorHandler = (error: Error) => void;
 
-// ── LuftWsClient ──────────────────────────────────────────────────────────
+// ── Loom WorkflowWsClient ──────────────────────────────────────────────────────────
 
-export class LuftWsClient {
+export class Loom WorkflowWsClient {
   private ws: WebSocket | null = null;
   private _state: ConnectionState = 'disconnected';
   private explicitlyClosed = false;

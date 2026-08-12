@@ -18,30 +18,30 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
-            artifact_name: luft
-            asset_name: luft-x86_64-linux-gnu
+            artifact_name: loom-workflow
+            asset_name: loom-workflow-x86_64-linux-gnu
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
-            artifact_name: luft
-            asset_name: luft-aarch64-linux-gnu
+            artifact_name: loom-workflow
+            asset_name: loom-workflow-aarch64-linux-gnu
             cross: true
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
-            artifact_name: luft
-            asset_name: luft-x86_64-linux-musl
+            artifact_name: loom-workflow
+            asset_name: loom-workflow-x86_64-linux-musl
             cross: true
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            artifact_name: luft.exe
-            asset_name: luft-x86_64-windows-msvc
+            artifact_name: loom-workflow.exe
+            asset_name: loom-workflow-x86_64-windows-msvc
           - target: x86_64-apple-darwin
             os: macos-latest
-            artifact_name: luft
-            asset_name: luft-x86_64-apple-darwin
+            artifact_name: loom-workflow
+            asset_name: loom-workflow-x86_64-apple-darwin
           - target: aarch64-apple-darwin
             os: macos-latest
-            artifact_name: luft
-            asset_name: luft-aarch64-apple-darwin
+            artifact_name: loom-workflow
+            asset_name: loom-workflow-aarch64-apple-darwin
 
     steps:
     - uses: actions/checkout@v4
@@ -63,9 +63,9 @@ jobs:
     - name: Build
       run: |
         if [ "${{ matrix.cross }}" = "true" ]; then
-          cross build --release --target ${{ matrix.target }} --bin luft
+          cross build --release --target ${{ matrix.target }} --bin loom-workflow
         else
-          cargo build --release --target ${{ matrix.target }} --bin luft
+          cargo build --release --target ${{ matrix.target }} --bin loom-workflow
         fi
       shell: bash
 

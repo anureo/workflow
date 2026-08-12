@@ -15,8 +15,8 @@ Maestro 当前使用两套 MCP 服务器：
 
 | 位置 | 方向 | 工具数量 | 传输方式 |
 |------|------|---------|----------|
-| `luft-mcp` crate | 外部 AI 客户端 → Luft (inbound) | 4 | stdio JSON-RPC server |
-| `luft/src/mcp.rs` | Luft agent → Luft core (data-plane) | 5 | stdio JSON-RPC server |
+| `loom-workflow-mcp` crate | 外部 AI 客户端 → Loom Workflow (inbound) | 4 | stdio JSON-RPC server |
+| `loom-workflow/src/mcp.rs` | Loom Workflow agent → Loom Workflow core (data-plane) | 5 | stdio JSON-RPC server |
 
 两套都维护了自己的：
 - JSON-RPC 协议层 (`JsonRpcMessage`, `JsonRpcResponse`, `JsonRpcError`)
@@ -67,7 +67,7 @@ Maestro 当前使用两套 MCP 服务器：
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                   luft-mcp crate                        │
+│                   loom-workflow-mcp crate                        │
 │  ┌───────────┐  ┌────────────┐  ┌──────────────────┐   │
 │  │ protocol  │  │   tools    │  │    resources     │   │
 │  │ (JSON-RPC)│  │  (4 tools) │  │  (schema/exam)   │   │
@@ -78,9 +78,9 @@ Maestro 当前使用两套 MCP 服务器：
 └──────────────┬──────────────────────────────────────────┘
                │ stdio (newline JSON-RPC)
 ┌──────────────▼──────────────────────────────────────────┐
-│                     Luft                                │
+│                     Loom Workflow                                │
 │  ┌────────────┐  ┌────────────┐  ┌──────────────────┐  │
-│  │   luft     │  │   runs     │  │  search_dirs     │  │
+│  │   loom-workflow     │  │   runs     │  │  search_dirs     │  │
 │  │  (facade)  │  │ (registry) │  │  (examples/work) │  │
 │  └────────────┘  └────────────┘  └──────────────────┘  │
 └─────────────────────────────────────────────────────────┘
@@ -88,7 +88,7 @@ Maestro 当前使用两套 MCP 服务器：
 
 ### 3.2 原有工具映射
 
-#### Inbound 工具组（luft-mcp/tools.rs）
+#### Inbound 工具组（loom-workflow-mcp/tools.rs）
 
 | 原工具 | 功能 | 输入 | 输出 |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Maestro 当前使用两套 MCP 服务器：
 | `get_run_status` | 查询 run 状态 | `run_id` | `StatusOutput` |
 | `get_run_events` | 获取事件流 | `run_id`, `since_event_id?` | `[ AgentEvent ]` |
 
-#### Data-plane 工具组（luft/src/mcp.rs）
+#### Data-plane 工具组（loom-workflow/src/mcp.rs）
 
 | 原工具 | 功能 | 输入 | 输出 |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Maestro 当前使用两套 MCP 服务器：
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                   Luft (facade)                         │
+│                   Loom Workflow (facade)                         │
 │                                                           │
 │  ┌────────────────────────────────────────────────┐    │
 │  │                  Tool System                   │    │
@@ -136,7 +136,7 @@ Maestro 当前使用两套 MCP 服务器：
 │                                                           │
 │  ┌────────────────────────────────────────────────┐    │
 │  │               Shared State                     │    │
-│  │  Arc<Luft>, RunRegistry, ReportStore           │    │
+│  │  Arc<Loom Workflow>, RunRegistry, ReportStore           │    │
 │  └────────────────────────────────────────────────┘    │
 │                                                           │
 │  ┌────────────────────────────────────────────────┐    │
@@ -159,7 +159,7 @@ Maestro 当前使用两套 MCP 服务器：
 ### 4.2 Tool Trait 设计
 
 ```rust
-// luft/src/tools/tool.rs
+// loom-workflow/src/tools/tool.rs
 
 #[async_trait]
 pub trait Tool: Send + Sync {
@@ -177,7 +177,7 @@ pub trait Tool: Send + Sync {
 **设计原则**：
 
 - 瘦接口，不传 ctx 参数
-- 依赖通过 struct 字段注入（`Arc<Luft>`, `RunRegistry`, 等）
+- 依赖通过 struct 字段注入（`Arc<Loom Workflow>`, `RunRegistry`, 等）
 - 返回 `Value`，调用方决定序列化格式
 
 ### 4.3 工具定义
@@ -185,7 +185,7 @@ pub trait Tool: Send + Sync {
 #### ToolSpec
 
 ```rust
-// luft/src/tools/tool.rs
+// loom-workflow/src/tools/tool.rs
 
 pub struct ToolSpec {
     pub name: String,
@@ -197,7 +197,7 @@ pub struct ToolSpec {
 #### ToolError
 
 ```rust
-// luft/src/tools/tool.rs
+// loom-workflow/src/tools/tool.rs
 
 pub enum ToolError {
     InvalidInput(String),
@@ -209,16 +209,16 @@ pub enum ToolError {
 ### 4.4 共享状态
 
 ```rust
-// luft/src/tools/context.rs
+// loom-workflow/src/tools/context.rs
 
 #[derive(Clone)]
-pub struct LuftToolContext {
-    luft: Arc<Luft>,
+pub struct Loom WorkflowToolContext {
+    loom-workflow: Arc<Loom Workflow>,
     runs: RunRegistry,           // Arc<Mutex<HashMap<String, RunInfo>>>
     search_dirs: Vec<PathBuf>,
 }
 
-// luft/src/tools/run_registry.rs (新模块)
+// loom-workflow/src/tools/run_registry.rs (新模块)
 
 pub type RunRegistry = Arc<Mutex<HashMap<String, RunInfo>>>;
 
@@ -238,10 +238,10 @@ pub fn new_run_registry() -> RunRegistry {
 **Struct**：
 
 ```rust
-// luft/src/tools/execute_workflow.rs
+// loom-workflow/src/tools/execute_workflow.rs
 
 pub struct ExecuteWorkflowTool {
-    luft: Arc<Luft>,
+    loom-workflow: Arc<Loom Workflow>,
     runs: RunRegistry,
 }
 ```
@@ -285,7 +285,7 @@ pub struct ExecuteWorkflowTool {
 ```
 1. resolve_script_source(args)  →  script: String
 2. validate_workflow(&script)   →  ValidationResult (syntax + structure)
-3. luft.start_script(&script)   →  RunHandle
+3. loom-workflow.start_script(&script)   →  RunHandle
 4. runs.lock().insert(run_id, RunInfo { run_dir_name })
 5. 返回 { run_id, run_dir, status: "running" }
 ```
@@ -297,10 +297,10 @@ pub struct ExecuteWorkflowTool {
 **Struct**：
 
 ```rust
-// luft/src/tools/get_run.rs
+// loom-workflow/src/tools/get_run.rs
 
 pub struct GetRunTool {
-    luft: Arc<Luft>,
+    loom-workflow: Arc<Loom Workflow>,
     runs: RunRegistry,
 }
 ```
@@ -374,8 +374,8 @@ pub struct GetRunTool {
 
 ```
 1. resolve_run_dir(runs, run_id)  →  run_dir: String
-2. luft.status(&run_dir)          →  Option<StatusOutput>
-3. luft.events(&run_dir)          →  Vec<AgentEvent>
+2. loom-workflow.status(&run_dir)          →  Option<StatusOutput>
+3. loom-workflow.events(&run_dir)          →  Vec<AgentEvent>
 4. 若 since_event_id 存在，filter_events_since(events, since_event_id)
 5. 若 event_limit > 0，tail(events, event_limit)
 6. 构建 agents 数组（见下文）
@@ -409,7 +409,7 @@ else:
 ### 4.7 ToolRegistry
 
 ```rust
-// luft/src/tools/registry.rs
+// loom-workflow/src/tools/registry.rs
 
 pub struct ToolRegistry {
     tools: Vec<Box<dyn Tool>>,
@@ -435,7 +435,7 @@ impl ToolRegistry {
 原 MCP resources（`workflow://schema`, `workflow://examples`）内嵌到 system prompt：
 
 ```rust
-// luft/src/tools/system_prompt.rs
+// loom-workflow/src/tools/system_prompt.rs
 
 /// 构建 workflow 相关的系统 prompt 片段。
 /// 包含 Lua DSL 语法参考 + 可用 workflow 列表。
@@ -457,7 +457,7 @@ pub fn build_workflow_prompt(search_dirs: &[PathBuf]) -> String {
     s
 }
 
-/// 复用 luft-mcp/resources.rs 的 list_examples 逻辑。
+/// 复用 loom-workflow-mcp/resources.rs 的 list_examples 逻辑。
 fn list_examples(search_dirs: &[PathBuf]) -> Vec<ExampleEntry> {
     // 扫描 .lua 文件，提取 meta.reasoning 或首行注释
 }
@@ -468,16 +468,16 @@ fn list_examples(search_dirs: &[PathBuf]) -> Vec<ExampleEntry> {
 ## 5. File Structure
 
 ```
-luft/src/tools/
+loom-workflow/src/tools/
 ├── mod.rs                  # Tool trait, ToolSpec, ToolError, ToolRegistry
-├── context.rs              # LuftToolContext
+├── context.rs              # Loom WorkflowToolContext
 ├── run_registry.rs         # RunRegistry, RunInfo
 ├── execute_workflow.rs     # ExecuteWorkflowTool
 ├── get_run.rs              # GetRunTool
 └── system_prompt.rs        # build_workflow_prompt, list_examples
 ```
 
-`luft/src/tools/mod.rs` 公开：
+`loom-workflow/src/tools/mod.rs` 公开：
 
 ```rust
 pub use tool::{Tool, ToolSpec, ToolError};
@@ -494,15 +494,15 @@ pub use system_prompt::build_workflow_prompt;
 
 | 删除项 | 原位置 | 理由 |
 |---|---|---|
-| `luft-mcp` crate 整个 | `crates/luft-mcp/` | stdio server、JSON-RPC、initialize/resources 协议全不需要 |
-| `luft/src/mcp.rs` 整个 | `luft/src/mcp.rs` | data-plane MCP server 不需要（工具已被移除） |
-| `JsonRpcMessage/Response/Error` | `luft-mcp/src/protocol.rs` | JSON-RPC 协议层 |
-| `McpServer` + stdio loop | `luft-mcp/src/server.rs` | stdio 传输层 |
-| `WorkflowUri` + resource read | `luft-mcp/src/resources.rs` | resource 协议层（改为 system prompt） |
-| `McpRequest/McpResponse` | `luft/src/mcp.rs` | 重复的 JSON-RPC 类型 |
-| `run_mcp_server()` | `luft/src/mcp.rs` | stdio 事件循环 |
-| `luft mcp serve` 命令 | `luft-cli/src/commands/mcp_server.rs` | CLI 入口 |
-| workspace 成员 `luft-mcp` | `Cargo.toml` | workspace 配置 |
+| `loom-workflow-mcp` crate 整个 | `crates/loom-workflow-mcp/` | stdio server、JSON-RPC、initialize/resources 协议全不需要 |
+| `loom-workflow/src/mcp.rs` 整个 | `loom-workflow/src/mcp.rs` | data-plane MCP server 不需要（工具已被移除） |
+| `JsonRpcMessage/Response/Error` | `loom-workflow-mcp/src/protocol.rs` | JSON-RPC 协议层 |
+| `McpServer` + stdio loop | `loom-workflow-mcp/src/server.rs` | stdio 传输层 |
+| `WorkflowUri` + resource read | `loom-workflow-mcp/src/resources.rs` | resource 协议层（改为 system prompt） |
+| `McpRequest/McpResponse` | `loom-workflow/src/mcp.rs` | 重复的 JSON-RPC 类型 |
+| `run_mcp_server()` | `loom-workflow/src/mcp.rs` | stdio 事件循环 |
+| `loom-workflow mcp serve` 命令 | `loom-workflow-cli/src/commands/mcp_server.rs` | CLI 入口 |
+| workspace 成员 `loom-workflow-mcp` | `Cargo.toml` | workspace 配置 |
 
 ---
 
@@ -520,7 +520,7 @@ pub use system_prompt::build_workflow_prompt;
 
 ### Phase 1: Tool 基础设施
 
-1. 创建 `luft/src/tools/` 模块结构
+1. 创建 `loom-workflow/src/tools/` 模块结构
 2. 实现 `Tool` trait + `ToolSpec` + `ToolError`
 3. 实现 `ToolRegistry`（无锁，`Vec<Box<dyn Tool>>`）
 4. 实现 `RunRegistry` + `RunInfo`
@@ -528,12 +528,12 @@ pub use system_prompt::build_workflow_prompt;
 ### Phase 2: 工具实现
 
 1. 实现 `ExecuteWorkflowTool`
-   - 集成 `luft_planner::validate_workflow`
-   - 调用 `luft.start_script()`
+   - 集成 `loom_workflow_planner::validate_workflow`
+   - 调用 `loom-workflow.start_script()`
    - 注册到 `RunRegistry`
 
 2. 实现 `GetRunTool`
-   - 调用 `luft.status()` 和 `luft.events()`
+   - 调用 `loom-workflow.status()` 和 `loom-workflow.events()`
    - 实现 `agents` 数组构建逻辑
    - 支持 `since_event_id` 和 `event_limit`
 
@@ -551,9 +551,9 @@ pub use system_prompt::build_workflow_prompt;
 
 ### Phase 5: 删除旧代码
 
-1. 删除 `crates/luft-mcp/` 整个 crate
-2. 删除 `luft/src/mcp.rs`
-3. 删除 CLI `luft mcp serve` 命令
+1. 删除 `crates/loom-workflow-mcp/` 整个 crate
+2. 删除 `loom-workflow/src/mcp.rs`
+3. 删除 CLI `loom-workflow mcp serve` 命令
 4. 更新 `Cargo.toml` workspace 成员
 5. 更新文档
 

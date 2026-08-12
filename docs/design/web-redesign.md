@@ -181,7 +181,7 @@ Sidebar (56px collapsed / 240px expanded)
 
 **组件:**
 
-- `QuickStart` — 自然语言输入框 + 工作流/后端选择器 + 运行按钮。对应 CLI 的 `luft run "自然语言"`。
+- `QuickStart` — 自然语言输入框 + 工作流/后端选择器 + 运行按钮。对应 CLI 的 `loom-workflow run "自然语言"`。
 - `StatsOverview` — 当日统计卡片组（运行数、成功率、token 消耗、活跃数）
 - `RecentRuns` — 最近 5 条运行，点击跳转详情
 - `WorkflowTemplates` — 快速启动常用工作流
@@ -363,9 +363,9 @@ interface WorkflowEditorState {
 | 功能 | 优先级 | 依赖 | 说明 |
 |------|--------|------|------|
 | 可视化工作流编辑器 | P0 | React Flow | 拖拽编排 + 代码双向同步 |
-| 自然语言快速启动 | P0 | 后端 NL→Lua API | 首页输入框，`luft run "xxx"` 的 GUI 版 |
+| 自然语言快速启动 | P0 | 后端 NL→Lua API | 首页输入框，`loom-workflow run "xxx"` 的 GUI 版 |
 | 全局搜索 / 命令面板 | P0 | — | Cmd+K，搜索 + 导航 + 命令 |
-| WebSocket 实时事件流 | P0 | luft-daemon WS | 替换当前的模拟轮询 |
+| WebSocket 实时事件流 | P0 | loom-workflow-daemon WS | 替换当前的模拟轮询 |
 | 侧边栏导航 | P0 | — | 替换顶部导航 |
 | 运行对比 | P1 | — | 两次运行结果并排对比 |
 | Findings 聚合 | P1 | — | 跨运行汇总 Agent 发现的问题 |
@@ -437,7 +437,7 @@ interface WsClient {
 }
 ```
 
-连接地址: `ws://localhost:{port}/run?run_id={runId}` (luft-daemon)
+连接地址: `ws://localhost:{port}/run?run_id={runId}` (loom-workflow-daemon)
 
 #### React Query 集成
 
@@ -544,7 +544,7 @@ web/src/
 
 ## 7. 后端 API 需求
 
-当前 luft-daemon 只提供 WebSocket（`/mcp` 和 `/run`）。重设计需要新增 REST API 层。
+当前 loom-workflow-daemon 只提供 WebSocket（`/mcp` 和 `/run`）。重设计需要新增 REST API 层。
 
 ### 7.1 必需的 REST 端点
 
@@ -629,7 +629,7 @@ web/src/
 - [ ] 错误处理 + 重连逻辑
 - [ ] mock 数据作为开发环境 fallback 保留
 
-**交付物:** 前端连接真实 luft-daemon。
+**交付物:** 前端连接真实 loom-workflow-daemon。
 
 ### Phase 4 — 增强功能（2 周）
 

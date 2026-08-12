@@ -3,7 +3,7 @@ import { endpoints } from './endpoints'
 import { apiConfig } from './config'
 import { mockApi } from './mock-client'
 import { mcpAdapter } from './mcp-adapter'
-import type { LuftAPI } from './types-api'
+import type { Loom WorkflowAPI } from './types-api'
 import type {
   RunsResponse, RunCheckpoint, AgentEvent, DashboardStats,
   WorkflowSummary, WorkflowDetail, BackendConfig, RunFilters,
@@ -31,7 +31,7 @@ function buildLogParams(req: RunLogsRequest): Record<string, string | number | u
   return params
 }
 
-export const apiClient: LuftAPI = {
+export const apiClient: Loom WorkflowAPI = {
   runs: {
     list(filters?: RunFilters): Promise<RunsResponse> {
       return httpClient.get<RunsResponse>(endpoints.runs.list, { params: buildParams(filters) })
@@ -121,6 +121,6 @@ export const apiClient: LuftAPI = {
   },
 }
 
-export function getApi(): LuftAPI {
+export function getApi(): Loom WorkflowAPI {
   return apiConfig.mode === 'live' ? mcpAdapter : mockApi
 }

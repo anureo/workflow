@@ -39,10 +39,10 @@ function main()
     description = "Inventory the real Web API contract and test infrastructure",
     timeout_ms = 240000,
     prompt = [[
-你是 Luft Web E2E 审计 agent。只读检查当前工作区，不编辑文件。
+你是 Loom Workflow Web E2E 审计 agent。只读检查当前工作区，不编辑文件。
 
 请读取：
-- crates/luft-daemon/src/dashboard.rs、server.rs、run_session.rs；
+- crates/loom-workflow-daemon/src/dashboard.rs、server.rs、run_session.rs；
 - web/playwright.config.ts、web/package.json、web/e2e/*.spec.ts、web/e2e/helpers.ts；
 - Web API 客户端、hooks、pages 以及 daemon CLI 的启动参数；
 - 现有 Rust integration/E2E tests。
@@ -66,7 +66,7 @@ function main()
 要求：
 1. 测试必须请求真实 HTTP 监听端口，而不是只测 handler 函数；
 2. 采用项目现有技术栈，优先复用 Playwright 或现有 Rust E2E fixture，避免引入不必要依赖；
-3. mock backend、临时 LUFT_HOME/base_dir、随机可用端口必须隔离且可清理；
+3. mock backend、临时 LOOM_WORKFLOW_HOME/base_dir、随机可用端口必须隔离且可清理；
 4. Daemon 启动失败必须让测试失败，不能把连接失败转成 skip；
 5. 覆盖 Web 页面真实使用的 health、version、stats、runs 列表/详情、events/logs（若接口确实存在）、workflows、backends，以及不支持方法的状态码；
 6. 对空数据和错误输入也要有断言，避免只断言 200；
@@ -87,7 +87,7 @@ function main()
     description = "Implement deterministic Web API end-to-end tests",
     timeout_ms = 600000,
     prompt = [[
-你是 Luft 测试实现 agent。请根据盘点和设计直接编辑当前工作区，完成 Web 所需接口的真实 E2E 测试。
+你是 Loom Workflow 测试实现 agent。请根据盘点和设计直接编辑当前工作区，完成 Web 所需接口的真实 E2E 测试。
 
 实现要求：
 - 保留已有用户改动和已有测试；只修改完成 E2E 所需文件；

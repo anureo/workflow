@@ -31,13 +31,13 @@ jobs:
 
       # ── Build daemon ──────────────────────────────────────────────────────
       - name: Build daemon binary
-        run: cargo build --bin luft
+        run: cargo build --bin loom-workflow
         timeout-minutes: 15
 
       # ── Start daemon (background) ─────────────────────────────────────────
       - name: Start daemon
         run: |
-          ./target/debug/luft daemon start --port 7878 --foreground &
+          ./target/debug/loom-workflow daemon start --port 7878 --foreground &
           echo "DAEMON_PID=$!" >> "$GITHUB_ENV"
         timeout-minutes: 1
 
@@ -113,6 +113,6 @@ jobs:
       # ── Stop daemon ───────────────────────────────────────────────────────
       - name: Stop daemon
         if: always()
-        run: ./target/debug/luft daemon stop
+        run: ./target/debug/loom-workflow daemon stop
         timeout-minutes: 1
         continue-on-error: true

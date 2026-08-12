@@ -35,64 +35,64 @@ meta = {
 -- Files grouped by crate for parallel processing.
 -- Each entry: { path, crate, lines, description }
 local FILE_GROUPS = {
-    -- Group 1: luft-core contracts & types
+    -- Group 1: loom-workflow-core contracts & types
     {
-        crate = "luft-core",
+        crate = "loom-workflow-core",
         files = {
-            { path = "crates/luft-core/src/contract/event.rs", lines = 280, desc = "Event types and EventSender" },
-            { path = "crates/luft-core/src/contract/finding.rs", lines = 40, desc = "Finding type definition" },
-            { path = "crates/luft-core/src/contract/mod.rs", lines = 24, desc = "Contract module re-exports" },
-            { path = "crates/luft-core/src/mock_backend.rs", lines = 132, desc = "Mock backend for testing" },
-            { path = "crates/luft-core/src/scheduler/config.rs", lines = 65, desc = "Scheduler configuration" },
-            { path = "crates/luft-core/src/lib.rs", lines = 75, desc = "Library root re-exports" },
+            { path = "crates/loom-workflow-core/src/contract/event.rs", lines = 280, desc = "Event types and EventSender" },
+            { path = "crates/loom-workflow-core/src/contract/finding.rs", lines = 40, desc = "Finding type definition" },
+            { path = "crates/loom-workflow-core/src/contract/mod.rs", lines = 24, desc = "Contract module re-exports" },
+            { path = "crates/loom-workflow-core/src/mock_backend.rs", lines = 132, desc = "Mock backend for testing" },
+            { path = "crates/loom-workflow-core/src/scheduler/config.rs", lines = 65, desc = "Scheduler configuration" },
+            { path = "crates/loom-workflow-core/src/lib.rs", lines = 75, desc = "Library root re-exports" },
         }
     },
-    -- Group 2: luft-runtime
+    -- Group 2: loom-workflow-runtime
     {
-        crate = "luft-runtime",
+        crate = "loom-workflow-runtime",
         files = {
-            { path = "crates/luft-runtime/src/sandbox.rs", lines = 407, desc = "Lua sandbox execution" },
-            { path = "crates/luft-runtime/src/sdk/mod.rs", lines = 163, desc = "SDK module registration" },
-            { path = "crates/luft-runtime/src/sdk/agent.rs", lines = 26, desc = "Agent module declaration" },
-            { path = "crates/luft-runtime/src/sdk/agent/single.rs", lines = 100, desc = "Single agent execution" },
+            { path = "crates/loom-workflow-runtime/src/sandbox.rs", lines = 407, desc = "Lua sandbox execution" },
+            { path = "crates/loom-workflow-runtime/src/sdk/mod.rs", lines = 163, desc = "SDK module registration" },
+            { path = "crates/loom-workflow-runtime/src/sdk/agent.rs", lines = 26, desc = "Agent module declaration" },
+            { path = "crates/loom-workflow-runtime/src/sdk/agent/single.rs", lines = 100, desc = "Single agent execution" },
         }
     },
-    -- Group 3: luft crate
+    -- Group 3: loom-workflow crate
     {
-        crate = "luft",
+        crate = "loom-workflow",
         files = {
-            { path = "crates/luft/src/builder.rs", lines = 437, desc = "Runtime builder pattern" },
-            { path = "crates/luft/src/error.rs", lines = 39, desc = "Error types" },
-            { path = "crates/luft/src/lib.rs", lines = 104, desc = "Library entry point" },
-            { path = "crates/luft/src/prelude.rs", lines = 24, desc = "Prelude re-exports" },
+            { path = "crates/loom-workflow/src/builder.rs", lines = 437, desc = "Runtime builder pattern" },
+            { path = "crates/loom-workflow/src/error.rs", lines = 39, desc = "Error types" },
+            { path = "crates/loom-workflow/src/lib.rs", lines = 104, desc = "Library entry point" },
+            { path = "crates/loom-workflow/src/prelude.rs", lines = 24, desc = "Prelude re-exports" },
         }
     },
-    -- Group 4: luft-storage & luft-service
+    -- Group 4: loom-workflow-storage & loom-workflow-service
     {
-        crate = "luft-storage+service",
+        crate = "loom-workflow-storage+service",
         files = {
-            { path = "crates/luft-storage/src/error.rs", lines = 27, desc = "Storage error types" },
-            { path = "crates/luft-storage/src/lib.rs", lines = 42, desc = "Storage library root" },
-            { path = "crates/luft-service/src/lib.rs", lines = 30, desc = "Service library root" },
+            { path = "crates/loom-workflow-storage/src/error.rs", lines = 27, desc = "Storage error types" },
+            { path = "crates/loom-workflow-storage/src/lib.rs", lines = 42, desc = "Storage library root" },
+            { path = "crates/loom-workflow-service/src/lib.rs", lines = 30, desc = "Service library root" },
         }
     },
-    -- Group 5: luft-mcp
+    -- Group 5: loom-workflow-mcp
     {
-        crate = "luft-mcp",
+        crate = "loom-workflow-mcp",
         files = {
-            { path = "crates/luft-mcp/src/lib.rs", lines = 55, desc = "MCP library entry" },
+            { path = "crates/loom-workflow-mcp/src/lib.rs", lines = 55, desc = "MCP library entry" },
         }
     },
-    -- Group 6: luft-cli
+    -- Group 6: loom-workflow-cli
     {
-        crate = "luft-cli",
+        crate = "loom-workflow-cli",
         files = {
-            { path = "crates/luft-cli/src/config.rs", lines = 131, desc = "CLI configuration loading" },
-            { path = "crates/luft-cli/src/commands/artifact_writer.rs", lines = 715, desc = "Artifact writer command" },
-            { path = "crates/luft-cli/src/commands/backend.rs", lines = 357, desc = "Backend management command" },
-            { path = "crates/luft-cli/src/commands/mock.rs", lines = 120, desc = "Mock data generation command" },
-            { path = "crates/luft-cli/src/commands/save.rs", lines = 14, desc = "Save command" },
-            { path = "crates/luft-cli/src/bin/fake_acp.rs", lines = 114, desc = "Fake ACP binary for testing" },
+            { path = "crates/loom-workflow-cli/src/config.rs", lines = 131, desc = "CLI configuration loading" },
+            { path = "crates/loom-workflow-cli/src/commands/artifact_writer.rs", lines = 715, desc = "Artifact writer command" },
+            { path = "crates/loom-workflow-cli/src/commands/backend.rs", lines = 357, desc = "Backend management command" },
+            { path = "crates/loom-workflow-cli/src/commands/mock.rs", lines = 120, desc = "Mock data generation command" },
+            { path = "crates/loom-workflow-cli/src/commands/save.rs", lines = 14, desc = "Save command" },
+            { path = "crates/loom-workflow-cli/src/bin/fake_acp.rs", lines = 114, desc = "Fake ACP binary for testing" },
         }
     },
 }
@@ -129,7 +129,7 @@ function main()
     local results = parallel(FILE_GROUPS, function(group)
         local file_list = json.encode(group.files)
         return {
-            prompt = "You are a senior Rust engineer adding unit tests to the Luft project "
+            prompt = "You are a senior Rust engineer adding unit tests to the Loom Workflow project "
                 .. "(a Rust multi-agent orchestration runtime at the current working directory (.)).\n\n"
                 .. "Your task: Add comprehensive #[cfg(test)] unit tests to EVERY file listed below in the '"
                 .. group.crate .. "' module group.\n\n"
@@ -158,8 +158,8 @@ function main()
                 .. "7. Make sure ALL tests will COMPILE and PASS. Use proper imports.\n"
                 .. "8. Do NOT modify any existing code — only append test blocks.\n\n"
                 .. "## Important Notes\n"
-                .. "- The project uses `luft_core`, `luft_runtime`, `luft_storage`, `luft_service`, "
-                .. "`luft_adapters`, `luft_planner`, `luft_mcp`, `luft` (builder/mcp), `luft_cli` as crate names.\n"
+                .. "- The project uses `loom_workflow_core`, `loom_workflow_runtime`, `loom_workflow_storage`, `loom_workflow_service`, "
+                .. "`loom_workflow_adapters`, `loom_workflow_planner`, `loom_workflow_mcp`, `loom-workflow` (builder/mcp), `loom_workflow_cli` as crate names.\n"
                 .. "- For testing types from other crates within the same workspace, use `use crate::...` "
                 .. "or `use <crate_name>::...` as appropriate for the file's location.\n"
                 .. "- Prefer focused unit tests over broad integration tests.\n"
@@ -191,7 +191,7 @@ function main()
 
     phase("verify", 1)
     local verify_result = agent({
-        prompt = "You are verifying the test coverage improvements in the Luft project at the current working directory (.).\n\n"
+        prompt = "You are verifying the test coverage improvements in the Loom Workflow project at the current working directory (.).\n\n"
             .. "The following files just had unit tests added:\n" .. json.encode(all_tested) .. "\n\n"
             .. "Your task:\n"
             .. "1. Run `cargo test --workspace` using your shell tool.\n"

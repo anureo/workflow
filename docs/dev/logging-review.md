@@ -1,4 +1,4 @@
-# Luft 日志系统审计
+# Loom Workflow 日志系统审计
 
 ## 1. 覆盖率现状
 
@@ -44,7 +44,7 @@ Journal 的 agent 持久化失败、GC 日志也从 checkpoint 恢复 `run_id`�
 ## 5. 日志示例（正常重试链路）
 
 ```text
-2026-06-07T10:04:07  INFO tracing initialized, log_file=luft.log
+2026-06-07T10:04:07  INFO tracing initialized, log_file=loom-workflow.log
 2026-06-07T10:04:12  INFO no --backend specified, auto-detected: opencode
 2026-06-07T10:04:13  INFO planning attempt attempt=1 max_retries=3
 2026-06-07T10:04:13  INFO ACP session starting binary=opencode agent_id=b33c... prompt_len=3818 run_id=b32b...

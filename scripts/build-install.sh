@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# Build Luft in release mode and install the binary for the current user.
+# Build Loom Workflow in release mode and install the binary for the current user.
 #
 # Steps:
 #   1. cargo build --release
-#   2. Copy binary to ~/.luft/bin/luft
+#   2. Copy binary to ~/.loom/bin/loom-workflow
 #   3. Verify with --version
-#   4. Run `luft install` (skill bridges + MCP config)
+#   4. Run `loom-workflow install` (skill bridges + MCP config)
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-RELEASE_BINARY="$REPO_ROOT/target/release/luft"
-INSTALL_DIR="$HOME/.luft/bin"
-INSTALLED_BINARY="$INSTALL_DIR/luft"
+RELEASE_BINARY="$REPO_ROOT/target/release/loom-workflow"
+INSTALL_DIR="$HOME/.loom/bin"
+INSTALLED_BINARY="$INSTALL_DIR/loom-workflow"
 
-echo "==> Building Luft (release)"
+echo "==> Building Loom Workflow (release)"
 (cd "$REPO_ROOT" && cargo build --release)
 
 if [[ ! -f "$RELEASE_BINARY" ]]; then
@@ -37,8 +37,8 @@ esac
 echo "==> Verifying installed binary"
 "$INSTALLED_BINARY" --version
 
-echo "==> Running luft install"
+echo "==> Running loom-workflow install"
 "$INSTALLED_BINARY" install
 
 echo ""
-echo "==> Luft installed successfully: $INSTALLED_BINARY"
+echo "==> Loom Workflow installed successfully: $INSTALLED_BINARY"

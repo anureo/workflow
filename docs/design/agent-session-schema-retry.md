@@ -4,7 +4,7 @@
 >
 > **目标**：为 `agent()` 增加可恢复的 agent session，使 schema 校验失败后可以复用原会话进行纠正提交，同时修复工具调用包络与业务结果 schema 混淆导致的重复失败。
 >
-> **相关代码**：`crates/luft-runtime/src/sdk/task.rs`、`crates/luft-core/src/scheduler/mod.rs`、`crates/luft-adapters/src/acp_adapter.rs`
+> **相关代码**：`crates/loom-workflow-runtime/src/sdk/task.rs`、`crates/loom-workflow-core/src/scheduler/mod.rs`、`crates/loom-workflow-adapters/src/acp_adapter.rs`
 >
 > **交叉参考**：[backend-per-request.md](./backend-per-request.md)、[resume-failed-cancelled.md](./resume-failed-cancelled.md)、[../architecture/runtime.md](../architecture/runtime.md)
 
@@ -39,11 +39,11 @@ agent()
 
 | 位置 | 当前行为 |
 |---|---|
-| `crates/luft-runtime/src/sdk/task.rs` | `agent()` 从 Lua opts 读取 `session_id` 并写入 `AgentTask` |
-| `crates/luft-core/src/contract/backend.rs` | 已有 `AgentTask.session_id` 和 `AgentResult.session_id`，语义是跨进程 conversation resume |
-| `crates/luft-core/src/scheduler/mod.rs` | schema 失败后修改 prompt，再次调用 `backend.run()` |
-| `crates/luft-adapters/src/acp_adapter.rs` | 根据 capability 选择 `session/new` 或 `session/resume`，resume 失败时回退到 `session/new` |
-| `crates/luft-adapters/src/result_collector.rs` | 若捕获结构化值，则直接作为最终 `AgentResult.output`，不自动剥离任意调用 envelope |
+| `crates/loom-workflow-runtime/src/sdk/task.rs` | `agent()` 从 Lua opts 读取 `session_id` 并写入 `AgentTask` |
+| `crates/loom-workflow-core/src/contract/backend.rs` | 已有 `AgentTask.session_id` 和 `AgentResult.session_id`，语义是跨进程 conversation resume |
+| `crates/loom-workflow-core/src/scheduler/mod.rs` | schema 失败后修改 prompt，再次调用 `backend.run()` |
+| `crates/loom-workflow-adapters/src/acp_adapter.rs` | 根据 capability 选择 `session/new` 或 `session/resume`，resume 失败时回退到 `session/new` |
+| `crates/loom-workflow-adapters/src/result_collector.rs` | 若捕获结构化值，则直接作为最终 `AgentResult.output`，不自动剥离任意调用 envelope |
 
 ### 1.3 目标与非目标
 
@@ -111,7 +111,7 @@ ACP adapter
 ```text
 MCP wire request:       { result: <business-result> }
 ACP tool-call metadata: { server, tool, arguments }
-Luft result:             <business-result>
+Loom Workflow result:             <business-result>
 Schema validator:       只接收 <business-result>
 ```
 
@@ -143,7 +143,7 @@ local result = agent({
 | `max_schema_retries` | integer | 否 | 覆盖默认 schema 修复次数；不得超过 runtime 上限 |
 | `timeout_ms` | integer | 否 | 每次 session 调用的 idle timeout |
 
-`session_id` 只能复用同一个 workflow run 中由 Luft 返回的 session。外部任意字符串必须经过 backend 验证，不能直接当作 ACP session ID 使用。
+`session_id` 只能复用同一个 workflow run 中由 Loom Workflow 返回的 session。外部任意字符串必须经过 backend 验证，不能直接当作 ACP session ID 使用。
 
 ### 4.2 Lua 返回值
 
@@ -152,7 +152,7 @@ local result = agent({
     ok = true,
     status = "ok",
     output = { ... },
-    session_id = "luft-session-id",
+    session_id = "loom-workflow-session-id",
     tokens = 1234,
     findings = {},
     attempts = 1,
@@ -349,7 +349,7 @@ struct AcpConversation {
 **Phase B：跨 `agent()` 调用恢复**
 
 - runtime 保存活跃 `AcpConversation` 的句柄。
-- `AgentResult.session_id` 返回一个 Luft-owned opaque ID，而不是裸 ACP session ID。
+- `AgentResult.session_id` 返回一个 Loom Workflow-owned opaque ID，而不是裸 ACP session ID。
 - 后续 `agent({session_id=...})` 通过 registry 查找 conversation。
 - workflow 结束、取消或 session 超时后删除 registry 项。
 
@@ -539,7 +539,7 @@ checkpoint 在 `agent_sessions` 中保存每个 agent 的 session 元数据：
 ```rust
 pub struct AgentSessionCheckpoint {
     pub agent_id: AgentId,
-    pub session_id: String,              // logical Luft session ID
+    pub session_id: String,              // logical Loom Workflow session ID
     pub backend_id: Option<String>,
     pub protocol_session_id: Option<String>,
     pub status: SessionCheckpointStatus,
@@ -586,20 +586,20 @@ session state
 
 | 文件 | 改动类型 | 说明 |
 |---|---|---|
-| `crates/luft-runtime/src/sdk/task.rs` | 修改 | 读取 `session_id`、`max_schema_retries`，写入 `AgentTask.session_id` |
-| `crates/luft-runtime/src/sdk/agent/single.rs` | 修改 | 暴露 `session_id`，记录 retry 元数据 |
-| `crates/luft-runtime/src/sdk/agent/parallel.rs` | 修改 | 传递 session 信息，禁止多个并发任务共享同一 session |
-| `crates/luft-runtime/src/sdk/agent/pmap.rs` | 修改 | 与 parallel 路径保持一致 |
-| `crates/luft-core/src/contract/backend.rs` | 修改 | 增加 `session_resume` capability 和 retry 元数据 |
-| `crates/luft-core/src/scheduler/mod.rs` | 修改 | session-aware schema retry、错误分类、重复错误熔断 |
-| `crates/luft-adapters/src/acp_adapter.rs` | 修改 | 抽取可复用 ACP conversation，返回/复用 session ID |
-| `crates/luft-adapters/src/result_collector.rs` | 修改 | 增加 structured submission normalization |
-| `crates/luft-core/src/contract/event.rs` | 修改 | 增加 session/retry/normalization 诊断字段（如确有需要） |
-| `crates/luft-runtime/src/sdk/agent/journal.rs` | 修改 | 保存 session ID 和 retry 状态 |
-| `crates/luft-skills/src/skill/references/primitives.md` | 修改 | 更新 `agent()` 参数和返回值文档 |
-| `crates/luft-skills/src/skill/references/agent-prompts.md` | 修改 | 增加精确的 `workflow_validate_schema` 调用示例 |
-| `crates/luft-adapters/tests/` | 新增/修改 | ACP session resume 与 envelope normalization 测试 |
-| `crates/luft-core/tests/` | 新增/修改 | scheduler retry、capability fallback 测试 |
+| `crates/loom-workflow-runtime/src/sdk/task.rs` | 修改 | 读取 `session_id`、`max_schema_retries`，写入 `AgentTask.session_id` |
+| `crates/loom-workflow-runtime/src/sdk/agent/single.rs` | 修改 | 暴露 `session_id`，记录 retry 元数据 |
+| `crates/loom-workflow-runtime/src/sdk/agent/parallel.rs` | 修改 | 传递 session 信息，禁止多个并发任务共享同一 session |
+| `crates/loom-workflow-runtime/src/sdk/agent/pmap.rs` | 修改 | 与 parallel 路径保持一致 |
+| `crates/loom-workflow-core/src/contract/backend.rs` | 修改 | 增加 `session_resume` capability 和 retry 元数据 |
+| `crates/loom-workflow-core/src/scheduler/mod.rs` | 修改 | session-aware schema retry、错误分类、重复错误熔断 |
+| `crates/loom-workflow-adapters/src/acp_adapter.rs` | 修改 | 抽取可复用 ACP conversation，返回/复用 session ID |
+| `crates/loom-workflow-adapters/src/result_collector.rs` | 修改 | 增加 structured submission normalization |
+| `crates/loom-workflow-core/src/contract/event.rs` | 修改 | 增加 session/retry/normalization 诊断字段（如确有需要） |
+| `crates/loom-workflow-runtime/src/sdk/agent/journal.rs` | 修改 | 保存 session ID 和 retry 状态 |
+| `crates/loom-workflow-skills/src/skill/references/primitives.md` | 修改 | 更新 `agent()` 参数和返回值文档 |
+| `crates/loom-workflow-skills/src/skill/references/agent-prompts.md` | 修改 | 增加精确的 `workflow_validate_schema` 调用示例 |
+| `crates/loom-workflow-adapters/tests/` | 新增/修改 | ACP session resume 与 envelope normalization 测试 |
+| `crates/loom-workflow-core/tests/` | 新增/修改 | scheduler retry、capability fallback 测试 |
 
 ---
 
@@ -715,7 +715,7 @@ session state
 
 部分 ACP backend 只支持当前进程内的 protocol session，进程退出后裸 session ID 无效。
 
-**缓解**：首期只承诺同一 adapter invocation 内 resume；对外暴露 Luft-owned opaque ID；跨进程 resume 延后。
+**缓解**：首期只承诺同一 adapter invocation 内 resume；对外暴露 Loom Workflow-owned opaque ID；跨进程 resume 延后。
 
 ### 15.2 session 泄漏
 

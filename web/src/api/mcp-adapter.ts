@@ -1,17 +1,17 @@
 // ============================================================================
-// MCP Adapter — LuftAPI implementation backed by the MCP WebSocket + HTTP REST.
+// MCP Adapter — Loom WorkflowAPI implementation backed by the MCP WebSocket + HTTP REST.
 //
-// Uses the @luft/dashboard-api package (LuftClient, McpClient, RunClient) for
+// Uses the @loom-workflow/dashboard-api package (Loom WorkflowClient, McpClient, RunClient) for
 // MCP operations and the existing httpClient for HTTP GET endpoints.
-// Connects lazily (on first use) and auto-reconnects via LuftClient.
+// Connects lazily (on first use) and auto-reconnects via Loom WorkflowClient.
 // ============================================================================
 
 import { httpClient } from './http-client'
 import { endpoints } from './endpoints'
 import type {
   RunStatusResponse,
-} from '@luft/dashboard-api'
-import type { LuftAPI } from './types-api'
+} from '@loom-workflow/dashboard-api'
+import type { Loom WorkflowAPI } from './types-api'
 import type {
   RunsResponse,
   RunCheckpoint,
@@ -192,7 +192,7 @@ function buildRunFilters(filters?: RunFilters): Record<string, string | undefine
   return params
 }
 
-export const mcpAdapter: LuftAPI = {
+export const mcpAdapter: Loom WorkflowAPI = {
   // ── Runs ────────────────────────────────────────────────────────────────
 
   runs: {

@@ -1,5 +1,5 @@
 --------------------------------------------
--- Goal: Complete the Luft web API integration end to end
+-- Goal: Complete the Loom Workflow web API integration end to end
 -- Arch:
 --   audit ==> backend-contracts ==> frontend-live-client ==> verify
 -- Flow: repository evidence -> implementation findings -> code changes -> build/tests
@@ -39,10 +39,10 @@ function main()
     description = "Audit current backend/frontend API integration",
     timeout_ms = 240000,
     prompt = [[
-你是 Luft 项目的架构审计 agent。请在当前工作区 C:\Users\heycj\dev\luft 中读取真实源码，不要假设文档是最新的。
+你是 Loom Workflow 项目的架构审计 agent。请在当前工作区 C:\Users\heycj\dev\loom-workflow 中读取真实源码，不要假设文档是最新的。
 
 审计范围：
-1. crates/luft-daemon/src/dashboard.rs、server.rs、run_session.rs，以及 luft service/query/MCP 暴露的实际能力；
+1. crates/loom-workflow-daemon/src/dashboard.rs、server.rs、run_session.rs，以及 loom-workflow service/query/MCP 暴露的实际能力；
 2. web/src/api 下的 endpoints.ts、api-client.ts、mcp-adapter.ts、types.ts、config.ts；
 3. web/src/pages 和 hooks 对接口的调用；
 4. web/package.json、web/dashboard 包和 vite 配置；
@@ -63,9 +63,9 @@ function main()
     description = "Implement the backend API required by the current dashboard",
     timeout_ms = 420000,
     prompt = [[
-你是 Luft Rust 后端实现 agent。请基于当前源码完成 Web dashboard 所需的后端 API，直接编辑文件。
+你是 Loom Workflow Rust 后端实现 agent。请基于当前源码完成 Web dashboard 所需的后端 API，直接编辑文件。
 
-必须先阅读 crates/luft-daemon/src/dashboard.rs、server.rs、run_session.rs、luft-service 的公开服务方法、luft query 模块和相关测试。不要凭空设计与现有领域模型冲突的 JSON。
+必须先阅读 crates/loom-workflow-daemon/src/dashboard.rs、server.rs、run_session.rs、loom-workflow-service 的公开服务方法、loom-workflow query 模块和相关测试。不要凭空设计与现有领域模型冲突的 JSON。
 
 实现原则：
 - 保留用户现有改动；只修改完成此任务所需文件；
@@ -79,7 +79,7 @@ function main()
 参考审计结果：
 ]] .. output_of(audit) .. [[
 
-完成后运行针对性 cargo fmt/test（至少 cargo test -p luft-daemon），用普通文本说明修改文件、关键改动、验证结果和 blockers；不要调用 workflow_validate_schema。
+完成后运行针对性 cargo fmt/test（至少 cargo test -p loom-workflow-daemon），用普通文本说明修改文件、关键改动、验证结果和 blockers；不要调用 workflow_validate_schema。
 ]],
   })
   if not backend.ok then
@@ -94,7 +94,7 @@ function main()
     description = "Make the React dashboard use the implemented live API",
     timeout_ms = 420000,
     prompt = [[
-你是 Luft Web 前端实现 agent。请直接编辑当前工作区中的 web 项目，把 live API 集成完成到可构建、可运行的程度。
+你是 Loom Workflow Web 前端实现 agent。请直接编辑当前工作区中的 web 项目，把 live API 集成完成到可构建、可运行的程度。
 
 先读取 web/src/api 全部相关文件、pages/hooks、web/dashboard 包和当前 Rust daemon 路由。不要把 mock 当作真实实现，也不要删除 mock fallback。保留现有用户改动。
 
@@ -127,8 +127,8 @@ function main()
 
 执行并分析：
 1. cargo fmt -- --check；
-2. cargo test -p luft-daemon；
-3. 若依赖可用，cargo clippy -p luft-daemon --all-targets -- -D warnings；
+2. cargo test -p loom-workflow-daemon；
+3. 若依赖可用，cargo clippy -p loom-workflow-daemon --all-targets -- -D warnings；
 4. 在 web 目录运行 npm run build；
 5. 用源码对照检查 web/src/api/endpoints.ts 的声明是否仍然超出后端实际支持，live adapter 是否有明显运行时错误。
 

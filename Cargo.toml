@@ -1,16 +1,16 @@
 [workspace]
 members = [
-    "crates/luft-core",
-    "crates/luft-skills",
-    "crates/luft-storage",
-    "crates/luft-runtime",
-    "crates/luft-adapters",
-    "crates/luft-planner",
-    "crates/luft-service",
-    "crates/luft",
-    "crates/luft-mcp",
-    "crates/luft-cli",
-    "crates/luft-daemon",
+    "crates/loom-workflow-core",
+    "crates/loom-workflow-skills",
+    "crates/loom-workflow-storage",
+    "crates/loom-workflow-runtime",
+    "crates/loom-workflow-adapters",
+    "crates/loom-workflow-planner",
+    "crates/loom-workflow-service",
+    "crates/loom-workflow",
+    "crates/loom-workflow-mcp",
+    "crates/loom-workflow-cli",
+    "crates/loom-workflow-daemon",
 ]
 resolver = "2"
 
@@ -18,7 +18,7 @@ resolver = "2"
 version = "0.5.1"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/hi-youichi/luft"
+repository = "https://github.com/hi-youichi/loom-workflow"
 
 [profile.test]
 opt-level = 2

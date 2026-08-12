@@ -1,4 +1,4 @@
-# Luft
+# Loom Workflow
 
 A Lua-based multi-agent orchestration runtime. Define complex multi-agent workflows as concise Lua scripts — the runtime handles scheduling, concurrency, checkpointing, and progress tracking automatically.
 
@@ -6,22 +6,22 @@ A Lua-based multi-agent orchestration runtime. Define complex multi-agent workfl
 
 ```bash
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/hi-youichi/luft/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/hi-youichi/luft/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.ps1 | iex
 
 # Specific version
-curl -fsSL https://raw.githubusercontent.com/hi-youichi/luft/main/install.sh | sh -s -- --version v0.4.2
+curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh -s -- --version v0.4.2
 
 # From source
-cargo install luft-cli
+cargo install loom-workflow-cli
 ```
 
 Verify:
 
 ```bash
-luft --version
+loom-workflow --version
 ```
 
 ## Quick Start
@@ -29,19 +29,19 @@ luft --version
 Run an example workflow with the mock backend (no LLM required):
 
 ```bash
-luft run --workflow examples/hello.lua --backend mock
+loom-workflow run --workflow examples/hello.lua --backend mock
 ```
 
-Natural-language prompt — Luft generates a workflow plan via LLM, then executes it:
+Natural-language prompt — Loom Workflow generates a workflow plan via LLM, then executes it:
 
 ```bash
-luft run "audit the codebase for security issues" -o report.md
+loom-workflow run "audit the codebase for security issues" -o report.md
 ```
 
 Run a saved workflow with arguments:
 
 ```bash
-luft run --workflow workflows/review_code.lua --args '{"target":"src/"}' --max-concurrency 4
+loom-workflow run --workflow workflows/review_code.lua --args '{"target":"src/"}' --max-concurrency 4
 ```
 
 ## How It Works
@@ -139,33 +139,33 @@ More examples in [`examples/`](examples/):
 
 | Command | Description |
 |---------|-------------|
-| `luft run --workflow <file>` | Execute a Lua workflow script |
-| `luft run "<prompt>"` | Generate a workflow from natural language, then execute |
-| `luft run --resume` | Resume from the last checkpoint |
-| `luft run -o <file>` | Write the final report to a file |
-| `luft run --args '<json>'` | Pass arguments to the workflow |
-| `luft run --max-concurrency N` | Max parallel agents (default: 1) |
-| `luft generate "<prompt>"` | Generate a workflow script without executing |
-| `luft list` | List past runs |
-| `luft status <run-dir>` | Show run status and results |
-| `luft logs <run-dir>` | View event log for a run |
-| `luft phases <run-dir>` | Show planned phases |
-| `luft backend list` | List available AI backends |
-| `luft skill-dump <dir>` | Dump the built-in workflow skill to a directory |
-| `luft install` | Install Luft bridges for detected agents |
+| `loom-workflow run --workflow <file>` | Execute a Lua workflow script |
+| `loom-workflow run "<prompt>"` | Generate a workflow from natural language, then execute |
+| `loom-workflow run --resume` | Resume from the last checkpoint |
+| `loom-workflow run -o <file>` | Write the final report to a file |
+| `loom-workflow run --args '<json>'` | Pass arguments to the workflow |
+| `loom-workflow run --max-concurrency N` | Max parallel agents (default: 1) |
+| `loom-workflow generate "<prompt>"` | Generate a workflow script without executing |
+| `loom-workflow list` | List past runs |
+| `loom-workflow status <run-dir>` | Show run status and results |
+| `loom-workflow logs <run-dir>` | View event log for a run |
+| `loom-workflow phases <run-dir>` | Show planned phases |
+| `loom-workflow backend list` | List available AI backends |
+| `loom-workflow skill-dump <dir>` | Dump the built-in workflow skill to a directory |
+| `loom-workflow install` | Install Loom Workflow bridges for detected agents |
 
 ## Embed as a Library
 
 ```rust
-use luft::Luft;
+use loom-workflow::Loom Workflow;
 
 #[tokio::main]
-async fn main() -> Result<(), luft::LuftError> {
-    let luft = Luft::builder()
+async fn main() -> Result<(), loom-workflow::LoomWorkflowError> {
+    let loom-workflow = LoomWorkflow::builder()
         .backend(MyBackend::new())
         .build()?;
 
-    let outcome = luft.run_script(r#"
+    let outcome = loom-workflow.run_script(r#"
         function main()
             local result = agent({ prompt = "analyze code security" })
             report({ findings = result.output })
@@ -179,10 +179,10 @@ async fn main() -> Result<(), luft::LuftError> {
 
 ## MCP Integration
 
-Luft includes a built-in MCP (Model Context Protocol) server. Any MCP-compatible agent can submit workflows, poll status, and read results:
+Loom Workflow includes a built-in MCP (Model Context Protocol) server. Any MCP-compatible agent can submit workflows, poll status, and read results:
 
 ```bash
-luft mcp serve
+loom-workflow mcp serve
 ```
 
 Available MCP tools: `workflow_execute`, `workflow_status`, `workflow_events`, `workflow_cancel`, `workflow_list_files`, `workflow_list_runs`.
@@ -191,16 +191,16 @@ Available MCP tools: `workflow_execute`, `workflow_status`, `workflow_events`, `
 
 | Crate | Role |
 |-------|------|
-| `luft-core` | Core contracts: `AgentBackend` trait, event types, skill model |
-| `luft-runtime` | Lua sandbox, scheduling, pipeline, checkpoint engine |
-| `luft-storage` | SQLite-based persistence (runs, events, checkpoints) |
-| `luft-adapters` | Backend adapters (OpenCode, Claude, Codex, mock) |
-| `luft-planner` | NL-to-Lua planning via LLM |
-| `luft-skills` | Compiled-in workflow authoring skill |
-| `luft-service` | Unified API surface for CLI, MCP, and library consumers |
-| `luft-mcp` | MCP server (stdio JSON-RPC) |
-| `luft-daemon` | Background daemon for persistent workflow execution |
-| `luft-cli` | The `luft` binary |
+| `loom-workflow-core` | Core contracts: `AgentBackend` trait, event types, skill model |
+| `loom-workflow-runtime` | Lua sandbox, scheduling, pipeline, checkpoint engine |
+| `loom-workflow-storage` | SQLite-based persistence (runs, events, checkpoints) |
+| `loom-workflow-adapters` | Backend adapters (OpenCode, Claude, Codex, mock) |
+| `loom-workflow-planner` | NL-to-Lua planning via LLM |
+| `loom-workflow-skills` | Compiled-in workflow authoring skill |
+| `loom-workflow-service` | Unified API surface for CLI, MCP, and library consumers |
+| `loom-workflow-mcp` | MCP server (stdio JSON-RPC) |
+| `loom-workflow-daemon` | Background daemon for persistent workflow execution |
+| `loom-workflow-cli` | The `loom-workflow` binary |
 
 ## Resources
 

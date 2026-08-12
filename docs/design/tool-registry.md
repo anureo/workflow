@@ -1,7 +1,7 @@
 # Tool Core — 工具执行核心抽象
 
 > **状态**: 设计阶段
-> **目标**: 在 `luft-core` 中建立协议无关、强类型的工具执行核心。MCP server 和 builtin tool 都是它的上层封装；JSON 只存在于传输边界。
+> **目标**: 在 `loom-workflow-core` 中建立协议无关、强类型的工具执行核心。MCP server 和 builtin tool 都是它的上层封装；JSON 只存在于传输边界。
 
 ---
 
@@ -20,7 +20,7 @@
 │         ▼                 ▼                    ▼             │
 │  ┌─────────────────────────────────────────────────────┐    │
 │  │  Tool Registry + Middleware Pipeline                │    │
-│  │  (luft-core/src/tool/)                              │    │
+│  │  (loom-workflow-core/src/tool/)                              │    │
 │  │                                                     │    │
 │  │  JSON → typed Input → middleware → Tool::call       │    │
 │  │  → typed Output → middleware → JSON                 │    │
@@ -42,7 +42,7 @@
 
 **核心原则**：
 
-- `luft-core/src/tool/` 是**唯一的工具执行引擎**——它不知道 MCP、不知道 ACP、不知道 JSON-RPC
+- `loom-workflow-core/src/tool/` 是**唯一的工具执行引擎**——它不知道 MCP、不知道 ACP、不知道 JSON-RPC
 - **工具作者只写 Rust 结构体**：每个工具定义自己的 `Input: DeserializeOwned` 和 `Output: Serialize`，`call()` 签名是强类型的
 - **JSON 只在边界出现**：Registry 的类型擦除层负责 `serde_json::Value → Input` 和 `Output → serde_json::Value`，工具实现不接触 `serde_json::Value`
 - MCP server 只是一个**传输适配器**：把 JSON-RPC 请求交给 Registry，把 Registry 返回的结果翻译回 JSON-RPC 响应
@@ -50,7 +50,7 @@
 
 ---
 
-## 2. 核心类型（`luft-core/src/tool/`）
+## 2. 核心类型（`loom-workflow-core/src/tool/`）
 
 ### 2.1 TypedTool trait（工具作者面对的接口）
 
@@ -95,7 +95,7 @@ struct WorkflowExecuteOutput {
     status: String,
 }
 
-struct WorkflowExecuteTool { luft: Arc<Luft> }
+struct WorkflowExecuteTool { loom-workflow: Arc<Loom Workflow> }
 
 #[async_trait::async_trait]
 impl TypedTool for WorkflowExecuteTool {
@@ -103,13 +103,13 @@ impl TypedTool for WorkflowExecuteTool {
     type Output = WorkflowExecuteOutput;
 
     fn name(&self) -> &str { "workflow.execute" }
-    fn description(&self) -> &str { "Execute a Luft workflow" }
+    fn description(&self) -> &str { "Execute a Loom Workflow workflow" }
     fn scope(&self) -> ToolScope { ToolScope::Global }
 
     async fn call(&self, input: Self::Input, ctx: &ToolContext) -> Result<Self::Output, ToolError> {
         let script = input.script
             .ok_or_else(|| ToolError::InvalidInput("missing 'script'".into()))?;
-        let handle = self.luft.start_script(&script).await
+        let handle = self.loom.start_script(&script).await
             .map_err(|e| ToolError::Internal(e.into()))?;
         Ok(WorkflowExecuteOutput {
             run_id: handle.run_id().to_string(),
@@ -452,8 +452,8 @@ impl McpServer {
 
 | 入口 | scope | 注册的工具 |
 |------|-------|-----------|
-| `luft mcp serve` | Global | workflow.* 4 个 |
-| `luft mcp-structured-output` | Task | structured_output |
+| `loom-workflow mcp serve` | Global | workflow.* 4 个 |
+| `loom-workflow mcp-structured-output` | Task | structured_output |
 | agent session 内 | Run | report.* 4 个 |
 
 ### 5.3 MCP Client Adapter（future）
@@ -489,7 +489,7 @@ impl TypedTool for McpRemoteTool {
 
 ---
 
-## 6. 协议序列化（`luft-mcp/src/protocol.rs`）
+## 6. 协议序列化（`loom-workflow-mcp/src/protocol.rs`）
 
 唯一做 MCP 格式翻译的地方：
 
@@ -536,13 +536,13 @@ pub fn serialize_error(err: &ToolError) -> Value {
 
 ## 8. 依赖变更
 
-`luft-core/Cargo.toml` 新增：
+`loom-workflow-core/Cargo.toml` 新增：
 
 ```toml
 schemars = "0.8"  # 从 Input 结构体自动派生 JSON Schema
 ```
 
-`luft-mcp/Cargo.toml` 不变（已有 serde_json）。
+`loom-workflow-mcp/Cargo.toml` 不变（已有 serde_json）。
 
 ---
 
@@ -550,11 +550,11 @@ schemars = "0.8"  # 从 Input 结构体自动派生 JSON Schema
 
 | 步骤 | 内容 | 影响 | 验证 |
 |------|------|------|------|
-| **M1** | `luft-core/src/tool/` 定义 `TypedTool`、`ErasedTool`、`ToolRegistry`、`ToolMiddleware`、核心类型 | 纯新增 | `cargo check -p luft-core` |
+| **M1** | `loom-workflow-core/src/tool/` 定义 `TypedTool`、`ErasedTool`、`ToolRegistry`、`ToolMiddleware`、核心类型 | 纯新增 | `cargo check -p loom-workflow-core` |
 | **M2** | 实现 Registry + 6 个 Middleware + pipeline + `schemars` schema 派生 | 纯新增 | 单元测试 |
-| **M3** | `luft-mcp` 的 4 个 handler → `TypedTool` impl（定义 Input/Output 结构体），server 委托 Registry | `luft-mcp` 内部 | 现有测试全通过 |
-| **M4** | `mcp-structured-output` → `StructuredOutputTool` + Registry | `luft-cli` 内部 | E2E 测试通过 |
-| **M5** | `luft/src/mcp.rs` 5 个工具 → `TypedTool` impl，agent_id 从 ctx 注入 | `luft` + scheduler | 现有测试 + 新增注入测试 |
+| **M3** | `loom-workflow-mcp` 的 4 个 handler → `TypedTool` impl（定义 Input/Output 结构体），server 委托 Registry | `loom-workflow-mcp` 内部 | 现有测试全通过 |
+| **M4** | `mcp-structured-output` → `StructuredOutputTool` + Registry | `loom-workflow-cli` 内部 | E2E 测试通过 |
+| **M5** | `loom-workflow/src/mcp.rs` 5 个工具 → `TypedTool` impl，agent_id 从 ctx 注入 | `loom-workflow` + scheduler | 现有测试 + 新增注入测试 |
 
 每步可独立合并。M1-M2 不碰任何现有代码。
 
@@ -565,7 +565,7 @@ schemars = "0.8"  # 从 Input 结构体自动派生 JSON Schema
 | # | 问题 | 倾向 |
 |---|------|------|
 | 1 | Registry 生命周期：每进程一个 vs 全局单例 | 每进程一个；agent session 内动态注册 Run/Task 工具 |
-| 2 | ToolPolicy 放 `luft-core` 还是 `luft-adapters` | `luft-core`（与 ToolContext 同层） |
+| 2 | ToolPolicy 放 `loom-workflow-core` 还是 `loom-workflow-adapters` | `loom-workflow-core`（与 ToolContext 同层） |
 | 3 | 工具名 namespace 化时机 | M3 保持原名兼容外部 client，M5 统一改 |
 | 4 | OutputMiddleware 落盘位置 | `{base_dir}/runs/{run_id}/tool-outputs/` |
 | 5 | MCP Client 何时实现 | 有外部工具调用需求时再加，不影响核心设计 |

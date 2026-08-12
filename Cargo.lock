@@ -1694,36 +1694,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad"
 
 [[package]]
-name = "lua-src"
-version = "547.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1edaf29e3517b49b8b746701e5648ccb5785cde1c119062cbabbc5d5cd115e42"
-dependencies = [
- "cc",
-]
-
-[[package]]
-name = "luajit-src"
-version = "210.5.12+a4f56a4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3a8e7962a5368d5f264d045a5a255e90f9aa3fc1941ae15a8d2940d42cac671"
-dependencies = [
- "cc",
- "which 7.0.3",
-]
-
-[[package]]
-name = "luft"
+name = "loom-workflow"
 version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
  "dirs",
- "luft-adapters",
- "luft-core",
- "luft-planner",
- "luft-runtime",
- "luft-storage",
+ "loom-workflow-adapters",
+ "loom-workflow-core",
+ "loom-workflow-planner",
+ "loom-workflow-runtime",
+ "loom-workflow-storage",
  "serde",
  "serde_json",
  "sqlx",
@@ -1736,14 +1717,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-adapters"
+name = "loom-workflow-adapters"
 version = "0.5.1"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
  "async-trait",
- "luft-core",
- "luft-skills",
+ "loom-workflow-core",
+ "loom-workflow-skills",
  "serde",
  "serde_json",
  "tempfile",
@@ -1754,7 +1735,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-cli"
+name = "loom-workflow-cli"
 version = "0.5.1"
 dependencies = [
  "agent-client-protocol",
@@ -1770,11 +1751,11 @@ dependencies = [
  "indicatif",
  "jsonschema",
  "libc",
- "luft",
- "luft-core",
- "luft-daemon",
- "luft-mcp",
- "luft-skills",
+ "loom-workflow",
+ "loom-workflow-core",
+ "loom-workflow-daemon",
+ "loom-workflow-mcp",
+ "loom-workflow-skills",
  "mlua",
  "rmcp",
  "schemars 0.8.22",
@@ -1793,7 +1774,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-core"
+name = "loom-workflow-core"
 version = "0.5.1"
 dependencies = [
  "anyhow",
@@ -1816,17 +1797,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-daemon"
+name = "loom-workflow-daemon"
 version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
  "futures",
  "libc",
- "luft",
- "luft-core",
- "luft-mcp",
- "luft-service",
+ "loom-workflow",
+ "loom-workflow-core",
+ "loom-workflow-mcp",
+ "loom-workflow-service",
  "rmcp",
  "serde",
  "serde_json",
@@ -1838,18 +1819,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-mcp"
+name = "loom-workflow-mcp"
 version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
  "futures",
- "luft",
- "luft-core",
- "luft-planner",
- "luft-runtime",
- "luft-service",
- "luft-skills",
+ "loom-workflow",
+ "loom-workflow-core",
+ "loom-workflow-planner",
+ "loom-workflow-runtime",
+ "loom-workflow-service",
+ "loom-workflow-skills",
  "rmcp",
  "schemars 0.8.22",
  "serde",
@@ -1862,13 +1843,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-planner"
+name = "loom-workflow-planner"
 version = "0.5.1"
 dependencies = [
  "anyhow",
- "luft-core",
- "luft-runtime",
- "luft-skills",
+ "loom-workflow-core",
+ "loom-workflow-runtime",
+ "loom-workflow-skills",
  "mlua",
  "serde",
  "serde_json",
@@ -1880,7 +1861,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-runtime"
+name = "loom-workflow-runtime"
 version = "0.5.1"
 dependencies = [
  "anyhow",
@@ -1888,7 +1869,7 @@ dependencies = [
  "chrono",
  "dashmap",
  "futures",
- "luft-core",
+ "loom-workflow-core",
  "mlua",
  "serde",
  "serde_json",
@@ -1901,16 +1882,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-service"
+name = "loom-workflow-service"
 version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
- "luft",
- "luft-core",
- "luft-planner",
- "luft-runtime",
- "luft-storage",
+ "loom-workflow",
+ "loom-workflow-core",
+ "loom-workflow-planner",
+ "loom-workflow-runtime",
+ "loom-workflow-storage",
  "rmcp",
  "serde",
  "serde_json",
@@ -1922,21 +1903,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "luft-skills"
+name = "loom-workflow-skills"
 version = "0.5.1"
 dependencies = [
  "const_format",
- "luft-core",
+ "loom-workflow-core",
  "tempfile",
 ]
 
 [[package]]
-name = "luft-storage"
+name = "loom-workflow-storage"
 version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
- "luft-core",
+ "loom-workflow-core",
  "serde",
  "serde_json",
  "sqlx",
@@ -1945,6 +1926,25 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "lua-src"
+version = "547.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1edaf29e3517b49b8b746701e5648ccb5785cde1c119062cbabbc5d5cd115e42"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "luajit-src"
+version = "210.5.12+a4f56a4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3a8e7962a5368d5f264d045a5a255e90f9aa3fc1941ae15a8d2940d42cac671"
+dependencies = [
+ "cc",
+ "which 7.0.3",
 ]
 
 [[package]]

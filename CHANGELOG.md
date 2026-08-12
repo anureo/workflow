@@ -11,19 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Workspace renamed from `maestro` to `luft`** across all crates,
+- **Workspace renamed from `maestro` to `loom-workflow`** across all crates,
   configuration, and documentation. Repository URL and all internal
   path dependencies updated.
-- **`luft-mcp` crate** — Model Context Protocol (MCP) server exposing
-  Luft workflow authoring resources and execution tools to external AI
+- **`loom-workflow-mcp` crate** — Model Context Protocol (MCP) server exposing
+  Loom Workflow workflow authoring resources and execution tools to external AI
   clients.
-- `luft-cli` crate with `luft` and `fake_acp` binaries and full
+- `loom-workflow-cli` crate with `loom-workflow` and `fake_acp` binaries and full
   subcommand surface (`artifact`, `backend`, `clear`, `list`, `logs`,
   `mock`, `phases`, `save`, `status`).
 - Crate-level documentation for all 9 crates with quick-start examples,
   architecture diagrams, and API reference links.
 - `AgentBackend` trait implementation guide with a complete code example.
-- `LuftBuilder` and `Luft` public API documentation with `# Errors`
+- `LoomWorkflowBuilder` and `Loom Workflow` public API documentation with `# Errors`
   sections.
 - `RunHandle` and `RunOutcome` documentation with `IntoFuture` usage
   example.
@@ -41,12 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- SQLite persistence layer (`luft-storage`) replacing JSONL event logs.
-- NL → Lua planner (`luft-planner`) with retry and self-correction.
+- SQLite persistence layer (`loom-workflow-storage`) replacing JSONL event logs.
+- NL → Lua planner (`loom-workflow-planner`) with retry and self-correction.
 - `converge()` primitive for multi-round agent consensus.
 - `pipeline()` primitive for non-barrier streaming stages.
 - `phase_begin()` / `phase_end()` structural spans for observability.
-- Run resume from checkpoint with `Luft::start_resume()`.
+- Run resume from checkpoint with `LoomWorkflow::start_resume()`.
 - `RunHandle` implementing `IntoFuture` for ergonomic `.await`.
 - Structured findings collection (`Finding`, `Severity`, `Location`).
 - Token usage tracking (`TokenUsage`) with display helpers.
@@ -57,11 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING**: `AgentBackend::run()` signature now takes `RunContext` (was
   bare `CancellationToken` + `EventSender`).
-- **BREAKING**: `LuftError` is now `#[non_exhaustive]`.
+- **BREAKING**: `LoomWorkflowError` is now `#[non_exhaustive]`.
 - **BREAKING**: `BackendError` is now `#[non_exhaustive]`.
-- `LuftBuilder` is now the sole constructor for `Luft` (direct
-  `Luft::new()` removed).
-- Run directory layout standardized: `.luft/runs/<run-id>/`.
+- `LoomWorkflowBuilder` is now the sole constructor for `Loom Workflow` (direct
+  `LoomWorkflow::new()` removed).
+- Run directory layout standardized: `.loom/runs/<run-id>/`.
 
 ### Fixed
 
@@ -73,11 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Initial release with `luft`, `luft-core`, `luft-runtime`,
-  `luft-adapters`, and `luft-service` crates.
-- `Luft` facade with `run_script()`, `run_workflow()`, `run_nl()`.
+- Initial release with `loom-workflow`, `loom-workflow-core`, `loom-workflow-runtime`,
+  `loom-workflow-adapters`, and `loom-workflow-service` crates.
+- `Loom Workflow` facade with `run_script()`, `run_workflow()`, `run_nl()`.
 - Sandboxed mlua VM with `agent()`, `parallel()`, `report()`, `log()`.
 - OpenCode ACP backend adapter.
 - Scheduler with concurrency control and retry policy.
 - Journal-based checkpoint store for run resume.
-- CLI binary (`luft-cli`) with `run`, `list`, `status`, `resume` commands.
+- CLI binary (`loom-workflow-cli`) with `run`, `list`, `status`, `resume` commands.

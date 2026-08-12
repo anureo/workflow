@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Guidance for AI agents working on the Luft codebase.
+Guidance for AI agents working on the Loom Workflow codebase.
 
 ## Project Overview
 
-Luft is a Lua-based multi-agent orchestration runtime. Users define complex
+Loom Workflow is a Lua-based multi-agent orchestration runtime. Users define complex
 multi-agent workflows as concise Lua scripts; the runtime handles scheduling,
 concurrency, checkpointing, and progress tracking automatically.
 
@@ -19,17 +19,17 @@ Key capabilities:
 
 | Crate | Description |
 |-------|-------------|
-| `luft-core` | Core contracts — `AgentBackend` trait, event types, skill model, scheduling, journaling, state management. **Contracts are frozen; breaking changes require a major version bump.** |
-| `luft-runtime` | Lua orchestration VM with sandboxed script execution and SDK primitives (`agent`, `parallel`, `pipeline`, `converge`). |
-| `luft-storage` | SQLite-based persistence for runs, events, and checkpoints. |
-| `luft-adapters` | Backend adapters (ACP/agent-client-protocol, mock implementations). |
-| `luft-planner` | Natural-language to Lua workflow planner via LLM. |
-| `luft-skills` | Compiled-in workflow authoring skill for Luft agents. |
-| `luft-service` | Unified API surface for CLI, MCP, and library consumers. |
-| `luft-mcp` | MCP server (stdio JSON-RPC) exposing workflow execution tools. |
-| `luft-daemon` | Background daemon with WebSocket server for persistent execution. |
-| `luft-cli` | The main `luft` CLI binary. |
-| `luft` | Main library facade providing easy-to-use API. |
+| `loom-workflow-core` | Core contracts — `AgentBackend` trait, event types, skill model, scheduling, journaling, state management. **Contracts are frozen; breaking changes require a major version bump.** |
+| `loom-workflow-runtime` | Lua orchestration VM with sandboxed script execution and SDK primitives (`agent`, `parallel`, `pipeline`, `converge`). |
+| `loom-workflow-storage` | SQLite-based persistence for runs, events, and checkpoints. |
+| `loom-workflow-adapters` | Backend adapters (ACP/agent-client-protocol, mock implementations). |
+| `loom-workflow-planner` | Natural-language to Lua workflow planner via LLM. |
+| `loom-workflow-skills` | Compiled-in workflow authoring skill for Loom Workflow agents. |
+| `loom-workflow-service` | Unified API surface for CLI, MCP, and library consumers. |
+| `loom-workflow-mcp` | MCP server (stdio JSON-RPC) exposing workflow execution tools. |
+| `loom-workflow-daemon` | Background daemon with WebSocket server for persistent execution. |
+| `loom-workflow-cli` | The main `loom-workflow` CLI binary. |
+| `loom-workflow` | Main library facade providing easy-to-use API. |
 
 ## Build & Development Commands
 
@@ -47,7 +47,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt -- --check
 
 # Run CLI directly (dev)
-cargo run -p luft-cli -- <command>
+cargo run -p loom-workflow-cli -- <command>
 ```
 
 ## Testing Conventions
@@ -55,10 +55,10 @@ cargo run -p luft-cli -- <command>
 - **Integration tests** live in `crates/<crate>/tests/*.rs`.
 - **Unit tests** are inline `#[cfg(test)] mod tests` blocks.
 - Test isolation: `tempfile` for filesystem, `serial_test` for sequential
-  execution, `LUFT_HOME=<tempdir>` for daemon PID-file isolation.
-- `MockBackend` (in `luft-core`, behind `testing` feature) provides
+  execution, `LOOM_WORKFLOW_HOME=<tempdir>` for daemon PID-file isolation.
+- `MockBackend` (in `loom-workflow-core`, behind `testing` feature) provides
   deterministic, hermetic test environments.
-- Use `LUFT_MOCK_BEHAVIOR=hang|error` to force specific mock behaviors.
+- Use `LOOM_WORKFLOW_MOCK_BEHAVIOR=hang|error` to force specific mock behaviors.
 
 ## Project Conventions
 
@@ -69,10 +69,10 @@ cargo run -p luft-cli -- <command>
 ### Logging
 - Structured logging via `tracing` + `tracing-subscriber` (env-filter).
 - **Never use `eprintln!` or `println!` for diagnostics.**
-- Default log file: `~/.luft/logs/luft.log` (overridable via CLI `--log-file`
+- Default log file: `~/.loom/logs/loom-workflow.log` (overridable via CLI `--log-file`
   or config `[log].file`).
 - Daemon background mode (non-`--foreground`) redirects stdout/stderr to
-  `~/.luft/logs/daemon.log`.
+  `~/.loom/logs/daemon.log`.
 
 ### Async Runtime
 - Tokio with `full` features.
