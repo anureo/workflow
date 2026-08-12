@@ -105,6 +105,51 @@ pub fn discover() -> Result<Option<String>> {
     }
 }
 
+/// Path used to serialize daemon auto-start across independent clients.
+pub fn start_lock_path() -> PathBuf {
+    pid_file_path().with_file_name("daemon.start.lock")
+}
+
+/// Try to acquire the cross-process auto-start lock.
+///
+/// The lock is represented by an atomically-created file. A stale lock is
+/// removed only when its recorded owner is no longer alive.
+pub fn try_acquire_start_lock() -> Result<Option<StartLock>> {
+    let path = start_lock_path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).with_context(|| format!("create dir {:?}", parent))?;
+    }
+
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(mut file) => {
+            writeln!(file, "{}", std::process::id())?;
+            Ok(Some(StartLock { path }))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let owner = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|s| s.trim().parse::<u32>().ok());
+            if owner.is_some_and(is_alive) {
+                Ok(None)
+            } else {
+                let _ = std::fs::remove_file(&path);
+                Ok(None)
+            }
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+pub struct StartLock {
+    path: PathBuf,
+}
+
+impl Drop for StartLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -164,50 +209,5 @@ mod tests {
 
         drop(first);
         assert!(try_acquire_start_lock().unwrap().is_some());
-    }
-}
-
-/// Path used to serialize daemon auto-start across independent clients.
-pub fn start_lock_path() -> PathBuf {
-    pid_file_path().with_file_name("daemon.start.lock")
-}
-
-/// Try to acquire the cross-process auto-start lock.
-///
-/// The lock is represented by an atomically-created file. A stale lock is
-/// removed only when its recorded owner is no longer alive.
-pub fn try_acquire_start_lock() -> Result<Option<StartLock>> {
-    let path = start_lock_path();
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).with_context(|| format!("create dir {:?}", parent))?;
-    }
-
-    match OpenOptions::new().write(true).create_new(true).open(&path) {
-        Ok(mut file) => {
-            writeln!(file, "{}", std::process::id())?;
-            Ok(Some(StartLock { path }))
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            let owner = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|s| s.trim().parse::<u32>().ok());
-            if owner.is_some_and(is_alive) {
-                Ok(None)
-            } else {
-                let _ = std::fs::remove_file(&path);
-                Ok(None)
-            }
-        }
-        Err(e) => Err(e.into()),
-    }
-}
-
-pub struct StartLock {
-    path: PathBuf,
-}
-
-impl Drop for StartLock {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
     }
 }

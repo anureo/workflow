@@ -43,6 +43,16 @@ impl BackendRegistry {
         self.backends.insert(id, backend);
     }
 
+    /// Remove a backend from this registry. If it was the default, the
+    /// default is cleared so callers must explicitly select a replacement.
+    pub fn remove(&mut self, id: &str) -> bool {
+        let removed = self.backends.remove(id).is_some();
+        if removed && self.default_id == Some(id) {
+            self.default_id = None;
+        }
+        removed
+    }
+
     /// Builder-style registration. The first registered backend becomes the
     /// default unless [`with_default`](Self::with_default) is used.
     pub fn with(mut self, backend: Arc<dyn AgentBackend>) -> Self {

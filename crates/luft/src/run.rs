@@ -122,6 +122,26 @@ pub struct RunSpec {
     pub workflow_meta: Option<luft_planner::PlanMeta>,
 }
 
+/// Resolve the directory from which agents spawned by this run should work.
+/// Workflow-file runs inherit the file's parent directory; inline and planned
+/// runs inherit the process working directory.
+pub fn workdir_for_spec(spec: &RunSpec) -> PathBuf {
+    let looks_like_workflow = spec.task_label.ends_with(".lua")
+        || spec.task_label.ends_with(".LUA")
+        || spec.task_label.contains(std::path::MAIN_SEPARATOR);
+    let candidate = if looks_like_workflow {
+        Path::new(&spec.task_label)
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."))
+    } else {
+        Path::new(".")
+    };
+    std::fs::canonicalize(candidate)
+        .or_else(|_| std::env::current_dir())
+        .unwrap_or_else(|_| PathBuf::from("."))
+}
+
 /// Resolve a fresh run from a script source: plans NL / reads a workflow file /
 /// passes a script through, generates a new run id, and derives a task label.
 /// Callers may override `task_label` / `extra_args` on the returned spec.
@@ -325,6 +345,7 @@ pub async fn prepare(
     luft_core::contract::clear_current_backend();
 
     let run_dir = base_dir.join(&spec.run_dir_name);
+    let working_dir = workdir_for_spec(spec);
 
     // Use the shared pool if provided; otherwise open a new one.
     let pool = match shared_pool {
@@ -338,7 +359,7 @@ pub async fn prepare(
     };
 
     // Create the checkpoint backend for this run.
-    let backend = Arc::new(SqliteCheckpointBackend::new(pool, spec.run_id));
+    let backend = Arc::new(SqliteCheckpointBackend::new(pool.clone(), spec.run_id));
 
     // Journal: fresh runs init + persist the script (so they can be resumed);
     // resume runs open the journal to replay cached agents.
@@ -359,14 +380,18 @@ pub async fn prepare(
                     spec.run_id,
                     &spec.task_label,
                     &spec.run_dir_name,
-                    serde_json::to_value(meta)
-                        .map_err(|e| anyhow::anyhow!("failed to serialize workflow metadata: {e}"))?,
+                    serde_json::to_value(meta).map_err(|e| {
+                        anyhow::anyhow!("failed to serialize workflow metadata: {e}")
+                    })?,
                 )
                 .map_err(|e| anyhow::anyhow!("failed to init journal with meta: {}", e))?,
             None => journal
                 .init_run(spec.run_id, &spec.task_label, &spec.run_dir_name)
                 .map_err(|e| anyhow::anyhow!("failed to init journal: {}", e))?,
         }
+        luft_storage::set_working_dir(&pool, spec.run_id, &working_dir)
+            .await
+            .map_err(|e| anyhow::anyhow!("failed to persist working directory: {e}"))?;
     }
 
     // Scheduler. Journaling is handled inside the runtime (cache-key aware), so
@@ -421,13 +446,14 @@ pub async fn prepare(
 
     // Capture the runtime handle here (async context) for the blocking executor.
     let handle = tokio::runtime::Handle::current();
-    let runtime = Runtime::new(
+    let runtime = Runtime::new_with_workdir(
         scheduler,
         run_ctx.clone(),
         spec.extra_args.clone(),
         ExecLimits::default(),
         Some(journal.clone()),
         handle,
+        working_dir,
     )?;
 
     Ok(PreparedRun { runtime, journal })
@@ -571,6 +597,40 @@ mod tests {
             script: None,
         };
         assert!(validate_source(&input).is_ok());
+    }
+
+    #[test]
+    fn workdir_for_workflow_file_is_canonical_parent() {
+        let dir = tempfile::tempdir().unwrap();
+        let workflow_dir = dir.path().join("folder with spaces");
+        std::fs::create_dir_all(&workflow_dir).unwrap();
+        let spec = RunSpec {
+            run_id: RunId::now_v7(),
+            run_dir_name: "run".into(),
+            script: String::new(),
+            task_label: workflow_dir.join("workflow.lua").display().to_string(),
+            resuming: false,
+            extra_args: serde_json::json!({}),
+            workflow_meta: None,
+        };
+        assert_eq!(
+            workdir_for_spec(&spec),
+            std::fs::canonicalize(workflow_dir).unwrap()
+        );
+    }
+
+    #[test]
+    fn workdir_for_inline_is_canonical_current_dir() {
+        let spec = RunSpec {
+            run_id: RunId::now_v7(),
+            run_dir_name: "run".into(),
+            script: String::new(),
+            task_label: "inline workflow".into(),
+            resuming: false,
+            extra_args: serde_json::json!({}),
+            workflow_meta: None,
+        };
+        assert_eq!(workdir_for_spec(&spec), std::fs::canonicalize(".").unwrap());
     }
 
     #[test]
@@ -1222,7 +1282,9 @@ mod tests {
             .unwrap();
         let backend = Arc::new(SqliteCheckpointBackend::new(pool, run_id));
         let journal = JournalStore::with_backend(backend);
-        journal.init_run(run_id, "resume test", "resume_run_99").unwrap();
+        journal
+            .init_run(run_id, "resume test", "resume_run_99")
+            .unwrap();
         write_workflow_lua(&run_dir, "report({resumed=true})");
         drop(journal);
 
@@ -1340,11 +1402,7 @@ mod tests {
         let backend = make_prepare_backend();
         let registry = BackendRegistry::new().with(backend);
         let scheduler = Scheduler::new(SchedulerConfig::default(), registry, None);
-        scheduler.init_run_with_cancel(
-            run_id,
-            run_ctx.events.clone(),
-            run_ctx.cancel.clone(),
-        );
+        scheduler.init_run_with_cancel(run_id, run_ctx.events.clone(), run_ctx.cancel.clone());
 
         let runtime = Runtime::new(
             scheduler,

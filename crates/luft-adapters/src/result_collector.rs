@@ -334,7 +334,7 @@ mod tests {
         );
     }
 
-#[test]
+    #[test]
     fn workflow_validate_schema_takes_precedence() {
         let r = collect(
             &task(),

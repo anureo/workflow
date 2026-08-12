@@ -1,5 +1,5 @@
 import { apiConfig } from './config'
-import { WSClient, type WSClientOptions, type IWSClient } from './ws-client'
+import { type WSClientOptions, type IWSClient } from './ws-client'
 import { MockWSClient } from './ws-mock'
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -22,7 +22,11 @@ export function buildWSUrl(path: string): string {
 }
 
 export function buildRunWSUrl(runId: string): string {
-  return buildWSUrl(`/ws/runs/${runId}`)
+  // The daemon exposes one WebSocket endpoint, /mcp. It speaks MCP JSON-RPC;
+  // run events are requested through REST because there is no run subscription
+  // protocol on the daemon WebSocket.
+  void runId
+  return buildWSUrl('/mcp')
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -33,7 +37,34 @@ export function createWSClient(opts: WSClientOptions): IWSClient {
   if (apiConfig.mode === 'mock') {
     return new MockWSClient(opts)
   }
-  return new WSClient(opts)
+  // The daemon's /mcp socket is MCP JSON-RPC, not the dashboard's old
+  // subscribe/ping event protocol. Live event consumers use REST polling.
+  opts.onStatus?.('error')
+  opts.onEvent?.({
+    type: 'error',
+    error: new Error('Live WebSocket event subscriptions are unavailable; use REST polling'),
+  })
+  return new UnavailableWSClient()
+}
+
+class UnavailableWSClient implements IWSClient {
+  readonly status = 'error' as const
+  connect(): void {}
+  send(_data: unknown): boolean { return false }
+  close(): void {}
+  subscribe(_topic: string): boolean { return false }
+  unsubscribe(_topic: string): boolean { return false }
+  getMetrics(): Readonly<import('./ws-client').WSMetrics> {
+    return {
+      connected_at: null,
+      messages_sent: 0,
+      messages_received: 0,
+      reconnect_count: 0,
+      bytes_received: 0,
+      last_message_at: null,
+    }
+  }
+  getActiveSubscriptions(): string[] { return [] }
 }
 
 export function createRunWSClient(

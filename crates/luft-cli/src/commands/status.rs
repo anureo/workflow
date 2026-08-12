@@ -1,17 +1,21 @@
 //! `status` subcommand: show the checkpoint summary of a past run.
 
+#[cfg(test)]
 use super::runs_base_dir;
 use anyhow::Result;
 use luft::core::contract::ids::fmt_tokens;
 use std::io::Write;
 
-pub fn status_run_cmd(run_dir: String) -> Result<()> {
-    status_run_cmd_inner(&mut std::io::stdout(), run_dir)
+pub fn status_run_cmd(run_dir: String, base_dir: std::path::PathBuf) -> Result<()> {
+    status_run_cmd_inner(&mut std::io::stdout(), run_dir, &base_dir)
 }
 
-pub(crate) fn status_run_cmd_inner(w: &mut impl Write, run_dir: String) -> Result<()> {
-    let base_dir = runs_base_dir();
-    let checkpoint = luft::query::get_checkpoint(&run_dir, &base_dir)?
+pub(crate) fn status_run_cmd_inner(
+    w: &mut impl Write,
+    run_dir: String,
+    base_dir: &std::path::Path,
+) -> Result<()> {
+    let checkpoint = luft::query::get_checkpoint(&run_dir, base_dir)?
         .ok_or_else(|| anyhow::anyhow!("run not found or has no checkpoint: {}", run_dir))?;
 
     writeln!(w, "=== Run Status ===")?;
@@ -63,7 +67,7 @@ pub(crate) fn status_run_cmd_inner(w: &mut impl Write, run_dir: String) -> Resul
 mod tests {
     use super::*;
     use luft::core::contract::finding::{Finding, Severity};
-    use luft::core::state::{CheckpointBackend, AgentResultCache, PhaseSummary, RunCheckpoint};
+    use luft::core::state::{AgentResultCache, CheckpointBackend, PhaseSummary, RunCheckpoint};
     use std::path::PathBuf;
     use tempfile::TempDir;
 
@@ -121,7 +125,13 @@ mod tests {
         (dir_name, run_id)
     }
 
-    fn setup_checkpoint(task: &str) -> (luft::storage::SqliteCheckpointBackend, RunCheckpoint, String) {
+    fn setup_checkpoint(
+        task: &str,
+    ) -> (
+        luft::storage::SqliteCheckpointBackend,
+        RunCheckpoint,
+        String,
+    ) {
         let (run_dir, run_id) = create_run(task);
         let base_dir = runs_base_dir();
         let pool = open_test_pool(&base_dir);
@@ -135,7 +145,7 @@ mod tests {
 
     fn capture_output(run_dir: String) -> (String, anyhow::Result<()>) {
         let mut buf = Vec::new();
-        let result = status_run_cmd_inner(&mut buf, run_dir);
+        let result = status_run_cmd_inner(&mut buf, run_dir, &runs_base_dir());
         let output = String::from_utf8(buf).expect("not UTF-8");
         (output, result)
     }
@@ -145,7 +155,7 @@ mod tests {
     fn run_not_found() {
         let _env = TestEnv::new();
         std::fs::create_dir_all(runs_base_dir()).unwrap();
-        let result = status_run_cmd("nonexistent".to_string());
+        let result = status_run_cmd("nonexistent".to_string(), runs_base_dir());
         assert!(result.is_err());
         let msg = format!("{}", result.unwrap_err());
         assert!(msg.contains("run not found or has no checkpoint"));
@@ -158,7 +168,7 @@ mod tests {
         let base_dir = runs_base_dir();
         std::fs::create_dir_all(&base_dir).unwrap();
         std::fs::create_dir(base_dir.join("empty-run-dir")).unwrap();
-        let result = status_run_cmd("empty-run-dir".to_string());
+        let result = status_run_cmd("empty-run-dir".to_string(), runs_base_dir());
         assert!(result.is_err());
         let msg = format!("{}", result.unwrap_err());
         assert!(msg.contains("run not found or has no checkpoint"));
@@ -255,7 +265,7 @@ mod tests {
         std::fs::create_dir_all(&base_dir).unwrap();
         let run_dir_name = "path-is-file-not-dir";
         std::fs::write(base_dir.join(run_dir_name), "i am a file, not a directory").unwrap();
-        let result = status_run_cmd(run_dir_name.to_string());
+        let result = status_run_cmd(run_dir_name.to_string(), runs_base_dir());
         assert!(result.is_err(), "expected Err when run_dir is a file");
         let msg = format!("{}", result.unwrap_err());
         assert!(
@@ -329,4 +339,3 @@ mod tests {
         assert!(output.contains("Findings: 1 total"));
     }
 }
-

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { mockApi } from '@/api/mock-client'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { api } from '@/api'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,17 +7,20 @@ import { Server, Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export function BackendsPage() {
-  const { data: backends, isLoading } = useQuery({
+  const { data: backends, isLoading, error } = useQuery({
     queryKey: ['backends'],
-    queryFn: () => mockApi.backends.list(),
+    queryFn: () => api.backends.list(),
   })
+  const testBackend = useMutation({ mutationFn: (id: string) => api.backends.test(id) })
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold font-display">Backends</h1>
-        <Button size="sm">+ 添加</Button>
+        <Button size="sm" disabled title="后端创建表单尚未提供">+ 添加（暂不可用）</Button>
       </div>
+
+      {error && <p className="text-sm text-destructive">无法加载后端：{error instanceof Error ? error.message : '未知错误'}</p>}
 
       {isLoading || !backends ? (
         <div className="grid grid-cols-3 gap-4">
@@ -50,9 +53,22 @@ export function BackendsPage() {
                 <div>使用次数: <span className="font-mono text-muted-foreground">{b.usage_count}</span></div>
               </div>
               <div className="mt-4 flex gap-2">
-                <Button variant="outline" size="sm">测试</Button>
-                <Button variant="ghost" size="sm">编辑</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={testBackend.isPending}
+                  onClick={() => testBackend.mutate(b.id)}
+                >
+                  {testBackend.isPending ? '测试中…' : '测试'}
+                </Button>
+                <Button variant="ghost" size="sm" disabled title="daemon 未提供编辑接口">编辑（暂不可用）</Button>
               </div>
+              {testBackend.data?.id === b.id && (
+                <p className={cn('mt-2 text-xs', testBackend.data.connected ? 'text-primary' : 'text-destructive')}>
+                  {testBackend.data.connected ? `连接正常${testBackend.data.latency_ms != null ? `（${testBackend.data.latency_ms}ms）` : ''}` : (testBackend.data.error ?? '连接失败')}
+                </p>
+              )}
+              {testBackend.error && <p className="mt-2 text-xs text-destructive">测试失败：{testBackend.error instanceof Error ? testBackend.error.message : '未知错误'}</p>}
             </Card>
           ))}
         </div>

@@ -330,7 +330,6 @@ pub async fn get_run_spans(pool: &DbPool, run_id: RunId) -> StorageResult<Vec<Sp
         .collect()
 }
 
-
 /// Search turns by free-text query (basic LIKE-based, sufficient for now;
 /// will be upgraded to FTS5 in P4).
 pub async fn search_turns(

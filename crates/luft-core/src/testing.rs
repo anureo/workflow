@@ -212,6 +212,3 @@ impl AgentBackend for SharedBackend {
         self
     }
 }
-
-
-

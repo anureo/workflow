@@ -39,6 +39,7 @@ use luft_core::contract::event::{AgentEvent, PlanPhase};
 use luft_core::journal::JournalStore;
 use luft_core::Scheduler;
 use mlua::{Lua, Table, Value};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::runtime::Handle;
 
@@ -68,6 +69,26 @@ impl Runtime {
         journal: Option<Arc<JournalStore>>,
         handle: Handle,
     ) -> Result<Self, ScriptError> {
+        Self::new_with_workdir(
+            scheduler,
+            run_ctx,
+            args,
+            _limits,
+            journal,
+            handle,
+            std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+        )
+    }
+
+    pub fn new_with_workdir(
+        scheduler: Arc<Scheduler>,
+        run_ctx: RunContext,
+        args: serde_json::Value,
+        _limits: ExecLimits,
+        journal: Option<Arc<JournalStore>>,
+        handle: Handle,
+        workdir: PathBuf,
+    ) -> Result<Self, ScriptError> {
         tracing::info!(run_id = %run_ctx.run_id, "creating runtime");
         let lua = Lua::new();
         apply_sandbox(&lua)?;
@@ -81,7 +102,14 @@ impl Runtime {
         ctx.set("run_id", run_ctx.run_id.to_string())?;
         lua.globals().set("ctx", ctx)?;
 
-        let cx = SdkContext::new(run_ctx, scheduler, report_sink.clone(), journal, handle);
+        let cx = SdkContext::new_with_workdir(
+            run_ctx,
+            scheduler,
+            report_sink.clone(),
+            journal,
+            handle,
+            workdir,
+        );
         let events = cx.events();
         let run_id = cx.run_id();
         register_sdk(&lua, &cx)?;
@@ -284,8 +312,6 @@ pub(crate) fn extract_meta(lua: &Lua) -> Result<Option<WorkflowMeta>, ScriptErro
     Ok(Some(WorkflowMeta { reasoning, phases }))
 }
 
-
-
 /// Register no-op stubs for SDK globals so that top-level calls in malformed
 /// scripts (e.g. `agent()` outside `main()`) don't crash validation. These
 /// stubs accept any arguments and return an empty table (or nothing).
@@ -296,13 +322,7 @@ fn register_validation_stubs(lua: &Lua) -> Result<(), ScriptError> {
     let stub_ret = lua.create_function(move |_, _: mlua::MultiValue| Ok(empty_table.clone()))?;
     let stub_void = lua.create_function(|_, _: mlua::MultiValue| Ok(()))?;
 
-    for name in [
-        "agent",
-        "parallel",
-        "workflow",
-        "phase",
-        "budget",
-    ] {
+    for name in ["agent", "parallel", "workflow", "phase", "budget"] {
         globals.set(name, stub_ret.clone())?;
     }
     globals.set("log", stub_void.clone())?;

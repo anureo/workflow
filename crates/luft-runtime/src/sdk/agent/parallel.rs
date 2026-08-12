@@ -5,7 +5,7 @@
 //! in input order. Cached items (resume) are filled in without re-running.
 
 use super::journal::{record, slot_from_cache, slot_from_result, Slot};
-use crate::sdk::task::{build_result_table, build_task};
+use crate::sdk::task::{apply_workdir, build_result_table, build_task};
 use crate::sdk::SdkContext;
 use luft_core::contract::backend::AgentTask;
 use luft_core::contract::event::AgentEvent;
@@ -23,6 +23,7 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
     let handle = cx.handle.clone();
     let phase_counter = cx.phase_counter.clone();
     let agent_seq_counter = cx.agent_seq_counter.clone();
+    let cx_workdir = cx.workdir.clone();
     let span_counter = cx.span_counter.clone();
     let events = cx.events();
 
@@ -59,7 +60,8 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
                         ))
                     }
                 };
-                let (task, cache_key, backend) = build_task(&opts, phase_id, &agent_seq_counter)?;
+                let (mut task, cache_key, backend) = build_task(&opts, phase_id, &agent_seq_counter)?;
+                apply_workdir(&mut task, &cx_workdir);
 
                 if let Some(ref j) = journal {
                     if let Some(c) = j.get_cached(&cache_key) {
@@ -233,7 +235,9 @@ mod tests {
         scheduler.init_run_with(run_id, run_ctx.events.clone());
 
         let dir = tempfile::TempDir::new().unwrap();
-        let journal = Arc::new(JournalStore::with_backend(Arc::new(luft_core::in_memory_backend::InMemoryBackend::new())));
+        let journal = Arc::new(JournalStore::with_backend(Arc::new(
+            luft_core::in_memory_backend::InMemoryBackend::new(),
+        )));
         journal.init_run(run_id, "test", "test_dir").unwrap();
 
         let cx = SdkContext::new(
@@ -279,7 +283,9 @@ mod tests {
         scheduler.init_run_with(run_id, run_ctx.events.clone());
 
         let dir = tempfile::TempDir::new().unwrap();
-        let journal = Arc::new(JournalStore::with_backend(Arc::new(luft_core::in_memory_backend::InMemoryBackend::new())));
+        let journal = Arc::new(JournalStore::with_backend(Arc::new(
+            luft_core::in_memory_backend::InMemoryBackend::new(),
+        )));
         journal.init_run(run_id, "test", "test_dir").unwrap();
 
         let cx = SdkContext::new(

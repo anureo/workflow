@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 use anyhow::Result;
 use futures::{Sink, Stream, StreamExt};
 use rmcp::{
-    service::{RxJsonRpcMessage, RoleServer, TxJsonRpcMessage},
+    service::{RoleServer, RxJsonRpcMessage, TxJsonRpcMessage},
     ServiceExt,
 };
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -22,9 +22,7 @@ use crate::LuftMcpServer;
 
 // ── Sink wrapper: TxJsonRpcMessage → WS text frame ─────────────────────
 
-struct WsMcpSink<S>(
-    futures::stream::SplitSink<WebSocketStream<S>, Message>,
-);
+struct WsMcpSink<S>(futures::stream::SplitSink<WebSocketStream<S>, Message>);
 
 impl<S> Sink<TxJsonRpcMessage<RoleServer>> for WsMcpSink<S>
 where
@@ -55,9 +53,7 @@ where
 
 // ── Stream wrapper: WS text/binary → RxJsonRpcMessage ──────────────────
 
-struct WsMcpStream<S>(
-    futures::stream::SplitStream<WebSocketStream<S>>,
-);
+struct WsMcpStream<S>(futures::stream::SplitStream<WebSocketStream<S>>);
 
 impl<S> Stream for WsMcpStream<S>
 where

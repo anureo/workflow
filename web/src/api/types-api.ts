@@ -19,10 +19,9 @@ import type {
   DeleteBackendResponse,
 } from './types'
 import type { ApiHealth, ApiVersionInfo } from './common'
-import type { PaginatedResponse } from './pagination'
 
 export interface RunAPI {
-  list(filters?: RunFilters): Promise<RunsResponse | PaginatedResponse<RunsResponse['runs'][number]>>
+  list(filters?: RunFilters): Promise<RunsResponse>
   get(runId: string): Promise<RunCheckpoint>
   getEvents(runId: string): Promise<AgentEvent[]>
   start(req: StartRunRequest): Promise<StartRunResponse>

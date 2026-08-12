@@ -7,7 +7,7 @@
 use luft_core::contract::event::AgentEvent;
 use luft_core::contract::finding::Finding;
 pub use luft_core::query::{ReportStatus, StatusOutput};
-use luft_core::state::{CheckpointStatus, RunCheckpoint, PhaseSummary};
+use luft_core::state::{CheckpointStatus, PhaseSummary, RunCheckpoint};
 use luft_storage::DbPool;
 use sqlx::Row;
 use std::collections::HashMap;
@@ -32,7 +32,10 @@ async fn open_pool(base_dir: &Path) -> Result<DbPool, luft_storage::StorageError
 }
 
 /// Rebuild a full RunCheckpoint from SQLite, using a pool directly.
-async fn fetch_checkpoint(pool: &DbPool, run_id: uuid::Uuid) -> anyhow::Result<Option<RunCheckpoint>> {
+async fn fetch_checkpoint(
+    pool: &DbPool,
+    run_id: uuid::Uuid,
+) -> anyhow::Result<Option<RunCheckpoint>> {
     let cp_row = sqlx::query(
         "SELECT status, current_phase, total_tokens, created_at, updated_at,
                 workflow_meta, started_agent_ids
@@ -143,7 +146,8 @@ async fn fetch_checkpoint(pool: &DbPool, run_id: uuid::Uuid) -> anyhow::Result<O
     .bind(run_id)
     .fetch_all(pool)
     .await?;
-    let mut agent_sessions: HashMap<uuid::Uuid, luft_core::state::AgentSessionCheckpoint> = HashMap::new();
+    let mut agent_sessions: HashMap<uuid::Uuid, luft_core::state::AgentSessionCheckpoint> =
+        HashMap::new();
     for r in session_rows {
         let agent_id_bytes: Vec<u8> = r.try_get("agent_id").unwrap_or_default();
         let agent_id = uuid::Uuid::from_slice(&agent_id_bytes).unwrap_or_default();
@@ -184,7 +188,7 @@ pub fn list_runs(base_dir: &Path) -> anyhow::Result<Vec<StatusOutput>> {
         let pool = open_pool(base_dir).await?;
         let rows = sqlx::query(
             "SELECT c.run_id, c.status, c.current_phase, c.total_tokens, c.created_at, c.updated_at,
-                    r.task, r.run_dir
+                    r.task, r.run_dir, r.working_dir
              FROM checkpoints c
              JOIN runs r ON c.run_id = r.run_id
              ORDER BY c.created_at DESC",
@@ -199,6 +203,7 @@ pub fn list_runs(base_dir: &Path) -> anyhow::Result<Vec<StatusOutput>> {
             let status: String = row.try_get("status").unwrap_or_default();
             let task: String = row.try_get("task").unwrap_or_default();
             let run_dir: Option<String> = row.try_get("run_dir").unwrap_or(None);
+            let working_dir: Option<String> = row.try_get("working_dir").unwrap_or(None);
             let current_phase: u32 = row.try_get::<i64, _>("current_phase").unwrap_or(0) as u32;
             let total_tokens: u64 = row.try_get::<i64, _>("total_tokens").unwrap_or(0) as u64;
             let created_at: u64 = row.try_get::<i64, _>("created_at").unwrap_or(0) as u64;
@@ -214,6 +219,7 @@ pub fn list_runs(base_dir: &Path) -> anyhow::Result<Vec<StatusOutput>> {
             outputs.push(StatusOutput {
                 run_id: run_id.to_string(),
                 run_dir: run_dir.unwrap_or_else(|| run_id.to_string()),
+                working_dir,
                 task,
                 status,
                 current_phase,
@@ -233,7 +239,19 @@ pub fn list_runs(base_dir: &Path) -> anyhow::Result<Vec<StatusOutput>> {
 /// Get status for a specific run.
 pub fn get_status(run_dir: &str, base_dir: &Path) -> anyhow::Result<Option<StatusOutput>> {
     match get_checkpoint(run_dir, base_dir)? {
-        Some(cp) => Ok(Some(StatusOutput::from((run_dir, &cp)))),
+        Some(cp) => {
+            let working_dir = block_on_sql(async {
+                let pool = open_pool(base_dir).await?;
+                let row = sqlx::query("SELECT working_dir FROM runs WHERE run_id = ?")
+                    .bind(cp.run_id)
+                    .fetch_optional(&pool)
+                    .await?;
+                Ok::<_, anyhow::Error>(row.and_then(|r| r.try_get("working_dir").ok()))
+            })?;
+            let mut output = StatusOutput::from((run_dir, &cp));
+            output.working_dir = working_dir;
+            Ok(Some(output))
+        }
         None => Ok(None),
     }
 }
@@ -252,7 +270,8 @@ pub fn get_checkpoint(run_dir: &str, base_dir: &Path) -> anyhow::Result<Option<R
         if let Some(row) = row {
             let run_id_bytes: Vec<u8> = sqlx::Row::try_get(&row, "run_id")?;
             let run_id = uuid::Uuid::from_slice(&run_id_bytes).unwrap_or_default();
-            return fetch_checkpoint(&pool, run_id).await;        }
+            return fetch_checkpoint(&pool, run_id).await;
+        }
 
         // Fallback: try run_dir as UUID directly
         if let Ok(run_id) = uuid::Uuid::parse_str(run_dir) {

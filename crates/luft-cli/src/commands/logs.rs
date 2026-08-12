@@ -1,10 +1,15 @@
 //! `logs` subcommand: dump the (most recent N) event log of a past run.
 
-use super::runs_base_dir;
 use anyhow::Result;
 
-pub fn logs_run_cmd(run_dir: String, limit: Option<usize>) -> Result<()> {
-    let base_dir = runs_base_dir();
+#[cfg(test)]
+use super::runs_base_dir;
+
+pub fn logs_run_cmd(
+    run_dir: String,
+    limit: Option<usize>,
+    base_dir: std::path::PathBuf,
+) -> Result<()> {
     let events = luft::query::get_events(&run_dir, &base_dir)?;
     if events.is_empty() {
         println!("No events for run {}", run_dir);
@@ -89,7 +94,7 @@ mod tests {
     #[serial_test::serial]
     fn run_not_found() {
         let _env = TestEnv::new();
-        let err = logs_run_cmd("nonexistent".into(), None).unwrap_err();
+        let err = logs_run_cmd("nonexistent".into(), None, runs_base_dir()).unwrap_err();
         assert!(
             err.to_string().contains("run not found: nonexistent"),
             "got: {err}"
@@ -100,7 +105,7 @@ mod tests {
     #[serial_test::serial]
     fn base_dir_does_not_exist() {
         let _env = TestEnv::new();
-        let err = logs_run_cmd("some-run".into(), None).unwrap_err();
+        let err = logs_run_cmd("some-run".into(), None, runs_base_dir()).unwrap_err();
         assert!(
             err.to_string().contains("run not found: some-run"),
             "got: {err}"
@@ -112,7 +117,7 @@ mod tests {
     fn no_events() {
         let _env = TestEnv::new();
         let run_dir = create_run_with_events(&[]);
-        assert!(logs_run_cmd(run_dir, None).is_ok());
+        assert!(logs_run_cmd(run_dir, None, runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -134,7 +139,7 @@ mod tests {
             },
         ];
         let run_dir = create_run_with_events(&events);
-        assert!(logs_run_cmd(run_dir, None).is_ok());
+        assert!(logs_run_cmd(run_dir, None, runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -151,7 +156,7 @@ mod tests {
             })
             .collect();
         let run_dir = create_run_with_events(&events);
-        assert!(logs_run_cmd(run_dir, Some(3)).is_ok());
+        assert!(logs_run_cmd(run_dir, Some(3), runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -168,7 +173,7 @@ mod tests {
             })
             .collect();
         let run_dir = create_run_with_events(&events);
-        assert!(logs_run_cmd(run_dir, Some(100)).is_ok());
+        assert!(logs_run_cmd(run_dir, Some(100), runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -185,7 +190,7 @@ mod tests {
             })
             .collect();
         let run_dir = create_run_with_events(&events);
-        assert!(logs_run_cmd(run_dir, Some(0)).is_ok());
+        assert!(logs_run_cmd(run_dir, Some(0), runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -272,4 +277,3 @@ mod tests {
         // NOTE: this test was incomplete — `events` was never consumed.
     }
 }
-

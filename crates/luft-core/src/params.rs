@@ -200,7 +200,9 @@ pub fn parse_list_limit(args: &Value) -> Result<u64, String> {
         .as_u64()
         .ok_or_else(|| format!("'limit' must be a positive integer, got {v}"))?;
     if !(1..=MAX_LIST_LIMIT).contains(&n) {
-        return Err(format!("'limit' must be between 1 and {MAX_LIST_LIMIT}, got {n}"));
+        return Err(format!(
+            "'limit' must be between 1 and {MAX_LIST_LIMIT}, got {n}"
+        ));
     }
     Ok(n)
 }
@@ -272,12 +274,18 @@ mod tests {
 
     #[test]
     fn concurrency_null_returns_none() {
-        assert_eq!(parse_concurrency(&json!({"concurrency": null})).unwrap(), None);
+        assert_eq!(
+            parse_concurrency(&json!({"concurrency": null})).unwrap(),
+            None
+        );
     }
 
     #[test]
     fn concurrency_valid() {
-        assert_eq!(parse_concurrency(&json!({"concurrency": 8})).unwrap(), Some(8));
+        assert_eq!(
+            parse_concurrency(&json!({"concurrency": 8})).unwrap(),
+            Some(8)
+        );
     }
 
     #[test]
@@ -316,10 +324,7 @@ mod tests {
 
     #[test]
     fn events_limit_clamped() {
-        assert_eq!(
-            parse_events_limit(&json!({"events_limit": 0})),
-            1
-        );
+        assert_eq!(parse_events_limit(&json!({"events_limit": 0})), 1);
         assert_eq!(
             parse_events_limit(&json!({"events_limit": 9999})),
             MAX_EVENTS_LIMIT
@@ -410,7 +415,10 @@ mod tests {
 
     #[test]
     fn list_limit_null_is_default() {
-        assert_eq!(parse_list_limit(&json!({"limit": null})).unwrap(), DEFAULT_LIST_LIMIT);
+        assert_eq!(
+            parse_list_limit(&json!({"limit": null})).unwrap(),
+            DEFAULT_LIST_LIMIT
+        );
     }
 
     #[test]
@@ -421,7 +429,10 @@ mod tests {
     #[test]
     fn list_limit_at_bounds() {
         assert_eq!(parse_list_limit(&json!({"limit": 1})).unwrap(), 1);
-        assert_eq!(parse_list_limit(&json!({"limit": MAX_LIST_LIMIT})).unwrap(), MAX_LIST_LIMIT);
+        assert_eq!(
+            parse_list_limit(&json!({"limit": MAX_LIST_LIMIT})).unwrap(),
+            MAX_LIST_LIMIT
+        );
     }
 
     #[test]
@@ -446,12 +457,18 @@ mod tests {
 
     #[test]
     fn status_filter_null_is_none() {
-        assert_eq!(parse_status_filter(&json!({"status_filter": null})).unwrap(), None);
+        assert_eq!(
+            parse_status_filter(&json!({"status_filter": null})).unwrap(),
+            None
+        );
     }
 
     #[test]
     fn status_filter_case_insensitive() {
-        assert_eq!(parse_status_filter(&json!({"status_filter": "COMPLETED"})).unwrap(), Some("completed".into()));
+        assert_eq!(
+            parse_status_filter(&json!({"status_filter": "COMPLETED"})).unwrap(),
+            Some("completed".into())
+        );
     }
 
     #[test]

@@ -80,7 +80,7 @@ async fn handle_connection(
     if dashboard::is_websocket_upgrade(buf) {
         handle_websocket(buf_stream, peer, mcp_server).await
     } else {
-        dashboard::handle_http(buf_stream, &base_dir).await
+        dashboard::handle_http(buf_stream, &base_dir, &mcp_server).await
     }
 }
 
@@ -95,21 +95,24 @@ async fn handle_websocket(
 ) -> Result<()> {
     let backend: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-    let ws_stream = tokio_tungstenite::accept_hdr_async(buf_stream, |req: &tokio_tungstenite::tungstenite::handshake::server::Request, res| {
-        if let Some(query) = req.uri().query() {
-            for pair in query.split('&') {
-                let mut kv = pair.splitn(2, '=');
-                if kv.next() == Some("backend") {
-                    if let Some(val) = kv.next() {
-                        if !val.is_empty() {
-                            *backend.lock().unwrap() = Some(val.to_string());
+    let ws_stream = tokio_tungstenite::accept_hdr_async(
+        buf_stream,
+        |req: &tokio_tungstenite::tungstenite::handshake::server::Request, res| {
+            if let Some(query) = req.uri().query() {
+                for pair in query.split('&') {
+                    let mut kv = pair.splitn(2, '=');
+                    if kv.next() == Some("backend") {
+                        if let Some(val) = kv.next() {
+                            if !val.is_empty() {
+                                *backend.lock().unwrap() = Some(val.to_string());
+                            }
                         }
                     }
                 }
             }
-        }
-        Ok(res)
-    })
+            Ok(res)
+        },
+    )
     .await?;
 
     let server = mcp_server.with_fresh_client_name_and_backend(backend.into_inner().unwrap());

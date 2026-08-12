@@ -143,7 +143,7 @@ export const mockApi: LuftAPI = {
       if (idx >= 0) mockWorkflows.splice(idx, 1)
       return delay(undefined, 300)
     },
-    async run(req: WorkflowRunRequest): Promise<StartRunResponse> {
+    async run(_req: WorkflowRunRequest): Promise<StartRunResponse> {
       const runId = `r4f2${Math.random().toString(36).slice(2, 8)}`
       return delay({
         run_id: runId,

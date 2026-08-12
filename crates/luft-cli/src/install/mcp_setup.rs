@@ -123,9 +123,7 @@ impl McpSetup {
         if let Some(obj) = config.as_object_mut() {
             if !obj.contains_key("mcpServers") {
                 obj.insert("mcpServers".to_string(), json!({ "luft": luft_entry }));
-            } else if let Some(servers) = obj
-                .get_mut("mcpServers")
-                .and_then(|v| v.as_object_mut())
+            } else if let Some(servers) = obj.get_mut("mcpServers").and_then(|v| v.as_object_mut())
             {
                 let need_write = servers
                     .get("luft")
@@ -204,9 +202,9 @@ impl McpSetup {
 
         let luft_cmd = luft_command();
         let luft_entry = json!({
-            "type": "local",
-            "command": [luft_cmd, "mcp", "serve", "--backend", "opencode"]
-       });
+             "type": "local",
+             "command": [luft_cmd, "mcp", "serve", "--backend", "opencode"]
+        });
 
         if let Some(obj) = config.as_object_mut() {
             if !obj.contains_key("mcp") {
@@ -322,7 +320,10 @@ impl McpSetup {
 
         let mut lines: Vec<String> = cleaned.lines().map(String::from).collect();
 
-        if let Some(idx) = lines.iter().position(|l| l.trim_start().starts_with("mcp_servers:")) {
+        if let Some(idx) = lines
+            .iter()
+            .position(|l| l.trim_start().starts_with("mcp_servers:"))
+        {
             for (offset, block_line) in luft_block.lines().enumerate() {
                 lines.insert(idx + 1 + offset, block_line.to_string());
             }
@@ -515,10 +516,7 @@ mod tests {
             let userprofile = std::env::var_os("USERPROFILE");
             std::env::set_var("HOME", tmp);
             std::env::set_var("USERPROFILE", tmp);
-            HomeGuard {
-                home,
-                userprofile,
-            }
+            HomeGuard { home, userprofile }
         }
     }
 
@@ -570,7 +568,10 @@ mod tests {
         let servers = config["mcpServers"].as_object().unwrap();
         assert!(servers.contains_key("luft"));
         assert_eq!(servers["luft"]["command"], "luft");
-        assert_eq!(servers["luft"]["args"], json!(["mcp", "serve", "--backend", "claude"]));
+        assert_eq!(
+            servers["luft"]["args"],
+            json!(["mcp", "serve", "--backend", "claude"])
+        );
     }
 
     #[test]
@@ -605,8 +606,11 @@ mod tests {
 
         McpSetup::merge_claude_mcp(&mut config, "luft", "claude").unwrap();
 
-assert_eq!(config["mcpServers"]["luft"]["command"], "luft");
-        assert_eq!(config["mcpServers"]["luft"]["args"], json!(["mcp", "serve", "--backend", "claude"]));
+        assert_eq!(config["mcpServers"]["luft"]["command"], "luft");
+        assert_eq!(
+            config["mcpServers"]["luft"]["args"],
+            json!(["mcp", "serve", "--backend", "claude"])
+        );
     }
 
     #[test]
@@ -867,7 +871,8 @@ args = ["custom-args"]
         let dir = tmp.path().join(".hermes");
         fs::create_dir_all(&dir).unwrap();
 
-        let existing = "mcp_servers:\n  luft:\n    command: custom-hermes\n    args: [\"custom-args\"]\n";
+        let existing =
+            "mcp_servers:\n  luft:\n    command: custom-hermes\n    args: [\"custom-args\"]\n";
         fs::write(dir.join("config.yaml"), existing).unwrap();
 
         let _guard = HomeGuard::new(tmp.path());

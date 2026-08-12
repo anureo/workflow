@@ -1,8 +1,8 @@
+use crate::query::{ReportStatus, StatusOutput};
 use crate::run::{assign_dir_name, prepare, resolve_fresh, resolve_resume, RunSpec, ScriptSource};
 use luft_core::contract::backend::AgentBackend;
 use luft_core::contract::event::AgentEvent;
 use luft_core::contract::ids::RunId;
-use crate::query::{ReportStatus, StatusOutput};
 use luft_core::scheduler::BackendRegistry;
 use luft_planner::PlannerConfig;
 use luft_runtime::{ExecLimits, ScriptError};
@@ -53,7 +53,7 @@ impl LuftBuilder {
     pub fn new() -> Self {
         Self {
             registry: None,
-            base_dir: PathBuf::from(".luft/runs"),
+            base_dir: crate::default_base_dir(),
             concurrency: None,
             planner_config: PlannerConfig::default(),
             exec_limits: ExecLimits::default(),
@@ -172,6 +172,25 @@ impl Luft {
         LuftBuilder::new()
     }
 
+    /// Return a clone of the current backend registry for a scoped service
+    /// configuration.
+    pub fn backend_registry(&self) -> BackendRegistry {
+        self.registry.clone()
+    }
+
+    /// Return a cheap scoped clone using the supplied backend registry.
+    pub fn with_backend_registry(&self, registry: BackendRegistry) -> Luft {
+        Luft {
+            registry,
+            base_dir: self.base_dir.clone(),
+            concurrency: self.concurrency,
+            planner_config: self.planner_config.clone(),
+            exec_limits: self.exec_limits.clone(),
+            active_runs: Arc::clone(&self.active_runs),
+            pool: self.pool.clone(),
+        }
+    }
+
     async fn start_with_source(&self, source: ScriptSource<'_>) -> Result<RunHandle, LuftError> {
         // NL->Lua planning uses the registry's default backend.
         let default_backend = self.registry.default_backend()?;
@@ -229,12 +248,18 @@ impl Luft {
 
         let join = tokio::spawn(async move {
             let result = async {
-                let prepared = prepare(&spec, registry, &base_dir, &run_ctx, concurrency, pool.as_ref())
-                    .await
-                    .map_err(LuftError::Other)?;
+                let prepared = prepare(
+                    &spec,
+                    registry,
+                    &base_dir,
+                    &run_ctx,
+                    concurrency,
+                    pool.as_ref(),
+                )
+                .await
+                .map_err(LuftError::Other)?;
                 let runtime = prepared.runtime;
-                let checkpoint_path =
-                    base_dir.join(&spec.run_dir_name).join("checkpoint.json");
+                let checkpoint_path = base_dir.join(&spec.run_dir_name).join("checkpoint.json");
                 crate::run::execute_with_cancel_checkpoint(
                     &run_ctx,
                     runtime,

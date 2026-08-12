@@ -247,6 +247,8 @@ mod tests {
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].skills_count, 7);
         assert!(results[0].agent_type.contains(&AgentType::Hermes));
-        assert!(results[0].target_dir.ends_with(".hermes/skills/luft/workflow"));
+        assert!(results[0]
+            .target_dir
+            .ends_with(".hermes/skills/luft/workflow"));
     }
 }

@@ -13,7 +13,7 @@
 //! resumes the coroutine with a pre-built result table.
 
 use super::journal::{record, slot_from_cache, slot_from_result};
-use crate::sdk::task::{build_result_table, build_task};
+use crate::sdk::task::{apply_workdir, build_result_table, build_task};
 use crate::sdk::{PendingTask, SdkContext};
 use luft_core::contract::event::{AgentEvent, LogLevel};
 use mlua::{Lua, Table};
@@ -30,10 +30,12 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
     let phase_counter = cx.phase_counter.clone();
     let agent_seq_counter = cx.agent_seq_counter.clone();
     let bridge = cx.coroutine_bridge.clone();
+    let cx_workdir = cx.workdir.clone();
 
     let agent_fn = lua.create_function(move |lua, opts: Table| {
         let phase_id = phase_counter.load(Ordering::Relaxed);
-        let (task, cache_key, backend) = build_task(&opts, phase_id, &agent_seq_counter)?;
+        let (mut task, cache_key, backend) = build_task(&opts, phase_id, &agent_seq_counter)?;
+        apply_workdir(&mut task, &cx_workdir);
 
         // M1 resume: skip already-completed agents.
         if let Some(ref j) = journal {
@@ -105,8 +107,7 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
             record(&journal, &cache_key, agent_id, phase_id, &result);
 
             let session_id = result.session_id.clone();
-            let (status, output, tokens, findings, session_id_from_slot) =
-                slot_from_result(result);
+            let (status, output, tokens, findings, session_id_from_slot) = slot_from_result(result);
             build_result_table(
                 lua,
                 &status,

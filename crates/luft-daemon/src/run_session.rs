@@ -32,10 +32,7 @@ enum ClientMsg {
 }
 
 /// Handle a `/run` WS connection.
-pub async fn handle(
-    ws: WebSocketStream<tokio::net::TcpStream>,
-    luft: Arc<Luft>,
-) -> Result<()> {
+pub async fn handle(ws: WebSocketStream<tokio::net::TcpStream>, luft: Arc<Luft>) -> Result<()> {
     let (mut ws_sink, mut ws_stream) = ws.split();
 
     let first = ws_stream.next().await;
@@ -43,7 +40,13 @@ pub async fn handle(
         Some(Ok(Message::Text(text))) => match serde_json::from_str(text.as_str()) {
             Ok(m) => m,
             Err(e) => {
-                send_msg(&mut ws_sink, ServerMsg::Error { message: &e.to_string() }).await;
+                send_msg(
+                    &mut ws_sink,
+                    ServerMsg::Error {
+                        message: &e.to_string(),
+                    },
+                )
+                .await;
                 return Ok(());
             }
         },
@@ -73,7 +76,13 @@ pub async fn handle(
             match result {
                 Ok(h) => h,
                 Err(e) => {
-                    send_msg(&mut ws_sink, ServerMsg::Error { message: &e.to_string() }).await;
+                    send_msg(
+                        &mut ws_sink,
+                        ServerMsg::Error {
+                            message: &e.to_string(),
+                        },
+                    )
+                    .await;
                     return Ok(());
                 }
             }

@@ -10,6 +10,7 @@ use crate::state::RunCheckpoint;
 pub struct StatusOutput {
     pub run_id: String,
     pub run_dir: String,
+    pub working_dir: Option<String>,
     pub task: String,
     pub status: String,
     pub current_phase: u32,
@@ -34,6 +35,7 @@ impl From<(&str, &RunCheckpoint)> for StatusOutput {
         Self {
             run_id: cp.run_id.to_string(),
             run_dir: run_dir.to_string(),
+            working_dir: None,
             task: cp.task.clone(),
             status: format!("{:?}", cp.status).to_lowercase(),
             current_phase: cp.current_phase,

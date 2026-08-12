@@ -10,8 +10,6 @@ use clap::Subcommand;
 use serde::Serialize;
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 
-
-
 #[derive(Debug, Subcommand)]
 pub enum BackendSubcommand {
     /// List all available backends.
@@ -267,7 +265,6 @@ pub fn check_backend(id: Option<String>) {
     }
 }
 
-
 // ── ACP handshake check ────────────────────────────────────────────────────
 
 /// Spawn the binary as an ACP subprocess and perform an `initialize` handshake
@@ -427,4 +424,3 @@ mod tests {
         assert!(s.contains("opencode"));
     }
 }
-

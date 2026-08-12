@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createWSClient } from '@/api/ws-factory'
+import { apiConfig, api } from '@/api'
 import type { IWSClient, WSStatus } from '@/api/ws-client'
 import type { AgentEvent } from '@/api/types'
 
@@ -31,6 +32,28 @@ export function useLiveEvents(
 
   useEffect(() => {
     if (!enabled || !runId) return
+
+    if (apiConfig.mode === 'live') {
+      let stopped = false
+      const poll = async () => {
+        setStatus('connecting')
+        try {
+          const next = await api.runs.getEvents(runId)
+          if (!stopped) {
+            setEvents(next.slice(-maxEvents))
+            setStatus('open')
+          }
+        } catch {
+          if (!stopped) setStatus('error')
+        }
+      }
+      void poll()
+      const timer = setInterval(() => void poll(), 3000)
+      return () => {
+        stopped = true
+        clearInterval(timer)
+      }
+    }
 
     const client = createWSClient({
       url,

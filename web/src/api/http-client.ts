@@ -29,7 +29,10 @@ function buildURL(base: string, path: string, params?: RequestOptions['params'])
       }
     }
   }
-  return url.pathname + url.search
+  const currentOrigin = globalThis.location?.origin
+  return currentOrigin && url.origin === currentOrigin
+    ? url.pathname + url.search
+    : url.toString()
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {

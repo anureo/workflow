@@ -16,11 +16,11 @@ pub use luft_core::contract::event::{AgentEvent, RunStatus};
 pub use luft_core::contract::finding::Finding;
 pub use luft_core::contract::ids::{AgentId, PhaseId, RunId, TokenUsage};
 pub use luft_core::journal::JournalStore;
+pub use luft_core::query::{ReportStatus, StatusOutput};
 pub use luft_core::scheduler::{BackendRegistry, RetryPolicy, Scheduler, SchedulerConfig};
 pub use luft_core::state::{CheckpointStatus, RunCheckpoint};
 pub use luft_planner::{plan_workflow, PlannedWorkflow, PlannerConfig};
 pub use luft_runtime::{validate, ExecLimits, ScriptError};
-pub use luft_core::query::{ReportStatus, StatusOutput};
 
 #[cfg(test)]
 mod tests {
@@ -171,6 +171,7 @@ mod tests {
         let s = StatusOutput {
             run_id: "run-id".to_string(),
             run_dir: "dir".to_string(),
+            working_dir: None,
             task: "task".to_string(),
             status: "running".to_string(),
             current_phase: 1,
@@ -232,4 +233,3 @@ mod tests {
         );
     }
 }
-

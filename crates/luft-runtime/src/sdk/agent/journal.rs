@@ -30,10 +30,7 @@ pub(super) fn slot_from_result(result: AgentResult) -> Slot {
 
 /// Reduce a cached (resumed) result to its display parts. The cache already
 /// stores `status` as a string and `tokens` as a total.
-pub(super) fn slot_from_cache(
-    cached: AgentResultCache,
-    session_id: Option<String>,
-) -> Slot {
+pub(super) fn slot_from_cache(cached: AgentResultCache, session_id: Option<String>) -> Slot {
     (
         cached.status,
         cached.output,
@@ -67,12 +64,7 @@ pub(super) fn record(
             // A backend that returns a session identifier opts into the
             // session contract. ACP still validates capability and falls
             // back to `session/new` when the saved conversation is gone.
-            j.record_session(
-                agent_id,
-                session_id,
-                result.status.as_str(),
-                true,
-            );
+            j.record_session(agent_id, session_id, result.status.as_str(), true);
         }
     }
 }
@@ -273,7 +265,7 @@ mod tests {
             logs: Default::default(),
             session_id: None,
         };
-            let (status, output, tokens, findings, _) = slot_from_result(r);
+        let (status, output, tokens, findings, _) = slot_from_result(r);
         assert_eq!(status, "timed_out");
         assert_eq!(output, serde_json::json!({"value": 42}));
         assert_eq!(tokens, 7 + 11); // total() = input + output, excludes cache

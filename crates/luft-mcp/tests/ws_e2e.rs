@@ -89,10 +89,7 @@ async fn mcp_initialize(ws: &mut ClientWs) -> Value {
         .unwrap();
 
     let resp = recv_json(ws).await;
-    assert!(
-        resp.get("result").is_some(),
-        "initialize failed: {resp}"
-    );
+    assert!(resp.get("result").is_some(), "initialize failed: {resp}");
 
     // Send initialized notification — no response expected
     let notif = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
@@ -141,7 +138,10 @@ async fn call_tool(ws: &mut ClientWs, id: i64, name: &str, args: Value) -> Value
         .get("result")
         .unwrap_or_else(|| panic!("tool '{name}' returned error: {resp}"));
     assert!(
-        !result.get("isError").and_then(|e| e.as_bool()).unwrap_or(false),
+        !result
+            .get("isError")
+            .and_then(|e| e.as_bool())
+            .unwrap_or(false),
         "tool '{name}' returned isError=true: {result}"
     );
     result.clone()
@@ -307,13 +307,7 @@ async fn ws_mcp_execute_and_events() {
 
     poll_until_done(&mut ws, &run_id).await;
 
-    let result = call_tool(
-        &mut ws,
-        3,
-        "workflow_events",
-        json!({"run_id": &run_id}),
-    )
-    .await;
+    let result = call_tool(&mut ws, 3, "workflow_events", json!({"run_id": &run_id})).await;
     let events = tool_json(&result);
     assert!(events["total_matching"].as_u64().unwrap_or(0) > 0);
     assert!(!events["events"].as_array().unwrap().is_empty());
@@ -391,13 +385,7 @@ async fn ws_mcp_execute_cancel() {
     .await
     .expect("run should become observable");
 
-    let result = call_tool(
-        &mut ws,
-        4,
-        "workflow_cancel",
-        json!({"run_id": &run_id}),
-    )
-    .await;
+    let result = call_tool(&mut ws, 4, "workflow_cancel", json!({"run_id": &run_id})).await;
     let cancel = tool_json(&result);
     assert_eq!(cancel["result"], "cancelling");
 

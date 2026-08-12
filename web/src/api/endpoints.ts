@@ -23,7 +23,6 @@ import type {
   RunId,
 } from './types'
 import type { ApiHealth, ApiVersionInfo, AckResponse } from './common'
-import type { PaginatedResponse } from './pagination'
 
 export interface EndpointDef<
   M extends HttpMethod,
@@ -50,7 +49,7 @@ export interface EndpointMap {
   'GET /health': EndpointDef<'GET', undefined, ApiHealth>
   'GET /version': EndpointDef<'GET', undefined, ApiVersionInfo>
 
-  'GET /runs': EndpointDef<'GET', undefined, RunsResponse | PaginatedResponse<RunsResponse['runs'][number]>, RunFilters>
+  'GET /runs': EndpointDef<'GET', undefined, RunsResponse, RunFilters>
   'GET /runs/{runId}': EndpointDef<'GET', undefined, RunCheckpoint, undefined>
   'GET /runs/{runId}/events': EndpointDef<'GET', undefined, AgentEvent[], undefined>
   'POST /runs': EndpointDef<'POST', StartRunRequest, StartRunResponse>
@@ -89,27 +88,27 @@ export const endpoints = {
 
   runs: {
     list: RUN_PREFIX,
-    get: (runId: RunId) => `${RUN_PREFIX}/${runId}`,
-    events: (runId: RunId) => `${RUN_PREFIX}/${runId}/events`,
-    logs: (runId: RunId) => `${RUN_PREFIX}/${runId}/logs`,
-    artifacts: (runId: RunId) => `${RUN_PREFIX}/${runId}/artifacts`,
+    get: (runId: RunId) => `${RUN_PREFIX}/${encodeURIComponent(runId)}`,
+    events: (runId: RunId) => `${RUN_PREFIX}/${encodeURIComponent(runId)}/events`,
+    logs: (runId: RunId) => `${RUN_PREFIX}/${encodeURIComponent(runId)}/logs`,
+    artifacts: (runId: RunId) => `${RUN_PREFIX}/${encodeURIComponent(runId)}/artifacts`,
     start: RUN_PREFIX,
-    cancel: (runId: RunId) => `${RUN_PREFIX}/${runId}/cancel`,
+    cancel: (runId: RunId) => `${RUN_PREFIX}/${encodeURIComponent(runId)}/cancel`,
   },
 
   workflows: {
     list: WORKFLOW_PREFIX,
-    get: (name: string) => `${WORKFLOW_PREFIX}/${name}`,
-    save: (name: string) => `${WORKFLOW_PREFIX}/${name}`,
-    delete: (name: string) => `${WORKFLOW_PREFIX}/${name}`,
-    run: (name: string) => `${WORKFLOW_PREFIX}/${name}/run`,
+    get: (name: string) => `${WORKFLOW_PREFIX}/${encodeURIComponent(name)}`,
+    save: (name: string) => `${WORKFLOW_PREFIX}/${encodeURIComponent(name)}`,
+    delete: (name: string) => `${WORKFLOW_PREFIX}/${encodeURIComponent(name)}`,
+    run: (name: string) => `${WORKFLOW_PREFIX}/${encodeURIComponent(name)}/run`,
   },
 
   backends: {
     list: BACKEND_PREFIX,
     create: BACKEND_PREFIX,
-    test: (id: string) => `${BACKEND_PREFIX}/${id}/test`,
-    delete: (id: string) => `${BACKEND_PREFIX}/${id}`,
+    test: (id: string) => `${BACKEND_PREFIX}/${encodeURIComponent(id)}/test`,
+    delete: (id: string) => `${BACKEND_PREFIX}/${encodeURIComponent(id)}`,
   },
 } as const
 

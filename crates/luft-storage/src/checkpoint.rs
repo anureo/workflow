@@ -258,8 +258,10 @@ impl SqliteCheckpointBackend {
                     failed,
                     ..
                 } => {
-                    if let Some(phase) =
-                        cp.completed_phases.iter_mut().find(|p| p.phase_id == *phase_id)
+                    if let Some(phase) = cp
+                        .completed_phases
+                        .iter_mut()
+                        .find(|p| p.phase_id == *phase_id)
                     {
                         phase.ok = *ok;
                         phase.failed = *failed;
@@ -281,16 +283,16 @@ impl SqliteCheckpointBackend {
                     }
                 }
                 AgentEvent::RunDone {
-                    status, total_tokens, ..
+                    status,
+                    total_tokens,
+                    ..
                 } => {
                     cp.total_tokens = total_tokens.total();
                     cp.status = match status {
                         luft_core::contract::event::RunStatus::Completed => {
                             CheckpointStatus::Completed
                         }
-                        luft_core::contract::event::RunStatus::Failed => {
-                            CheckpointStatus::Failed
-                        }
+                        luft_core::contract::event::RunStatus::Failed => CheckpointStatus::Failed,
                         luft_core::contract::event::RunStatus::Cancelled => {
                             CheckpointStatus::Cancelled
                         }
@@ -351,7 +353,11 @@ impl SqliteCheckpointBackend {
                     Ok::<_, anyhow::Error>(())
                 })?;
             }
-            AgentEvent::RunDone { status, total_tokens, .. } => {
+            AgentEvent::RunDone {
+                status,
+                total_tokens,
+                ..
+            } => {
                 let status_str = match status {
                     luft_core::contract::event::RunStatus::Completed => "completed",
                     luft_core::contract::event::RunStatus::Failed => "failed",
@@ -475,9 +481,8 @@ impl CheckpointBackend for SqliteCheckpointBackend {
         }
 
         // 1. Update structured tables + events audit log (via EventWriter)
-        self.block_on(async {
-            self.writer().write_event(event).await
-        }).map_err(|e| anyhow::anyhow!("EventWriter error: {e}"))?;
+        self.block_on(async { self.writer().write_event(event).await })
+            .map_err(|e| anyhow::anyhow!("EventWriter error: {e}"))?;
 
         // 2. Update checkpoints table
         self.update_checkpoint_table(event)?;
@@ -604,7 +609,9 @@ impl CheckpointBackend for SqliteCheckpointBackend {
             .map(|cp| {
                 matches!(
                     cp.status,
-                    CheckpointStatus::Running | CheckpointStatus::Failed | CheckpointStatus::Cancelled
+                    CheckpointStatus::Running
+                        | CheckpointStatus::Failed
+                        | CheckpointStatus::Cancelled
                 )
             })
             .unwrap_or(false)
@@ -820,9 +827,7 @@ fn event_run_id(event: &AgentEvent) -> RunId {
         | AgentEvent::PipelineStageStarted { run_id, .. }
         | AgentEvent::PipelineItemDone { run_id, .. }
         | AgentEvent::PipelineDone { run_id, .. } => *run_id,
-        AgentEvent::SignalReceived { run_id, .. } => {
-            run_id.unwrap_or_default()
-        }
+        AgentEvent::SignalReceived { run_id, .. } => run_id.unwrap_or_default(),
         _ => uuid::Uuid::nil(),
     }
 }
@@ -838,7 +843,8 @@ fn event_type_tag(event: &AgentEvent) -> &'static str {
         AgentEvent::PhaseDone { .. } => "phase_done",
         AgentEvent::RunDone { .. } => "run_done",
         AgentEvent::Log { .. } => "log",
-        AgentEvent::SignalReceived { .. } => "signal_received",        AgentEvent::BudgetSet { .. } => "budget_set",
+        AgentEvent::SignalReceived { .. } => "signal_received",
+        AgentEvent::BudgetSet { .. } => "budget_set",
         AgentEvent::ReportEmitted { .. } => "report_emitted",
         AgentEvent::ParallelStarted { .. } => "parallel_started",
         AgentEvent::ParallelDone { .. } => "parallel_done",
@@ -865,9 +871,9 @@ mod tests {
         let db_path = dir.path().join("test.db");
         // Keep tempdir alive for the test by leaking it
         Box::leak(Box::new(dir));
-        let pool = tokio::runtime::Runtime::new().unwrap().block_on(async {
-            open_db(&db_path).await.unwrap()
-        });
+        let pool = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async { open_db(&db_path).await.unwrap() });
         SqliteCheckpointBackend::new(pool, run_id)
     }
 
@@ -881,6 +887,37 @@ mod tests {
         assert_eq!(cp.run_id, run_id);
         assert_eq!(cp.task, "Test task");
         assert_eq!(cp.status, CheckpointStatus::Running);
+    }
+
+    #[test]
+    fn working_dir_is_nullable_and_can_be_updated_after_init() {
+        let run_id = uuid::Uuid::now_v7();
+        let backend = make_backend(run_id);
+        backend
+            .init_run(run_id, "working dir", "working_dir_run")
+            .unwrap();
+        let pool = backend.pool.clone();
+        let working_dir = std::path::PathBuf::from(r#"C:\workspace with spaces\project"#);
+
+        tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(crate::set_working_dir(&pool, run_id, &working_dir))
+            .unwrap();
+
+        let row = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async {
+                sqlx::query("SELECT working_dir FROM runs WHERE run_id = ?")
+                    .bind(run_id)
+                    .fetch_one(&pool)
+                    .await
+            })
+            .unwrap();
+        let stored: Option<String> = sqlx::Row::try_get(&row, "working_dir").unwrap();
+        assert_eq!(
+            stored.as_deref(),
+            Some(r#"C:\workspace with spaces\project"#)
+        );
     }
 
     #[test]
@@ -927,12 +964,14 @@ mod tests {
         let dir = tempdir().unwrap();
         let db_path = dir.path().join("test.db");
         let _dir_box = Box::leak(Box::new(dir));
-        let pool = tokio::runtime::Runtime::new().unwrap().block_on(async {
-            open_db(&db_path).await.unwrap()
-        });
+        let pool = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async { open_db(&db_path).await.unwrap() });
 
         let backend1 = SqliteCheckpointBackend::new(pool.clone(), run_id);
-        backend1.init_run(run_id, "Persist test", "persist_run").unwrap();
+        backend1
+            .init_run(run_id, "Persist test", "persist_run")
+            .unwrap();
 
         let agent_id = uuid::Uuid::now_v7();
         let cache = AgentResultCache {

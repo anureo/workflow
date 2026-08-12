@@ -141,7 +141,9 @@ impl JournalStore {
     /// Maintenance and callback paths use this to keep logs correlated without
     /// widening every JournalStore method signature.
     fn current_run_id(&self) -> Option<RunId> {
-        self.inner.get_checkpoint().map(|checkpoint| checkpoint.run_id)
+        self.inner
+            .get_checkpoint()
+            .map(|checkpoint| checkpoint.run_id)
     }
 
     /// Create a new journal store backed by the given `CheckpointBackend`.
@@ -167,7 +169,9 @@ impl JournalStore {
     /// Initialize a new run in the journal.
     pub fn init_run(&self, run_id: RunId, task: &str, run_dir: &str) -> Result<(), JournalError> {
         tracing::info!(%run_id, %task, "initializing run in journal");
-        self.inner.init_run(run_id, task, run_dir).map_err(map_anyhow)?;
+        self.inner
+            .init_run(run_id, task, run_dir)
+            .map_err(map_anyhow)?;
         Ok(())
     }
 
@@ -183,7 +187,9 @@ impl JournalStore {
             %run_id, %task,
             "initializing run in journal with meta"
         );
-        self.inner.init_run_with_meta(run_id, task, run_dir, workflow_meta).map_err(map_anyhow)?;
+        self.inner
+            .init_run_with_meta(run_id, task, run_dir, workflow_meta)
+            .map_err(map_anyhow)?;
         Ok(())
     }
 
@@ -197,13 +203,11 @@ impl JournalStore {
         tracing::info!(%run_id, "opening journal for resume");
         let checkpoint = self
             .inner
-            .open_run(run_id).map_err(map_anyhow)?
+            .open_run(run_id)
+            .map_err(map_anyhow)?
             .ok_or(JournalError::RunNotFound(run_id))?;
 
-        if matches!(
-            checkpoint.status,
-            crate::state::CheckpointStatus::Completed
-        ) {
+        if matches!(checkpoint.status, crate::state::CheckpointStatus::Completed) {
             return Err(JournalError::NotResumable {
                 status: format!("{:?}", checkpoint.status),
             });
@@ -374,9 +378,10 @@ impl JournalStore {
             .get_checkpoint()
             .and_then(|checkpoint| checkpoint.agent_sessions.get(&agent_id).cloned());
         if let Some(ref session) = session {
-            if let (Some(backend_id), Some(protocol_id)) =
-                (session.backend_id.as_deref(), session.protocol_session_id.as_deref())
-            {
+            if let (Some(backend_id), Some(protocol_id)) = (
+                session.backend_id.as_deref(),
+                session.protocol_session_id.as_deref(),
+            ) {
                 restore_session(&session.session_id, backend_id, protocol_id);
             }
         }
@@ -595,7 +600,10 @@ impl RunCreationMode {
                     if let Ok(Some(checkpoint)) = backend.open_run(uuid::Uuid::nil()) {
                         if matches!(checkpoint.status, crate::state::CheckpointStatus::Running)
                             || matches!(checkpoint.status, crate::state::CheckpointStatus::Failed)
-                            || matches!(checkpoint.status, crate::state::CheckpointStatus::Cancelled)
+                            || matches!(
+                                checkpoint.status,
+                                crate::state::CheckpointStatus::Cancelled
+                            )
                         {
                             let run_id = checkpoint.run_id;
                             return Ok((run_id, Some(checkpoint)));

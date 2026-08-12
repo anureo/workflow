@@ -11,9 +11,7 @@
 use anyhow::Result;
 use rmcp::{
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    schemars,
-    tool, tool_handler, tool_router,
-    ServerHandler, ServiceExt,
+    schemars, tool, tool_handler, tool_router, ServerHandler, ServiceExt,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -90,7 +88,9 @@ struct ValidateSchemaServer {
 
 #[tool_router]
 impl ValidateSchemaServer {
-    #[tool(description = "Submit your final structured result.\n\nPass your result as {\"result\": <your JSON value>}.")]
+    #[tool(
+        description = "Submit your final structured result.\n\nPass your result as {\"result\": <your JSON value>}."
+    )]
     fn workflow_validate_schema(
         Parameters(params): Parameters<WorkflowValidateSchemaInput>,
     ) -> Result<String, String> {

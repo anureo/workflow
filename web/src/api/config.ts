@@ -18,7 +18,8 @@ export const apiConfig: ApiConfig = {
   retries: 3,
   retryDelay: 1_000,
   retryMaxDelay: 10_000,
-  mode: (import.meta.env.VITE_API_MODE as ApiMode | undefined) ?? 'mock',
+  // Live daemon API is the default; set VITE_API_MODE=mock for local UI demos.
+  mode: (import.meta.env.VITE_API_MODE as ApiMode | undefined) ?? 'live',
   defaultHeaders: {
     'Content-Type': 'application/json',
   },

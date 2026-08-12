@@ -91,13 +91,21 @@ pub use luft_storage as storage;
 
 mod builder;
 mod error;
-pub mod prelude;
 pub mod phases;
+pub mod prelude;
 pub mod query;
 pub mod run;
 
 pub use builder::{Luft, LuftBuilder, RunHandle, RunOutcome};
 pub use error::LuftError;
+
+/// Default root for new run artifacts. Explicit builder overrides remain
+/// unchanged and can be used to inspect legacy project-local data.
+pub fn default_base_dir() -> std::path::PathBuf {
+    dirs::home_dir()
+        .map(|home| home.join(".luft").join("runs"))
+        .unwrap_or_else(|| std::path::PathBuf::from(".luft").join("runs"))
+}
 
 #[cfg(feature = "testing")]
 pub use luft_core::mock_gen;
@@ -252,4 +260,3 @@ mod tests {
         let _ = _takes;
     }
 }
-

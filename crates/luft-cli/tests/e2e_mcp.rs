@@ -61,7 +61,11 @@ impl McpFixture {
                 line.clear();
                 match reader.read_line(&mut line) {
                     Ok(0) | Err(_) => break,
-                    Ok(_) => { if tx.send(line.clone()).is_err() { break; } }
+                    Ok(_) => {
+                        if tx.send(line.clone()).is_err() {
+                            break;
+                        }
+                    }
                 }
             }
         });
@@ -69,7 +73,11 @@ impl McpFixture {
         // Keep work_dir alive for the test duration
         std::mem::forget(work_dir);
 
-        Self { proxy, rx, home_dir }
+        Self {
+            proxy,
+            rx,
+            home_dir,
+        }
     }
 
     /// Read the daemon PID from the PID file.
@@ -87,7 +95,9 @@ impl McpFixture {
     fn kill_daemon(&self) {
         if let Some(pid) = self.daemon_pid() {
             #[cfg(windows)]
-            let _ = Command::new("taskkill").args(["/F", "/PID", &pid.to_string()]).output();
+            let _ = Command::new("taskkill")
+                .args(["/F", "/PID", &pid.to_string()])
+                .output();
             #[cfg(not(windows))]
             let _ = Command::new("kill").args(["-9", &pid.to_string()]).output();
         }
@@ -110,7 +120,12 @@ fn kill_port(port: u16) {
 
 #[cfg(not(windows))]
 fn kill_port(port: u16) {
-    let _ = Command::new("sh").args(["-c", &format!("lsof -ti:{port} | xargs kill -9 2>/dev/null")]).output();
+    let _ = Command::new("sh")
+        .args([
+            "-c",
+            &format!("lsof -ti:{port} | xargs kill -9 2>/dev/null"),
+        ])
+        .output();
 }
 
 impl Drop for McpFixture {
@@ -121,13 +136,21 @@ impl Drop for McpFixture {
 
 fn env_keep() -> Vec<(&'static str, String)> {
     let mut v = vec![];
-    if let Ok(p) = std::env::var("PATH") { v.push(("PATH", p)); }
-    if let Ok(h) = std::env::var("HOME") { v.push(("HOME", h)); }
-    if let Ok(h) = std::env::var("USERPROFILE") { v.push(("USERPROFILE", h)); }
+    if let Ok(p) = std::env::var("PATH") {
+        v.push(("PATH", p));
+    }
+    if let Ok(h) = std::env::var("HOME") {
+        v.push(("HOME", h));
+    }
+    if let Ok(h) = std::env::var("USERPROFILE") {
+        v.push(("USERPROFILE", h));
+    }
     #[cfg(windows)]
     {
         for key in ["SYSTEMROOT", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA"] {
-            if let Ok(val) = std::env::var(key) { v.push((key, val)); }
+            if let Ok(val) = std::env::var(key) {
+                v.push((key, val));
+            }
         }
     }
     v
@@ -143,12 +166,14 @@ fn send_rpc(proxy: &mut Child, msg: &Value) {
 }
 
 fn recv_rpc(rx: &std::sync::mpsc::Receiver<String>, timeout_secs: u64) -> Value {
-    let line = rx.recv_timeout(Duration::from_secs(timeout_secs))
+    let line = rx
+        .recv_timeout(Duration::from_secs(timeout_secs))
         .unwrap_or_else(|_| panic!("timeout ({timeout_secs}s)"));
     let trimmed = line.trim();
-    if trimmed.is_empty() { panic!("proxy stdout closed"); }
-    serde_json::from_str(trimmed)
-        .unwrap_or_else(|e| panic!("bad JSON-RPC: {trimmed}: {e}"))
+    if trimmed.is_empty() {
+        panic!("proxy stdout closed");
+    }
+    serde_json::from_str(trimmed).unwrap_or_else(|e| panic!("bad JSON-RPC: {trimmed}: {e}"))
 }
 
 fn rpc(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>, msg: Value) -> Value {
@@ -157,27 +182,50 @@ fn rpc(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>, msg: Value) ->
 }
 
 fn mcp_init(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>) -> Value {
-    let resp = rpc(proxy, rx, json!({
-        "jsonrpc": "2.0", "id": 1, "method": "initialize",
-        "params": {
-            "protocolVersion": "2025-06-18", "capabilities": {},
-            "clientInfo": {"name": "e2e-test", "version": "1.0.0"}
-        }
-    }));
+    let resp = rpc(
+        proxy,
+        rx,
+        json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "e2e-test", "version": "1.0.0"}
+            }
+        }),
+    );
     assert!(resp.get("result").is_some(), "initialize failed: {resp}");
-    send_rpc(proxy, &json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    send_rpc(
+        proxy,
+        &json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    );
     resp["result"]["serverInfo"].clone()
 }
 
-fn call_tool(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>, id: i64, name: &str, args: Value) -> Value {
-    let resp = rpc(proxy, rx, json!({
-        "jsonrpc": "2.0", "id": id, "method": "tools/call",
-        "params": {"name": name, "arguments": args}
-    }));
-    let result = resp.get("result")
+fn call_tool(
+    proxy: &mut Child,
+    rx: &std::sync::mpsc::Receiver<String>,
+    id: i64,
+    name: &str,
+    args: Value,
+) -> Value {
+    let resp = rpc(
+        proxy,
+        rx,
+        json!({
+            "jsonrpc": "2.0", "id": id, "method": "tools/call",
+            "params": {"name": name, "arguments": args}
+        }),
+    );
+    let result = resp
+        .get("result")
         .unwrap_or_else(|| panic!("tool '{name}' error: {resp}"));
-    assert!(!result.get("isError").and_then(|e| e.as_bool()).unwrap_or(false),
-        "tool '{name}' isError: {result}");
+    assert!(
+        !result
+            .get("isError")
+            .and_then(|e| e.as_bool())
+            .unwrap_or(false),
+        "tool '{name}' isError: {result}"
+    );
     result.clone()
 }
 
@@ -186,7 +234,11 @@ fn tool_json(result: &Value) -> Value {
     serde_json::from_str(text).unwrap_or_else(|e| panic!("bad tool JSON: {text}: {e}"))
 }
 
-fn poll_until_done(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>, run_id: &str) -> Value {
+fn poll_until_done(
+    proxy: &mut Child,
+    rx: &std::sync::mpsc::Receiver<String>,
+    run_id: &str,
+) -> Value {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     loop {
         if tokio::time::Instant::now() >= deadline {
@@ -194,7 +246,9 @@ fn poll_until_done(proxy: &mut Child, rx: &std::sync::mpsc::Receiver<String>, ru
         }
         let r = call_tool(proxy, rx, 99, "workflow_status", json!({"run_id": run_id}));
         let s = tool_json(&r);
-        if s["status"].as_str() != Some("running") { return s; }
+        if s["status"].as_str() != Some("running") {
+            return s;
+        }
         std::thread::sleep(Duration::from_millis(100));
     }
 }
@@ -208,17 +262,33 @@ async fn e2e_initialize_and_tools_list() {
     let info = mcp_init(&mut fx.proxy, &fx.rx);
     assert_eq!(info["name"], "luft");
 
-    let resp = rpc(&mut fx.proxy, &fx.rx, json!({
-        "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}
-    }));
+    let resp = rpc(
+        &mut fx.proxy,
+        &fx.rx,
+        json!({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}
+        }),
+    );
     let tools: Vec<String> = resp["result"]["tools"]
-        .as_array().unwrap()
-        .iter().map(|t| t["name"].as_str().unwrap().to_string())
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_string())
         .collect();
 
-    for expected in ["workflow_execute","workflow_status","workflow_events","workflow_cancel",
-                     "workflow_list_files","workflow_list_runs","workflow_validate_schema"] {
-        assert!(tools.contains(&expected.to_string()), "missing '{expected}'");
+    for expected in [
+        "workflow_execute",
+        "workflow_status",
+        "workflow_events",
+        "workflow_cancel",
+        "workflow_list_files",
+        "workflow_list_runs",
+        "workflow_validate_schema",
+    ] {
+        assert!(
+            tools.contains(&expected.to_string()),
+            "missing '{expected}'"
+        );
     }
 }
 
@@ -236,9 +306,15 @@ async fn e2e_execute_and_status() {
             report({ ok = r.ok })
         end
     "#;
-    let result = call_tool(&mut fx.proxy, &fx.rx, 2, "workflow_execute", json!({
-        "script": script, "concurrency": 1, "backend": "mock"
-    }));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        2,
+        "workflow_execute",
+        json!({
+            "script": script, "concurrency": 1, "backend": "mock"
+        }),
+    );
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
 
     let status = poll_until_done(&mut fx.proxy, &fx.rx, &run_id);
@@ -260,13 +336,25 @@ async fn e2e_execute_and_events() {
             report({ ok = r.ok })
         end
     "#;
-    let result = call_tool(&mut fx.proxy, &fx.rx, 2, "workflow_execute", json!({
-        "script": script, "concurrency": 1, "backend": "mock"
-    }));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        2,
+        "workflow_execute",
+        json!({
+            "script": script, "concurrency": 1, "backend": "mock"
+        }),
+    );
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
     poll_until_done(&mut fx.proxy, &fx.rx, &run_id);
 
-    let result = call_tool(&mut fx.proxy, &fx.rx, 3, "workflow_events", json!({"run_id": &run_id}));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        3,
+        "workflow_events",
+        json!({"run_id": &run_id}),
+    );
     let events = tool_json(&result);
     assert!(events["total_matching"].as_u64().unwrap_or(0) > 0);
     assert!(!events["events"].as_array().unwrap().is_empty());
@@ -279,9 +367,15 @@ async fn e2e_execute_and_list_runs() {
     mcp_init(&mut fx.proxy, &fx.rx);
 
     let script = "meta = { reasoning = \"list\", phases = {} }\nfunction main()\n  report({ done = true })\nend";
-    let result = call_tool(&mut fx.proxy, &fx.rx, 2, "workflow_execute", json!({
-        "script": script, "concurrency": 1, "backend": "mock"
-    }));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        2,
+        "workflow_execute",
+        json!({
+            "script": script, "concurrency": 1, "backend": "mock"
+        }),
+    );
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
 
     let status = poll_until_done(&mut fx.proxy, &fx.rx, &run_id);
@@ -290,8 +384,14 @@ async fn e2e_execute_and_list_runs() {
     let result = call_tool(&mut fx.proxy, &fx.rx, 3, "workflow_list_runs", json!({}));
     let list = tool_json(&result);
     assert!(list["count"].as_u64().unwrap_or(0) > 0);
-    assert!(list["runs"].as_array().unwrap().iter().any(|r| r["run_id"] == uuid),
-        "run {uuid} not in list_runs");
+    assert!(
+        list["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["run_id"] == uuid),
+        "run {uuid} not in list_runs"
+    );
 }
 
 #[tokio::test]
@@ -300,13 +400,19 @@ async fn e2e_invalid_script_error() {
     let mut fx = McpFixture::spawn("success").await;
     mcp_init(&mut fx.proxy, &fx.rx);
 
-    let resp = rpc(&mut fx.proxy, &fx.rx, json!({
-        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-        "params": {"name": "workflow_execute",
-                   "arguments": {"script": "not valid lua !!!", "backend": "mock"}}
-    }));
-    assert!(resp.get("error").is_some() || resp["result"]["isError"].as_bool().unwrap_or(false),
-        "expected error, got: {resp}");
+    let resp = rpc(
+        &mut fx.proxy,
+        &fx.rx,
+        json!({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "workflow_execute",
+                       "arguments": {"script": "not valid lua !!!", "backend": "mock"}}
+        }),
+    );
+    assert!(
+        resp.get("error").is_some() || resp["result"]["isError"].as_bool().unwrap_or(false),
+        "expected error, got: {resp}"
+    );
 }
 
 #[tokio::test]
@@ -315,12 +421,18 @@ async fn e2e_nonexistent_run_id_error() {
     let mut fx = McpFixture::spawn("success").await;
     mcp_init(&mut fx.proxy, &fx.rx);
 
-    let resp = rpc(&mut fx.proxy, &fx.rx, json!({
-        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-        "params": {"name": "workflow_status", "arguments": {"run_id": "does-not-exist-12345"}}
-    }));
-    assert!(resp.get("error").is_some() || resp["result"]["isError"].as_bool().unwrap_or(false),
-        "expected error, got: {resp}");
+    let resp = rpc(
+        &mut fx.proxy,
+        &fx.rx,
+        json!({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "workflow_status", "arguments": {"run_id": "does-not-exist-12345"}}
+        }),
+    );
+    assert!(
+        resp.get("error").is_some() || resp["result"]["isError"].as_bool().unwrap_or(false),
+        "expected error, got: {resp}"
+    );
 }
 
 #[tokio::test]
@@ -337,20 +449,42 @@ async fn e2e_execute_and_cancel() {
             report(r)
         end
     "#;
-    let result = call_tool(&mut fx.proxy, &fx.rx, 2, "workflow_execute", json!({
-        "script": script, "concurrency": 1, "backend": "mock"
-    }));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        2,
+        "workflow_execute",
+        json!({
+            "script": script, "concurrency": 1, "backend": "mock"
+        }),
+    );
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        if tokio::time::Instant::now() >= deadline { panic!("run not observable"); }
-        let r = call_tool(&mut fx.proxy, &fx.rx, 3, "workflow_status", json!({"run_id": &run_id}));
-        if tool_json(&r)["status"] == "running" { break; }
+        if tokio::time::Instant::now() >= deadline {
+            panic!("run not observable");
+        }
+        let r = call_tool(
+            &mut fx.proxy,
+            &fx.rx,
+            3,
+            "workflow_status",
+            json!({"run_id": &run_id}),
+        );
+        if tool_json(&r)["status"] == "running" {
+            break;
+        }
         std::thread::sleep(Duration::from_millis(100));
     }
 
-    let result = call_tool(&mut fx.proxy, &fx.rx, 4, "workflow_cancel", json!({"run_id": &run_id}));
+    let result = call_tool(
+        &mut fx.proxy,
+        &fx.rx,
+        4,
+        "workflow_cancel",
+        json!({"run_id": &run_id}),
+    );
     assert_eq!(tool_json(&result)["result"], "cancelling");
 
     let status = poll_until_done(&mut fx.proxy, &fx.rx, &run_id);
@@ -359,6 +493,7 @@ async fn e2e_execute_and_cancel() {
 
 #[tokio::test]
 #[serial]
+#[allow(clippy::zombie_processes)]
 async fn e2e_daemon_reconnect() {
     let mut fx = McpFixture::spawn("success").await;
     mcp_init(&mut fx.proxy, &fx.rx);
@@ -395,10 +530,14 @@ async fn e2e_daemon_reconnect() {
         if tokio::time::Instant::now() >= deadline {
             panic!("proxy did not recover within 30s after daemon restart");
         }
-        let resp = rpc(&mut fx.proxy, &fx.rx, json!({
-            "jsonrpc": "2.0", "id": 5, "method": "tools/call",
-            "params": {"name": "workflow_list_files", "arguments": {}}
-        }));
+        let resp = rpc(
+            &mut fx.proxy,
+            &fx.rx,
+            json!({
+                "jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                "params": {"name": "workflow_list_files", "arguments": {}}
+            }),
+        );
         if resp.get("result").is_some() {
             let files = tool_json(&resp["result"]);
             assert!(files.is_array(), "expected array after reconnect: {files}");

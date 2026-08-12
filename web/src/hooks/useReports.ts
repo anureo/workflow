@@ -44,8 +44,8 @@ type TimeRange = 'today' | '24h' | '7d' | 'all'
 
 function useReportRuns(timeRange: TimeRange) {
   return useQuery({
-    queryKey: [...queryKeys.runs.list({ status: 'all', time: timeRange }), 'reports'],
-    queryFn: () => api.runs.list({ status: 'all', time: timeRange }),
+    queryKey: [...queryKeys.runs.list({ time: timeRange }), 'reports'],
+    queryFn: () => api.runs.list({ time: timeRange }),
   })
 }
 

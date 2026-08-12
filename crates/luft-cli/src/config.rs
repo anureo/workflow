@@ -339,6 +339,7 @@ mod tests {
             planner: PlannerConfig {
                 model: Some("claude-3-haiku".into()),
             },
+            log: LogConfig::default(),
         };
         let s = toml::to_string(&cfg).unwrap();
         let parsed: LuftConfig = toml::from_str(&s).unwrap();

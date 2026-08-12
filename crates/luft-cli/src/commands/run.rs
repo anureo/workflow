@@ -29,7 +29,6 @@ use crate::backend;
 use crate::commands::artifact_writer::ArtifactWriter;
 use crate::commands::event_log::EventLogger;
 use crate::commands::phase_renderer::PhaseRenderer;
-use crate::commands::runs_base_dir;
 use crate::RunArgs;
 use anyhow::Result;
 use luft::core::contract::backend::RunContext;
@@ -37,8 +36,8 @@ use luft::core::contract::event::AgentEvent;
 use luft::core::contract::ids::AgentId;
 use luft::core::scheduler::BackendRegistry;
 use luft::core::{AgentBackend, MockFileBackend, MockStats};
-use luft::runtime::Runtime;
 use luft::run as svc;
+use luft::runtime::Runtime;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -86,11 +85,10 @@ pub async fn run_workflow(
     args: RunArgs,
     parent_cancel: CancellationToken,
     sig_tx: tokio::sync::broadcast::Sender<crate::signal::SignalInfo>,
+    base_dir: std::path::PathBuf,
 ) -> Result<()> {
     let backend_id = resolve_backend_id(&args)?;
     let (model, planner_cfg) = load_model_and_planner(&args);
-    let base_dir = runs_base_dir();
-
     let resume_override = prompt_resume_if_present(&args, &base_dir)?;
 
     let mut spec = resolve_run_spec(
@@ -1093,9 +1091,9 @@ mod tests {
     fn write_report_flat_filename_empty_parent() {
         let id = RunId::now_v7();
         let name = format!("__luft_test_write_report_{id}.tmp");
-        let path = Path::new(&name);
-        write_report(path, &serde_json::json!("flat")).unwrap();
-        assert_eq!(std::fs::read_to_string(path).unwrap(), "flat");
+        let path = std::env::temp_dir().join(name);
+        write_report(&path, &serde_json::json!("flat")).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "flat");
         std::fs::remove_file(path).ok();
     }
 
@@ -1205,5 +1203,3 @@ mod tests {
         assert!(content.contains("\"type\":\"run_done\""));
     }
 }
-
-

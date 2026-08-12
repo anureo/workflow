@@ -23,6 +23,7 @@ pub(crate) fn register_workflow_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<
     let events = cx.events();
     let run_id = cx.run_id();
     let span_counter = cx.span_counter.clone();
+    let workdir = cx.workdir.clone();
     let workflow_fn = lua.create_function(move |lua, (path, args): (String, Option<Table>)| {
         let span_id = span_counter.fetch_add(1, Ordering::Relaxed);
         tracing::info!(%path, span_id, "sub-workflow started");
@@ -45,13 +46,14 @@ pub(crate) fn register_workflow_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<
                 tracing::error!(%path, error = %e, "failed to read sub-workflow script");
                 mlua::Error::RuntimeError(format!("workflow: cannot read '{}': {}", path, e))
             })?;
-            let sub = Runtime::new(
+            let sub = Runtime::new_with_workdir(
                 sched.clone(),
                 run_ctx.clone(),
                 sub_args.clone(),
                 ExecLimits::default(),
                 journal.clone(),
                 handle.clone(),
+                workdir.clone(),
             )
             .map_err(|e| {
                 tracing::error!(%path, error = %e, "sub-workflow init error");

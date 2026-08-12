@@ -19,29 +19,31 @@ fn registry() -> &'static RwLock<HashMap<String, SessionRecord>> {
 /// Create a new opaque Luft id for a backend protocol session.
 pub fn register_session(backend_id: &str, protocol_session_id: &str) -> String {
     let session_id = format!("luft-{}", Uuid::now_v7());
-    registry().write().expect("session registry poisoned").insert(
-        session_id.clone(),
-        SessionRecord {
-            backend_id: backend_id.to_string(),
-            protocol_session_id: protocol_session_id.to_string(),
-        },
-    );
+    registry()
+        .write()
+        .expect("session registry poisoned")
+        .insert(
+            session_id.clone(),
+            SessionRecord {
+                backend_id: backend_id.to_string(),
+                protocol_session_id: protocol_session_id.to_string(),
+            },
+        );
     session_id
 }
 
 /// Restore a checkpointed opaque id into the current process.
-pub fn restore_session(
-    session_id: &str,
-    backend_id: &str,
-    protocol_session_id: &str,
-) {
-    registry().write().expect("session registry poisoned").insert(
-        session_id.to_string(),
-        SessionRecord {
-            backend_id: backend_id.to_string(),
-            protocol_session_id: protocol_session_id.to_string(),
-        },
-    );
+pub fn restore_session(session_id: &str, backend_id: &str, protocol_session_id: &str) {
+    registry()
+        .write()
+        .expect("session registry poisoned")
+        .insert(
+            session_id.to_string(),
+            SessionRecord {
+                backend_id: backend_id.to_string(),
+                protocol_session_id: protocol_session_id.to_string(),
+            },
+        );
 }
 
 /// Resolve an opaque id for a specific backend.

@@ -134,9 +134,6 @@ impl GetRunEventsRequest {
     }
 
     pub fn types_filter(&self) -> Option<Vec<String>> {
-        self.types
-            .as_ref()
-            .filter(|t| !t.is_empty())
-            .cloned()
+        self.types.as_ref().filter(|t| !t.is_empty()).cloned()
     }
 }

@@ -1718,6 +1718,7 @@ version = "0.5.1"
 dependencies = [
  "anyhow",
  "chrono",
+ "dirs",
  "luft-adapters",
  "luft-core",
  "luft-planner",
@@ -1825,6 +1826,7 @@ dependencies = [
  "luft",
  "luft-core",
  "luft-mcp",
+ "luft-service",
  "rmcp",
  "serde",
  "serde_json",

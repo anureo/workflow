@@ -8,16 +8,8 @@
 
 import { httpClient } from './http-client'
 import { endpoints } from './endpoints'
-import { LuftClient } from '@luft/dashboard-api'
 import type {
   RunStatusResponse,
-  PhaseView,
-  PhaseAgentView,
-  WorkflowFile,
-  ServerInfo,
-  ListRunsResponse,
-  ExecuteWorkflowResponse,
-  RunSummary as McpRunSummary,
 } from '@luft/dashboard-api'
 import type { LuftAPI } from './types-api'
 import type {
@@ -44,7 +36,6 @@ import type {
   RunStatus,
   PhaseDetail,
   AgentResultCache,
-  LogLine,
 } from './types'
 import type { ApiHealth, ApiVersionInfo } from './common'
 
@@ -55,12 +46,6 @@ import type { ApiHealth, ApiVersionInfo } from './common'
 /**
  * Build the WebSocket base URL from the page's current location (same host:port).
  */
-function getWsBaseUrl(): string {
-  const proto = globalThis.location?.protocol === 'https:' ? 'wss:' : 'ws:'
-  const host = globalThis.location?.host ?? 'localhost:5173'
-  return `${proto}//${host}`
-}
-
 // ── Status mapping ────────────────────────────────────────────────────────
 
 /**
@@ -89,7 +74,7 @@ function mapAgentStatus(status: string): AgentResultCache['status'] {
 
 // ── Type converters ───────────────────────────────────────────────────────
 
-function convertPhaseAgentView(pav: PhaseAgentView): AgentResultCache {
+function convertPhaseAgentView(pav: RunStatusResponse['phases'][number]['agents'][number]): AgentResultCache {
   return {
     agent_id: pav.short_id,
     role: 'default',
@@ -103,7 +88,7 @@ function convertPhaseAgentView(pav: PhaseAgentView): AgentResultCache {
   }
 }
 
-function convertPhaseView(pv: PhaseView): PhaseDetail {
+function convertPhaseView(pv: RunStatusResponse['phases'][number]): PhaseDetail {
   let status: PhaseDetail['status'] = 'pending'
   if (pv.status === 'completed') status = 'completed'
   else if (pv.status === 'running') status = 'running'
@@ -136,25 +121,7 @@ function convertRunStatusResponse(resp: RunStatusResponse): RunCheckpoint {
   }
 }
 
-function convertMcpRunSummary(rs: McpRunSummary): RunsResponse['runs'][number] {
-  const elapsed_ms = rs.created_at
-    ? Date.now() - new Date(rs.created_at).getTime()
-    : 0
-
-  return {
-    run_id: rs.run_id,
-    run_dir: rs.run_id,
-    task: rs.task,
-    status: mapRunStatus(rs.status),
-    current_phase: 0,
-    total_phases: 0,
-    total_tokens: rs.total_tokens,
-    started_at: rs.created_at,
-    elapsed_ms,
-  }
-}
-
-function convertWorkflowFile(wf: WorkflowFile): WorkflowSummary {
+function convertWorkflowFile(wf: { name: string; description: string }): WorkflowSummary {
   return {
     name: wf.name,
     description: wf.description,
@@ -202,91 +169,15 @@ function convertMcpEvent(mcpEvent: unknown): AgentEvent {
   return result as AgentEvent
 }
 
-/**
- * Convert MCP events into LogLine[] for getLogs.
- */
-function extractLogLinesFromEvents(events: unknown[]): LogLine[] {
-  const lines: LogLine[] = []
-
-  for (const ev of events) {
-    const e = ev as Record<string, unknown>
-    if (e.type === 'log' || e.type === 'LogEvent') {
-      lines.push({
-        ts: (e.ts as string) ?? new Date().toISOString(),
-        level: mapLogLevel(e.level as string | undefined),
-        message: (e.msg as string) ?? (e.message as string) ?? '',
-        agent_id: (e.agent_id as string | undefined) ?? undefined,
-      })
-    }
-  }
-
-  return lines
-}
-
-function mapLogLevel(level?: string): LogLine['level'] {
-  if (level === 'debug' || level === 'info' || level === 'warn' || level === 'error') {
-    return level
-  }
-  return 'info'
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // MCP connection singleton
 // ═══════════════════════════════════════════════════════════════════════════
-
-let _mcpClient: LuftClient | null = null
-let _mcpConnectPromise: Promise<ServerInfo> | null = null
-let _mcpServerInfo: ServerInfo | null = null
-
-/**
- * Get (or create) the lazy MCP client singleton.
- * Connection is established on first use.
- */
-async function getMcpClient(): Promise<LuftClient> {
-  if (_mcpClient && _mcpClient.isConnected) {
-    return _mcpClient
-  }
-
-  if (!_mcpClient) {
-    _mcpClient = new LuftClient({
-      url: getWsBaseUrl(),
-      reconnect: true,
-      reconnectOptions: {
-        maxRetries: 10,
-        initialDelayMs: 1000,
-        maxDelayMs: 30_000,
-      },
-      clientInfo: { name: 'luft-web', version: '0.4.6' },
-    })
-  }
-
-  if (!_mcpConnectPromise) {
-    _mcpConnectPromise = _mcpClient.connect().then((info: ServerInfo) => {
-      _mcpServerInfo = info
-      return info
-    })
-  }
-
-  try {
-    const promise = _mcpConnectPromise
-    await promise
-    return _mcpClient!
-  } catch (err) {
-    // Reset so next call retries fresh
-    _mcpConnectPromise = null
-    _mcpClient = null
-    throw err
-  }
-}
 
 /**
  * Reset the MCP client singleton (e.g. on auth change or forced disconnect).
  */
 export function resetMcpClient(): void {
-  _mcpClient?.dispose()
-  _mcpClient = null
-  _mcpConnectPromise = null
-  _mcpServerInfo = null
+  // Live dashboard requests use the daemon's HTTP API and have no MCP state.
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -319,8 +210,7 @@ export const mcpAdapter: LuftAPI = {
      * Get run checkpoint via MCP workflow_status.
      */
     async get(runId: string): Promise<RunCheckpoint> {
-      const client = await getMcpClient()
-      const status = await client.getRunStatus(runId)
+      const status = await httpClient.get<RunStatusResponse>(endpoints.runs.get(runId))
       return convertRunStatusResponse(status)
     },
 
@@ -328,25 +218,22 @@ export const mcpAdapter: LuftAPI = {
      * Get run events via MCP workflow_events.
      */
     async getEvents(runId: string): Promise<AgentEvent[]> {
-      const client = await getMcpClient()
-      const resp = await client.getRunEvents(runId)
-      return (resp.events ?? []).map(convertMcpEvent)
+      const events = await httpClient.get<unknown[]>(endpoints.runs.events(runId))
+      return events.map(convertMcpEvent)
     },
 
     /**
      * Start a run via MCP workflow_execute.
      */
     async start(req: StartRunRequest): Promise<StartRunResponse> {
-      const client = await getMcpClient()
-      const result: ExecuteWorkflowResponse = await client.executeWorkflow({
-        path: req.workflow,
-        args: { task: req.task },
-        ...(req.backend ? { backend: req.backend } : {}),
-      })
+      const result = await httpClient.post<{ run_id: string; status: string; ws_url: string }>(
+        endpoints.runs.start,
+        { path: req.workflow, args: { task: req.task }, backend: req.backend },
+      )
       return {
         run_id: result.run_id,
         status: 'running',
-        ws_url: `${getWsBaseUrl()}/run`,
+        ws_url: result.ws_url,
       }
     },
 
@@ -354,8 +241,7 @@ export const mcpAdapter: LuftAPI = {
      * Cancel a run via MCP workflow_cancel.
      */
     async cancel(runId: string): Promise<CancelRunResponse> {
-      const client = await getMcpClient()
-      await client.cancelRun(runId)
+      await httpClient.post<unknown>(endpoints.runs.cancel(runId))
       return {
         run_id: runId,
         status: 'cancelled',
@@ -363,47 +249,19 @@ export const mcpAdapter: LuftAPI = {
       }
     },
 
-    /**
-     * Get run logs — extracted from MCP events (LogEvent type).
-     */
+    /** Get run logs from the daemon REST API. */
     async getLogs(req: RunLogsRequest): Promise<RunLogsResponse> {
-      const client = await getMcpClient()
-      const resp = await client.getRunEvents(req.run_id, {
-        types: ['log'],
-        events_limit: req.tail ?? 100,
+      return httpClient.get<RunLogsResponse>(endpoints.runs.logs(req.run_id), {
+        params: {
+          tail: req.tail,
+          level: req.level,
+        },
       })
-      const lines = extractLogLinesFromEvents(resp.events)
-
-      // Apply level filter
-      let filtered = lines
-      if (req.level) {
-        const levels = ['debug', 'info', 'warn', 'error']
-        const minIdx = levels.indexOf(req.level)
-        if (minIdx >= 0) {
-          filtered = filtered.filter((l) => levels.indexOf(l.level) >= minIdx)
-        }
-      }
-
-      // Apply tail
-      if (req.tail && req.tail > 0 && filtered.length > req.tail) {
-        filtered = filtered.slice(-req.tail)
-      }
-
-      return {
-        run_id: req.run_id,
-        lines: filtered,
-        has_more: resp.next_offset !== null && resp.next_offset > 0,
-      }
     },
 
-    /**
-     * Get run artifacts — not supported via MCP or REST.
-     */
-    async getArtifacts(_runId: string): Promise<RunArtifactsResponse> {
-      throw new Error(
-        'Artifacts are not available via the current backend. ' +
-          'The backend does not expose a file artifact API.',
-      )
+    /** Get artifacts generated under the run directory. */
+    async getArtifacts(runId: string): Promise<RunArtifactsResponse> {
+      return httpClient.get<RunArtifactsResponse>(endpoints.runs.artifacts(runId))
     },
   },
 
@@ -411,56 +269,10 @@ export const mcpAdapter: LuftAPI = {
 
   stats: {
     /**
-     * Compute dashboard stats by aggregating MCP workflow_list_runs.
+     * Read dashboard stats from the daemon REST API.
      */
     async get(): Promise<DashboardStats> {
-      const client = await getMcpClient()
-      const allRuns: ListRunsResponse = await client.listRuns({ limit: 100 })
-
-      const todayStart = new Date()
-      todayStart.setHours(0, 0, 0, 0)
-      const todayMs = todayStart.getTime()
-
-      let todayRuns = 0
-      let todayTokens = 0
-      let todaySuccess = 0
-      let todayFailed = 0
-      const activeRuns: RunsResponse['runs'] = []
-      const recentRuns: RunsResponse['runs'] = []
-
-      for (const run of allRuns.runs) {
-        const created = run.created_at ? new Date(run.created_at).getTime() : 0
-        const isToday = created >= todayMs
-
-        const summary = convertMcpRunSummary(run)
-
-        if (isToday) {
-          todayRuns++
-          todayTokens += run.total_tokens
-          if (run.status === 'completed' || run.status === 'done') todaySuccess++
-          else if (run.status === 'failed' || run.status === 'cancelled') todayFailed++
-        }
-
-        if (run.status === 'partial' || run.status === 'running') {
-          activeRuns.push(summary)
-        }
-
-        recentRuns.push(summary)
-      }
-
-      // Sort recent runs by newest first, limit to 10
-      recentRuns.sort(
-        (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime(),
-      )
-
-      return {
-        today_runs: todayRuns,
-        today_tokens: todayTokens,
-        today_success: todaySuccess,
-        today_failed: todayFailed,
-        active_runs: activeRuns.slice(0, 10),
-        recent_runs: recentRuns.slice(0, 10),
-      }
+      return httpClient.get<DashboardStats>(endpoints.stats)
     },
   },
 
@@ -474,86 +286,46 @@ export const mcpAdapter: LuftAPI = {
       return httpClient.get<ApiHealth>(endpoints.health)
     },
 
-    /**
-     * Version info from the MCP server info (initialize handshake).
-     */
+    /** Version info from the daemon REST API. */
     async version(): Promise<ApiVersionInfo> {
-      const client = await getMcpClient()
-      const info = client.serverInfo ?? _mcpServerInfo
-      if (!info) {
-        throw new Error('Server info not available — MCP client not initialized')
-      }
-      return {
-        api_version: info.serverInfo.version,
-        build_version: info.serverInfo.name,
-        features: [],
-      }
+      return httpClient.get<ApiVersionInfo>(endpoints.version)
     },
   },
 
   // ── Workflows ───────────────────────────────────────────────────────────
 
   workflows: {
-    /**
-     * List workflow files via MCP workflow_list_files.
-     */
+    /** List workflow files via the daemon REST API. */
     async list(): Promise<WorkflowSummary[]> {
-      const client = await getMcpClient()
-      const files: WorkflowFile[] = await client.listFiles()
+      const files = await httpClient.get<Array<{ name: string; description: string }>>(endpoints.workflows.list)
       return files.map(convertWorkflowFile)
     },
 
-    /**
-     * Get workflow detail via MCP readResource(workflow://{name}).
-     */
+    /** Get workflow source via the daemon REST API. */
     async get(name: string): Promise<WorkflowDetail> {
-      const client = await getMcpClient()
-      const resource = await client.readResource(`workflow://${name}`)
-      const text = resource.contents?.[0]?.text ?? ''
-      return {
-        name,
-        content: text,
-        description: '',
-        last_modified: undefined,
-      }
+      return httpClient.get<WorkflowDetail>(endpoints.workflows.get(name))
     },
 
-    /**
-     * Save a workflow — not supported by the current backend.
-     */
-    async save(_req: WorkflowSaveRequest): Promise<WorkflowDetail> {
-      throw new Error(
-        'Workflow save is not supported by the current backend. ' +
-          'The MCP API does not expose a workflow write endpoint. ' +
-          'Edit workflow files directly on the server.',
-      )
+    /** Save a workflow through the daemon REST API. */
+    async save(req: WorkflowSaveRequest): Promise<WorkflowDetail> {
+      return httpClient.put<WorkflowDetail>(endpoints.workflows.save(req.name), req)
     },
 
-    /**
-     * Delete a workflow — not supported by the current backend.
-     */
-    async delete(_name: string): Promise<void> {
-      throw new Error(
-        'Workflow deletion is not supported by the current backend. ' +
-          'The MCP API does not expose a workflow delete endpoint. ' +
-          'Remove workflow files directly on the server.',
-      )
+    /** Delete a workflow through the daemon REST API. */
+    async delete(name: string): Promise<void> {
+      await httpClient.delete<void>(endpoints.workflows.delete(name))
     },
 
-    /**
-     * Run a workflow via MCP workflow_execute with path=name.
-     */
+    /** Start a workflow through the daemon REST API. */
     async run(req: WorkflowRunRequest): Promise<StartRunResponse> {
-      const client = await getMcpClient()
-      const result: ExecuteWorkflowResponse = await client.executeWorkflow({
-        path: req.name,
-        args: req.task ? { topic: req.task } : undefined,
-        ...(req.backend ? { backend: req.backend } : {}),
-      })
+      const result = await httpClient.post<{ run_id: string; status: string; ws_url: string }>(
+        endpoints.workflows.run(req.name),
+        { args: req.task ? { topic: req.task } : undefined, backend: req.backend },
+      )
       return {
         run_id: result.run_id,
         status: 'running',
-        ws_url: `${getWsBaseUrl()}/run`,
+        ws_url: result.ws_url,
       }
     },
   },
@@ -562,43 +334,25 @@ export const mcpAdapter: LuftAPI = {
 
   backends: {
     /**
-     * Backend management is not available via the current backend.
+     * List registered daemon backends via the REST API.
      */
     async list(): Promise<BackendConfig[]> {
-      throw new Error(
-        'Backend management is not available via the current backend. ' +
-          'The MCP and REST APIs do not expose backend configuration endpoints.',
-      )
+      return httpClient.get<BackendConfig[]>(endpoints.backends.list)
     },
 
-    /**
-     * Backend test — not supported.
-     */
-    async test(_id: string): Promise<BackendTestResponse> {
-      throw new Error(
-        'Backend testing is not available via the current backend. ' +
-          'The MCP and REST APIs do not expose backend test endpoints.',
-      )
+    /** Test a registered backend through the daemon REST API. */
+    async test(id: string): Promise<BackendTestResponse> {
+      return httpClient.post<BackendTestResponse>(endpoints.backends.test(id))
     },
 
-    /**
-     * Backend creation — not supported.
-     */
-    async create(_req: CreateBackendRequest): Promise<CreateBackendResponse> {
-      throw new Error(
-        'Backend creation is not available via the current backend. ' +
-          'The MCP and REST APIs do not expose backend configuration endpoints.',
-      )
+    /** Create/register a supported ACP backend in the daemon. */
+    async create(req: CreateBackendRequest): Promise<CreateBackendResponse> {
+      return httpClient.post<CreateBackendResponse>(endpoints.backends.create, req)
     },
 
-    /**
-     * Backend deletion — not supported.
-     */
-    async delete(_id: string): Promise<DeleteBackendResponse> {
-      throw new Error(
-        'Backend deletion is not available via the current backend. ' +
-          'The MCP and REST APIs do not expose backend configuration endpoints.',
-      )
+    /** Remove a backend for subsequently started runs. */
+    async delete(id: string): Promise<DeleteBackendResponse> {
+      return httpClient.delete<DeleteBackendResponse>(endpoints.backends.delete(id))
     },
   },
 }

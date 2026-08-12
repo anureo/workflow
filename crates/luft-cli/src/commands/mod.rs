@@ -21,9 +21,11 @@ pub mod skill_dump;
 pub mod status;
 pub mod workflows;
 
-/// Runs are stored in `.luft/runs` relative to the current working directory.
+/// Resolve the shared library default. Explicit base directories remain
+/// available through the builder and daemon options.
+#[cfg(test)]
 pub(crate) fn runs_base_dir() -> std::path::PathBuf {
-    std::path::PathBuf::from(".").join(".luft").join("runs")
+    luft::default_base_dir()
 }
 
 /// Shared global CWD lock for tests that change the working directory.
@@ -292,4 +294,3 @@ mod tests {
         }
     }
 }
-

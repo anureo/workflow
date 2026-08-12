@@ -19,6 +19,7 @@ use luft_core::contract::ids::{AgentId, PhaseId, RunId};
 use luft_core::journal::{AgentCacheKey, JournalStore};
 use luft_core::Scheduler;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64};
 use std::sync::{Arc, Mutex};
 use tokio::runtime::Handle;
@@ -109,15 +110,36 @@ pub(crate) struct SdkContext {
     pub span_counter: Arc<AtomicU64>,
     /// Coroutine bridge for `pmap()` coordination.
     pub coroutine_bridge: Arc<CoroutineBridge>,
+    /// Working directory inherited by agents spawned from this workflow.
+    pub workdir: PathBuf,
 }
 
 impl SdkContext {
+    #[allow(dead_code)]
     pub(crate) fn new(
         run_ctx: RunContext,
         scheduler: Arc<Scheduler>,
         report_sink: ReportSink,
         journal: Option<Arc<JournalStore>>,
         handle: Handle,
+    ) -> Self {
+        Self::new_with_workdir(
+            run_ctx,
+            scheduler,
+            report_sink,
+            journal,
+            handle,
+            std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+        )
+    }
+
+    pub(crate) fn new_with_workdir(
+        run_ctx: RunContext,
+        scheduler: Arc<Scheduler>,
+        report_sink: ReportSink,
+        journal: Option<Arc<JournalStore>>,
+        handle: Handle,
+        workdir: PathBuf,
     ) -> Self {
         Self {
             run_ctx,
@@ -130,6 +152,7 @@ impl SdkContext {
             span_counter: Arc::new(AtomicU64::new(0)),
 
             coroutine_bridge: Arc::new(CoroutineBridge::new()),
+            workdir,
         }
     }
 
@@ -143,8 +166,6 @@ impl SdkContext {
         self.run_ctx.events.clone()
     }
 }
-
-
 
 /// Internal test helpers, exposed to every sibling `#[cfg(test)] mod` under
 /// `sdk::` via `crate::sdk::test_support::*`. Not part of the public API.
@@ -368,7 +389,6 @@ mod tests {
         let cx = make_sdk_context();
         assert_eq!(cx.phase_counter.load(Ordering::Relaxed), 0);
         assert_eq!(cx.agent_seq_counter.load(Ordering::Relaxed), 0);
-
 
         assert!(!cx.coroutine_bridge.is_in_pmap());
         assert!(cx.journal.is_none());

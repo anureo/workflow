@@ -342,11 +342,10 @@ impl EventWriter {
             AgentEvent::AcpRaw { .. } => {}
             // ACP request events are durable audit records, but do not map to
             // a dedicated relational table.
-            | AgentEvent::AcpRequest { .. } => {}
+            AgentEvent::AcpRequest { .. } => {}
             // Phase span events are structural metadata; captured in audit log
             // and checkpoint, no dedicated SQL table needed.
-            | AgentEvent::PlanPreview { .. }
-            | AgentEvent::SchemaRetry { .. } => {}
+            AgentEvent::PlanPreview { .. } | AgentEvent::SchemaRetry { .. } => {}
         }
 
         // All events are appended to the audit log for replay.

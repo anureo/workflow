@@ -25,9 +25,7 @@ fn codex_binary() -> &'static str {
 }
 
 fn ensure_luft_installed() {
-    let out = Command::new(luft_binary())
-        .args(["--version"])
-        .output();
+    let out = Command::new(luft_binary()).args(["--version"]).output();
     if out.is_err() {
         panic!(
             "`{}` not found in PATH. Run `cargo install --path .` first.",
@@ -37,9 +35,7 @@ fn ensure_luft_installed() {
 }
 
 fn ensure_codex_installed() {
-    let out = Command::new(codex_binary())
-        .args(["--version"])
-        .output();
+    let out = Command::new(codex_binary()).args(["--version"]).output();
     if out.is_err() {
         panic!(
             "`{}` not found in PATH. Install Codex CLI first.",
@@ -102,8 +98,7 @@ end
 
     // Workflow should complete
     assert!(
-        combined.to_lowercase().contains("completed")
-            || combined.to_lowercase().contains("status"),
+        combined.to_lowercase().contains("completed") || combined.to_lowercase().contains("status"),
         "Workflow should reach a terminal status. Output:\n{combined}"
     );
 }

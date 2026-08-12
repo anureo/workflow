@@ -3,7 +3,9 @@ use std::fs;
 use std::path::PathBuf;
 
 fn parse_frontmatter(src: &str) -> (String, String, String) {
-    let open = src.find("---").expect("SKILL.md must start with --- frontmatter fence");
+    let open = src
+        .find("---")
+        .expect("SKILL.md must start with --- frontmatter fence");
 
     let search_from = open + 3;
     let close_rel = src[search_from..]
@@ -28,7 +30,10 @@ fn parse_frontmatter(src: &str) -> (String, String, String) {
         }
     }
 
-    assert!(!name.is_empty(), "frontmatter: required field 'name' is missing or empty");
+    assert!(
+        !name.is_empty(),
+        "frontmatter: required field 'name' is missing or empty"
+    );
     assert!(
         !description.is_empty(),
         "frontmatter: required field 'description' is missing or empty"
@@ -55,5 +60,8 @@ fn main() {
     fs::write(out_dir.join("skill_body.md"), &body)
         .unwrap_or_else(|e| panic!("failed to write skill_body.md to OUT_DIR: {e}"));
 
-    println!("cargo:rustc-env=SKILL_BODY_PATH={}", out_dir.join("skill_body.md").display());
+    println!(
+        "cargo:rustc-env=SKILL_BODY_PATH={}",
+        out_dir.join("skill_body.md").display()
+    );
 }

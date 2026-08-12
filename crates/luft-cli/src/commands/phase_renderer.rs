@@ -1145,5 +1145,3 @@ mod tests {
         r.tick_elapsed();
     }
 }
-
-

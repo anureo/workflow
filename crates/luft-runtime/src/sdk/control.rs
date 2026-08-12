@@ -28,9 +28,13 @@ pub(crate) fn register_control_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<(
                     let label = s.to_str()?.to_string();
                     let planned = second
                         .map(|v| {
-                            if v.is_nan() || v < 0.0 { 0 }
-                            else if v > usize::MAX as f64 { usize::MAX }
-                            else { v as usize }
+                            if v.is_nan() || v < 0.0 {
+                                0
+                            } else if v > usize::MAX as f64 {
+                                usize::MAX
+                            } else {
+                                v as usize
+                            }
                         })
                         .unwrap_or(0);
                     let description = lua
@@ -50,27 +54,33 @@ pub(crate) fn register_control_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<(
                     (label, planned, description, None)
                 }
                 Value::Table(t) => {
-                    let label: String = t.get("label")
-                        .or_else(|_| t.get(1))
-                        .map_err(|_| mlua::Error::RuntimeError(
-                            "phase: missing 'label' field".to_string()
-                        ))?;
-                    let planned = t.get::<f64>("planned")
+                    let label: String = t.get("label").or_else(|_| t.get(1)).map_err(|_| {
+                        mlua::Error::RuntimeError("phase: missing 'label' field".to_string())
+                    })?;
+                    let planned = t
+                        .get::<f64>("planned")
                         .or_else(|_| t.get::<f64>(2))
                         .ok()
                         .map(|v| {
-                            if v.is_nan() || v < 0.0 { 0 }
-                            else if v > usize::MAX as f64 { usize::MAX }
-                            else { v as usize }
+                            if v.is_nan() || v < 0.0 {
+                                0
+                            } else if v > usize::MAX as f64 {
+                                usize::MAX
+                            } else {
+                                v as usize
+                            }
                         })
                         .unwrap_or(0);
                     let description: Option<String> = t.get("description").ok();
                     let role: Option<String> = t.get("role").ok();
                     (label, planned, description, role)
                 }
-                other => return Err(mlua::Error::RuntimeError(format!(
-                    "phase: expected string or table, got {}", other.type_name()
-                ))),
+                other => {
+                    return Err(mlua::Error::RuntimeError(format!(
+                        "phase: expected string or table, got {}",
+                        other.type_name()
+                    )))
+                }
             };
 
             let phase_id = phase_counter.fetch_add(1, Ordering::Relaxed) + 1;
@@ -88,8 +98,6 @@ pub(crate) fn register_control_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<(
         })?;
         globals.set("phase", phase_fn)?;
     }
-
-
 
     // ---- log(msg, level?) --------------------------------------------------
     {

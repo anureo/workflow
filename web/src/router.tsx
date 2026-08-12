@@ -69,6 +69,7 @@ export const router = createBrowserRouter([
       { path: 'runs', element: withSuspense(<RunsPage />) },
       { path: 'runs/:runId', element: withSuspense(<RunDetailPage />) },
       { path: 'workflows', element: withSuspense(<WorkflowsPage />) },
+      { path: 'workflows/:workflowName', element: withSuspense(<WorkflowsPage />) },
       { path: 'backends', element: withSuspense(<BackendsPage />) },
       { path: 'metrics', element: withSuspense(<MetricsPage />) },
       { path: 'live', element: withSuspense(<LivePage />) },

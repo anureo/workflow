@@ -557,9 +557,7 @@ mod tests {
         let back: AgentEvent = serde_json::from_str(&s).unwrap();
         match back {
             AgentEvent::PhaseStarted {
-                description,
-                role,
-                ..
+                description, role, ..
             } => {
                 assert!(description.is_none());
                 assert!(role.is_none());

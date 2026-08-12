@@ -27,7 +27,11 @@ pub enum DaemonSubcommand {
 
 pub async fn run(cmd: DaemonSubcommand) -> Result<()> {
     match cmd {
-        DaemonSubcommand::Start { port, foreground, base_dir } => start(port, foreground, base_dir).await,
+        DaemonSubcommand::Start {
+            port,
+            foreground,
+            base_dir,
+        } => start(port, foreground, base_dir).await,
         DaemonSubcommand::Stop => stop().await,
         DaemonSubcommand::Status => status(),
     }
@@ -35,7 +39,7 @@ pub async fn run(cmd: DaemonSubcommand) -> Result<()> {
 
 async fn start(port: u16, foreground: bool, base_dir: Option<String>) -> Result<()> {
     if !foreground {
-        return spawn_detached(port).await;
+        return spawn_detached(port, base_dir).await;
     }
     run_foreground(port, base_dir).await
 }
@@ -85,7 +89,7 @@ fn daemon_log_dir() -> std::path::PathBuf {
 }
 
 /// Spawn a detached daemon process in the background.
-async fn spawn_detached(port: u16) -> Result<()> {
+async fn spawn_detached(port: u16, base_dir: Option<String>) -> Result<()> {
     if let Some(pf) = luft_daemon::read_pid()? {
         if luft_daemon::is_alive(pf.pid) {
             println!("Daemon already running: PID {}, addr {}", pf.pid, pf.addr);
@@ -100,6 +104,9 @@ async fn spawn_detached(port: u16) -> Result<()> {
         .arg("--port")
         .arg(port.to_string())
         .arg("--foreground");
+    if let Some(dir) = base_dir {
+        cmd.arg("--base-dir").arg(dir);
+    }
 
     let log_dir = daemon_log_dir();
     std::fs::create_dir_all(&log_dir)?;

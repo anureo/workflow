@@ -34,8 +34,8 @@
 //! script spawns at runtime.
 
 use luft_core::contract::backend::{AgentBackend, AgentTask, RunContext};
-use luft_core::contract::ids::RunId;
 use luft_core::contract::event::AgentEvent;
+use luft_core::contract::ids::RunId;
 use luft_runtime::{validate_script, validate_workflow};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -800,4 +800,3 @@ mod tests {
         assert!(p.contains("meta.phases") || p.contains("phases"));
     }
 }
-

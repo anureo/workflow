@@ -34,6 +34,9 @@ struct Cli {
     /// Write program-log (tracing) to this file. Default: `~/.luft/logs/luft.log`.
     #[arg(long, global = true, value_name = "FILE")]
     log_file: Option<PathBuf>,
+    /// Root directory containing the shared Luft database and run artifacts.
+    #[arg(long, global = true, value_name = "DIR")]
+    base_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -209,10 +212,7 @@ struct RunArgs {
     )]
     planner_model: Option<String>,
 
-    #[arg(
-        long,
-        help = "Max number of agents running in parallel (default: 1)"
-    )]
+    #[arg(long, help = "Max number of agents running in parallel (default: 1)")]
     max_concurrency: Option<usize>,
 }
 
@@ -243,18 +243,24 @@ async fn dispatch(
         "warn",
         cli.log_file.as_deref().or(cfg_file),
     )?;
+    let base_dir = cli_base_dir(&cli);
 
     match cli.command {
         Commands::Generate(args) => commands::generate::generate_script(args).await?,
         Commands::Run(args) => {
-            commands::run::run_workflow(args, cancel.clone(), sig_tx.clone()).await?
+            commands::run::run_workflow(args, cancel.clone(), sig_tx.clone(), base_dir.clone())
+                .await?
         }
         Commands::Workflows => commands::workflows::list_workflows()?,
         Commands::Save { name, output } => commands::save::save_workflow(&name, &output)?,
-        Commands::List { limit } => commands::list::list_runs_cmd(limit)?,
-        Commands::Clear { days } => commands::clear::clear_runs_cmd(days)?,
-        Commands::Status { run_dir } => commands::status::status_run_cmd(run_dir)?,
-        Commands::Logs { run_dir, limit } => commands::logs::logs_run_cmd(run_dir, limit)?,
+        Commands::List { limit } => commands::list::list_runs_cmd(limit, base_dir.clone())?,
+        Commands::Clear { days } => commands::clear::clear_runs_cmd(days, base_dir.clone())?,
+        Commands::Status { run_dir } => {
+            commands::status::status_run_cmd(run_dir, base_dir.clone())?
+        }
+        Commands::Logs { run_dir, limit } => {
+            commands::logs::logs_run_cmd(run_dir, limit, base_dir.clone())?
+        }
         Commands::Backend(cmd) => match cmd {
             commands::backend::BackendSubcommand::List => commands::backend::list_backends(),
             commands::backend::BackendSubcommand::Info { id } => {
@@ -271,7 +277,11 @@ async fn dispatch(
             }
         },
         Commands::Phases { run_dir, json } => {
-            commands::phases::phases_cmd(run_dir, commands::phases::PhasesArgs { json })?;
+            commands::phases::phases_cmd(
+                run_dir,
+                commands::phases::PhasesArgs { json },
+                base_dir.clone(),
+            )?;
         }
         Commands::McpWorkflowValidateSchema(args) => commands::mcp_server::run(args).await?,
         Commands::Mcp(cmd) => match cmd {
@@ -298,6 +308,10 @@ async fn dispatch(
     Ok(())
 }
 
+fn cli_base_dir(cli: &Cli) -> std::path::PathBuf {
+    cli.base_dir.clone().unwrap_or_else(luft::default_base_dir)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,6 +329,7 @@ mod tests {
             }),
             log_level: Some("debug".into()),
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -343,6 +358,7 @@ mod tests {
             }),
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -384,6 +400,7 @@ mod tests {
             }),
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -425,6 +442,7 @@ mod tests {
             }),
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -448,6 +466,7 @@ mod tests {
             command: Commands::Workflows,
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         dispatch(
             cli,
@@ -468,6 +487,7 @@ mod tests {
             },
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -490,6 +510,7 @@ mod tests {
             command: Commands::List { limit: None },
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         dispatch(
             cli,
@@ -509,6 +530,7 @@ mod tests {
             },
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -534,6 +556,7 @@ mod tests {
             },
             log_level: None,
             log_file: None,
+            base_dir: None,
         };
         let err = dispatch(
             cli,
@@ -547,5 +570,5 @@ mod tests {
             "expected 'not found' error, got: {}",
             err
         );
-}
+    }
 }

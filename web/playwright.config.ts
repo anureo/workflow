@@ -15,6 +15,10 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run dev',
+    env: {
+      ...process.env,
+      VITE_API_MODE: 'live',
+    },
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

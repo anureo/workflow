@@ -4,27 +4,29 @@
 //! when the script didn't declare a `meta` table) and prints a tree-formatted
 //! progress view. `--json` switches to a JSON dump for tooling.
 
-use super::runs_base_dir;
 use anyhow::Result;
 use luft::core::contract::event::AgentEvent;
 use luft::phases::{PhaseStatus, PhasesView};
 use std::io::Write;
+
+#[cfg(test)]
+use super::runs_base_dir;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PhasesArgs {
     pub json: bool,
 }
 
-pub fn phases_cmd(run_dir: String, args: PhasesArgs) -> Result<()> {
-    phases_cmd_inner(&mut std::io::stdout(), run_dir, args)
+pub fn phases_cmd(run_dir: String, args: PhasesArgs, base_dir: std::path::PathBuf) -> Result<()> {
+    phases_cmd_inner(&mut std::io::stdout(), run_dir, args, &base_dir)
 }
 
 pub(crate) fn phases_cmd_inner(
     w: &mut impl Write,
     run_dir: String,
     args: PhasesArgs,
+    base_dir: &std::path::Path,
 ) -> Result<()> {
-    let base_dir = runs_base_dir();
     let checkpoint_path = base_dir.join(&run_dir).join("checkpoint.json");
     if !checkpoint_path.exists() {
         anyhow::bail!("run not found or has no checkpoint: {}", run_dir);
@@ -294,7 +296,7 @@ mod tests {
 
     fn capture(run_dir: String, json: bool) -> (String, anyhow::Result<()>) {
         let mut buf = Vec::new();
-        let result = phases_cmd_inner(&mut buf, run_dir, PhasesArgs { json });
+        let result = phases_cmd_inner(&mut buf, run_dir, PhasesArgs { json }, &runs_base_dir());
         let output = String::from_utf8(buf).expect("not UTF-8");
         (output, result)
     }
@@ -304,7 +306,11 @@ mod tests {
     fn run_not_found() {
         let _env = TestEnv::new();
         std::fs::create_dir_all(runs_base_dir()).unwrap();
-        let result = phases_cmd("nonexistent".to_string(), PhasesArgs::default());
+        let result = phases_cmd(
+            "nonexistent".to_string(),
+            PhasesArgs::default(),
+            runs_base_dir(),
+        );
         assert!(result.is_err());
         let msg = format!("{}", result.unwrap_err());
         assert!(msg.contains("run not found or has no checkpoint"));
@@ -483,5 +489,3 @@ mod tests {
         assert_eq!(format_elapsed(65.0), "1m5s");
     }
 }
-
-

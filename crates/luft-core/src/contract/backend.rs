@@ -301,8 +301,7 @@ pub struct ClientIdentity {
     pub title: Option<String>,
 }
 
-static CURRENT_BACKEND: std::sync::RwLock<Option<CurrentBackend>> =
-    std::sync::RwLock::new(None);
+static CURRENT_BACKEND: std::sync::RwLock<Option<CurrentBackend>> = std::sync::RwLock::new(None);
 
 /// Record the backend identity captured during a handshake. Called by the
 /// ACP adapter after `initialize`. Overwrites any prior value.

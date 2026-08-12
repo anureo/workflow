@@ -37,11 +37,25 @@ pub mod writer;
 
 pub use checkpoint::SqliteCheckpointBackend;
 pub use db::{open_db, DbPool, DEFAULT_DB_PATH};
+
+/// Persist run metadata without widening the frozen core event contracts.
+pub async fn set_working_dir(
+    pool: &DbPool,
+    run_id: uuid::Uuid,
+    working_dir: &std::path::Path,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE runs SET working_dir = ? WHERE run_id = ?")
+        .bind(working_dir.to_string_lossy().as_ref())
+        .bind(run_id)
+        .execute(pool)
+        .await
+        .map(|_| ())
+}
 pub use error::StorageError;
 pub use reader::{
     get_agent_overview, get_agent_turns, get_run_agents, get_run_overview, get_run_spans,
-    list_runs, search_turns, AgentOverview, RunOverview, RunSummary, SpanRow,
-    TurnKindCount, TurnRow,
+    list_runs, search_turns, AgentOverview, RunOverview, RunSummary, SpanRow, TurnKindCount,
+    TurnRow,
 };
 pub use writer::EventWriter;
 

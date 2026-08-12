@@ -33,10 +33,10 @@ use luft_core::contract::backend::{
     AgentBackend, AgentCapabilities, AgentResult, AgentTask, BackendError, RunContext, ToolPolicy,
 };
 use luft_core::contract::event::EventSender;
-use luft_core::session::{register_session, resolve_session};
 #[cfg(feature = "unstable_end_turn_token_usage")]
 use luft_core::contract::ids::TokenUsage;
 use luft_core::contract::ids::{AgentId, RunId};
+use luft_core::session::{register_session, resolve_session};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -757,7 +757,12 @@ async fn run_handshake_and_prompt(
     }
 
     let (session_id, resumed_existing) = if let Some(existing_id) = ctx.resume_session_id {
-        if init.agent_capabilities.session_capabilities.resume.is_some() {
+        if init
+            .agent_capabilities
+            .session_capabilities
+            .resume
+            .is_some()
+        {
             tracing::debug!(session_id = existing_id, "ACP handshake: session/resume");
             match session_resume(
                 ctx.conn,
@@ -1017,9 +1022,7 @@ async fn send_prompt(
         vec![ContentBlock::Text(TextContent::new(prompt))],
     );
     emit_acp_request(events, run_id, agent_id, "session/prompt", &req);
-    conn.send_request(req)
-        .block_task()
-        .await
+    conn.send_request(req).block_task().await
 }
 
 fn emit_acp_request<T: serde::Serialize>(
@@ -1176,9 +1179,8 @@ fn collect_session_result(task: &AgentTask, state: &SessionState) -> AgentResult
         .take()
         .unwrap_or(result_collector::StopReasonKind::Unknown);
     let (message, tokens, structured) = state.acc.take_snapshot();
-    let mut result = result_collector::collect_with_stop_reason(
-        task, stop, message, tokens, structured,
-    );
+    let mut result =
+        result_collector::collect_with_stop_reason(task, stop, message, tokens, structured);
     result.session_id = state.session_id.lock().unwrap().clone();
     result
 }
@@ -1259,12 +1261,10 @@ mod tests {
     // plain-text fallback result that looks like a model failure rather than
     // a wiring bug.
 
-#[test]
+    #[test]
     fn session_new_request_serializes_mcp_server() {
-        let mcp =
-            McpServerStdio::new("luft-structured-output", PathBuf::from("luft.exe")).args(vec![
-                "mcp-structured-output".to_string(),
-            ]);
+        let mcp = McpServerStdio::new("luft-structured-output", PathBuf::from("luft.exe"))
+            .args(vec!["mcp-structured-output".to_string()]);
         let req =
             NewSessionRequest::new(PathBuf::from("/work")).mcp_servers(vec![McpServer::Stdio(mcp)]);
 
@@ -1582,8 +1582,7 @@ mod tests {
 
     #[tokio::test]
     async fn handle_watchdog_post_submission_synthesizes_end_turn() {
-        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> =
-            Arc::new(Mutex::new(None));
+        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> = Arc::new(Mutex::new(None));
         // We don't have a real child here; use a dummy. We only care that
         // `start_kill` doesn't panic on a process we never spawned.
         let mut child = match tokio::process::Command::new("cmd")
@@ -1616,8 +1615,9 @@ mod tests {
 
     #[tokio::test]
     async fn handle_watchdog_post_submission_preserves_existing_stop() {
-        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> =
-            Arc::new(Mutex::new(Some(result_collector::StopReasonKind::Cancelled)));
+        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> = Arc::new(Mutex::new(
+            Some(result_collector::StopReasonKind::Cancelled),
+        ));
         let mut child = match tokio::process::Command::new("cmd")
             .arg("/C")
             .arg("exit 0")
@@ -1646,8 +1646,7 @@ mod tests {
 
     #[tokio::test]
     async fn handle_watchdog_pre_idle_returns_timeout_error() {
-        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> =
-            Arc::new(Mutex::new(None));
+        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> = Arc::new(Mutex::new(None));
         let mut child = match tokio::process::Command::new("cmd")
             .arg("/C")
             .arg("exit 0")
@@ -1671,8 +1670,7 @@ mod tests {
 
     #[tokio::test]
     async fn handle_watchdog_channel_closed_returns_timeout_error() {
-        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> =
-            Arc::new(Mutex::new(None));
+        let stop: Arc<Mutex<Option<result_collector::StopReasonKind>>> = Arc::new(Mutex::new(None));
         let mut child = match tokio::process::Command::new("cmd")
             .arg("/C")
             .arg("exit 0")

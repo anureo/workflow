@@ -156,7 +156,10 @@ impl Scheduler {
         };
 
         if task.session_id.is_some() && !backend.capabilities().session_resume {
-            tracing::debug!(backend = backend.id(), "backend does not support session resume; ignoring supplied session");
+            tracing::debug!(
+                backend = backend.id(),
+                "backend does not support session resume; ignoring supplied session"
+            );
             task.session_id = None;
         }
 
@@ -316,12 +319,9 @@ impl Scheduler {
                             );
                             let schema_json =
                                 serde_json::to_string_pretty(schema).unwrap_or_default();
-                            let last_output = fallback_text
-                                .clone()
-                                .unwrap_or_else(|| {
-                                    serde_json::to_string_pretty(&result.output)
-                                        .unwrap_or_default()
-                                });
+                            let last_output = fallback_text.clone().unwrap_or_else(|| {
+                                serde_json::to_string_pretty(&result.output).unwrap_or_default()
+                            });
                             let can_resume = task.session_id.is_some();
 
                             let correction = if fallback_text.is_some() {
@@ -643,7 +643,11 @@ mod tests {
         fn as_any(&self) -> &dyn std::any::Any {
             self
         }
-        async fn run(&self, task: AgentTask, _ctx: RunContext) -> Result<AgentResult, BackendError> {
+        async fn run(
+            &self,
+            task: AgentTask,
+            _ctx: RunContext,
+        ) -> Result<AgentResult, BackendError> {
             Ok(AgentResult {
                 agent_id: task.agent_id,
                 status: AgentStatus::Ok,

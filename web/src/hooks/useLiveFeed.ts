@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, queryKeys } from '@/api'
 import { createWSClient } from '@/api/ws-factory'
+import { apiConfig } from '@/api'
 import type { IWSClient, WSStatus } from '@/api/ws-client'
 import type { AgentEvent, RunSummary } from '@/api/types'
 
@@ -28,6 +29,41 @@ export function useLiveFeed(): UseLiveFeedResult {
   const connectionsRef = useRef<Map<string, IWSClient>>(new Map())
 
   useEffect(() => {
+    if (apiConfig.mode === 'live') {
+      let stopped = false
+
+      const poll = async () => {
+        const results = await Promise.allSettled(
+          runs.map(async (run) => ({
+            runId: run.run_id,
+            events: await api.runs.getEvents(run.run_id),
+          })),
+        )
+        if (stopped) return
+
+        const nextStatuses: Record<string, WSStatus> = {}
+        const nextEvents: AgentEvent[] = []
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            nextStatuses[result.value.runId] = 'open'
+            nextEvents.push(...result.value.events)
+          } else {
+            const failedRun = runs[results.indexOf(result)]
+            if (failedRun) nextStatuses[failedRun.run_id] = 'error'
+          }
+        }
+        setStatuses(nextStatuses)
+        setEvents(nextEvents.slice(-MAX_EVENTS))
+      }
+
+      void poll()
+      const timer = setInterval(() => void poll(), 3000)
+      return () => {
+        stopped = true
+        clearInterval(timer)
+      }
+    }
+
     const currentIds = new Set(runs.map((r) => r.run_id))
 
     for (const [runId, client] of connectionsRef.current) {
@@ -76,8 +112,10 @@ export function useLiveFeed(): UseLiveFeedResult {
   return {
     runs,
     events,
-    wsTotal: connectionsRef.current.size,
-    wsConnected,
+    wsTotal: apiConfig.mode === 'live' ? runs.length : connectionsRef.current.size,
+    wsConnected: apiConfig.mode === 'live'
+      ? Object.values(statuses).filter((s) => s === 'open').length
+      : wsConnected,
     isLoading,
   }
 }

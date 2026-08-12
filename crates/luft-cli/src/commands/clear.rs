@@ -3,13 +3,13 @@
 //! Deletes all completed/cancelled/failed runs. Running runs are never
 //! touched. Use `--days N` to only clear runs older than N days.
 
-use super::runs_base_dir;
 use anyhow::Result;
 use std::time::Duration;
 
-pub fn clear_runs_cmd(days: Option<u64>) -> Result<()> {
-    let base_dir = runs_base_dir();
+#[cfg(test)]
+use super::runs_base_dir;
 
+pub fn clear_runs_cmd(days: Option<u64>, base_dir: std::path::PathBuf) -> Result<()> {
     if !base_dir.exists() {
         println!("No runs to clear.");
         return Ok(());
@@ -103,7 +103,14 @@ mod tests {
         let base_dir = runs_base_dir();
         let run_id = uuid::Uuid::now_v7();
         let dir_name = run_id.to_string();
-        write_checkpoint(&base_dir, &dir_name, run_id, task, CheckpointStatus::Completed, 1000);
+        write_checkpoint(
+            &base_dir,
+            &dir_name,
+            run_id,
+            task,
+            CheckpointStatus::Completed,
+            1000,
+        );
         run_id
     }
 
@@ -111,21 +118,28 @@ mod tests {
         let base_dir = runs_base_dir();
         let run_id = uuid::Uuid::now_v7();
         let dir_name = run_id.to_string();
-        write_checkpoint(&base_dir, &dir_name, run_id, task, CheckpointStatus::Running, 0);
+        write_checkpoint(
+            &base_dir,
+            &dir_name,
+            run_id,
+            task,
+            CheckpointStatus::Running,
+            0,
+        );
         run_id
     }
 
     #[test]
     fn no_runs_dir_prints_not_found() {
         let _env = TestEnv::new();
-        assert!(clear_runs_cmd(None).is_ok());
+        assert!(clear_runs_cmd(None, runs_base_dir()).is_ok());
     }
 
     #[test]
     fn empty_runs_dir() {
         let _env = TestEnv::new();
         std::fs::create_dir_all(runs_base_dir()).unwrap();
-        assert!(clear_runs_cmd(None).is_ok());
+        assert!(clear_runs_cmd(None, runs_base_dir()).is_ok());
     }
 
     #[test]
@@ -133,7 +147,7 @@ mod tests {
         let _env = TestEnv::new();
         create_completed_run("task 1");
         create_completed_run("task 2");
-        assert!(clear_runs_cmd(None).is_ok());
+        assert!(clear_runs_cmd(None, runs_base_dir()).is_ok());
         assert!(runs_base_dir().read_dir().unwrap().next().is_none());
     }
 
@@ -142,7 +156,7 @@ mod tests {
         let _env = TestEnv::new();
         create_completed_run("completed");
         create_running_run("still running");
-        assert!(clear_runs_cmd(None).is_ok());
+        assert!(clear_runs_cmd(None, runs_base_dir()).is_ok());
         let remaining: Vec<_> = runs_base_dir().read_dir().unwrap().collect();
         assert_eq!(remaining.len(), 1, "running run should survive");
     }
@@ -158,9 +172,16 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        write_checkpoint(&base_dir, &dir_name, run_id, "recent", CheckpointStatus::Completed, now);
+        write_checkpoint(
+            &base_dir,
+            &dir_name,
+            run_id,
+            "recent",
+            CheckpointStatus::Completed,
+            now,
+        );
         // With --days 7, the recent run should survive.
-        assert!(clear_runs_cmd(Some(7)).is_ok());
+        assert!(clear_runs_cmd(Some(7), runs_base_dir()).is_ok());
         let remaining: Vec<_> = runs_base_dir().read_dir().unwrap().collect();
         assert_eq!(remaining.len(), 1, "recent run should survive --days 7");
     }
@@ -169,8 +190,7 @@ mod tests {
     fn days_filter_removes_old() {
         let _env = TestEnv::new();
         create_completed_run("old task");
-        assert!(clear_runs_cmd(Some(7)).is_ok());
+        assert!(clear_runs_cmd(Some(7), runs_base_dir()).is_ok());
         assert!(runs_base_dir().read_dir().unwrap().next().is_none());
     }
 }
-

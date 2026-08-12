@@ -27,11 +27,7 @@ fn ok_behavior(output: serde_json::Value) -> MockBehavior {
 
 /// Poll `Luft::status` until it reaches `want` (the checkpoint status is
 /// updated asynchronously from the event stream), failing the test on timeout.
-async fn wait_for_status(
-    luft: &Luft,
-    run_dir: &str,
-    want: &str,
-) -> luft_core::query::StatusOutput {
+async fn wait_for_status(luft: &Luft, run_dir: &str, want: &str) -> luft_core::query::StatusOutput {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             if let Ok(Some(s)) = luft.status(run_dir) {
@@ -64,7 +60,10 @@ const TWO_AGENT_SCRIPT: &str = r#"
 async fn happy_path_start_status_events_report_list() {
     let dir = tempfile::tempdir().expect("tempdir");
     let luft = Luft::builder()
-        .backend(MockBackend::new("mock", vec![ok_behavior(serde_json::json!({ "v": 1 }))]))
+        .backend(MockBackend::new(
+            "mock",
+            vec![ok_behavior(serde_json::json!({ "v": 1 }))],
+        ))
         .base_dir(dir.path())
         .build()
         .expect("build");
@@ -177,7 +176,10 @@ async fn cancel_interrupts_in_flight_run() {
 async fn subscribe_streams_live_events() {
     let dir = tempfile::tempdir().expect("tempdir");
     let luft = Luft::builder()
-        .backend(MockBackend::new("mock", vec![ok_behavior(serde_json::json!("ok"))]))
+        .backend(MockBackend::new(
+            "mock",
+            vec![ok_behavior(serde_json::json!("ok"))],
+        ))
         .base_dir(dir.path())
         .build()
         .expect("build");
@@ -241,12 +243,18 @@ async fn resume_replays_cached_agent_and_skips_rerun() {
     let first = Luft::builder()
         .backend(MockBackend::new(
             "mock",
-            vec![ok_behavior(serde_json::json!({ "who": "A" })), MockBehavior::Hang],
+            vec![
+                ok_behavior(serde_json::json!({ "who": "A" })),
+                MockBehavior::Hang,
+            ],
         ))
         .base_dir(dir.path())
         .build()
         .expect("build first");
-    let handle = first.start_script(TWO_AGENT_SCRIPT).await.expect("start first");
+    let handle = first
+        .start_script(TWO_AGENT_SCRIPT)
+        .await
+        .expect("start first");
     let dir_name = handle.run_dir_name().to_string();
     let mut rx = handle.subscribe();
 
@@ -268,7 +276,10 @@ async fn resume_replays_cached_agent_and_skips_rerun() {
     assert!(a_done, "A should have completed before B hangs");
 
     // Sanity: the run is resumable (still Running), not yet finished.
-    let status = first.status(&dir_name).expect("status").expect("run present");
+    let status = first
+        .status(&dir_name)
+        .expect("status")
+        .expect("run present");
     assert_eq!(
         status.status, "running",
         "run must still be Running to be resumable"
@@ -284,10 +295,8 @@ async fn resume_replays_cached_agent_and_skips_rerun() {
 
     // Resume from a fresh Luft + fresh all-success backend. The probe shares
     // the resume backend's call counter so we can prove A is NOT re-invoked.
-    let resume_backend = MockBackend::new(
-        "mock",
-        vec![ok_behavior(serde_json::json!({ "who": "B" }))],
-    );
+    let resume_backend =
+        MockBackend::new("mock", vec![ok_behavior(serde_json::json!({ "who": "B" }))]);
     let probe = resume_backend.clone();
     let resume_luft = Luft::builder()
         .backend(resume_backend)
@@ -295,10 +304,7 @@ async fn resume_replays_cached_agent_and_skips_rerun() {
         .build()
         .expect("build resume");
 
-    let outcome = resume_luft
-        .run_resume(&dir_name)
-        .await
-        .expect("run_resume");
+    let outcome = resume_luft.run_resume(&dir_name).await.expect("run_resume");
     let value = outcome.result.expect("resume script should succeed");
     assert_eq!(value["a_ok"], true);
     assert_eq!(value["b_ok"], true);
@@ -319,4 +325,3 @@ async fn resume_replays_cached_agent_and_skips_rerun() {
     let _ = tokio::time::timeout(Duration::from_secs(5), handle.join()).await;
     eprintln!("[t4] done");
 }
-

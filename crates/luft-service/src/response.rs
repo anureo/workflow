@@ -20,6 +20,8 @@ pub struct WorkflowFile {
 #[derive(Debug, Serialize)]
 pub struct RunSummary {
     pub run_id: String,
+    pub run_dir: String,
+    pub working_dir: Option<String>,
     pub task: String,
     pub status: String,
     pub total_tokens: u64,
@@ -59,6 +61,7 @@ pub struct PhaseView {
 pub struct RunStatusResponse {
     pub run_id: String,
     pub run_dir: String,
+    pub working_dir: Option<String>,
     pub task: String,
     pub status: String,
     pub current_phase: u32,

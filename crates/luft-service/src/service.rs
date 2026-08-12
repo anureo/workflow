@@ -12,10 +12,12 @@ use luft_core::contract::event::{AgentEvent, LogLevel};
 use luft_core::contract::ids::AgentId;
 use luft_core::params;
 use luft_core::query::StatusOutput;
+use luft_core::scheduler::BackendRegistry;
 use luft_runtime::validate_workflow;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
 
 // ── Trait ──────────────────────────────────────────────────────────────
 
@@ -43,11 +45,22 @@ pub trait WorkflowService: Send + Sync {
 pub struct WorkflowServiceImpl {
     luft: Luft,
     search_dirs: Vec<PathBuf>,
+    backend_overrides: Arc<RwLock<BackendOverrides>>,
+}
+
+#[derive(Default)]
+struct BackendOverrides {
+    added: BackendRegistry,
+    removed: HashSet<&'static str>,
 }
 
 impl WorkflowServiceImpl {
     pub fn new(luft: Luft, search_dirs: Vec<PathBuf>) -> Self {
-        Self { luft, search_dirs }
+        Self {
+            luft,
+            search_dirs,
+            backend_overrides: Arc::new(RwLock::new(BackendOverrides::default())),
+        }
     }
 
     pub fn luft(&self) -> &Luft {
@@ -62,6 +75,65 @@ impl WorkflowServiceImpl {
         self.search_dirs = dirs;
     }
 
+    /// Register a backend for subsequently started runs. Existing runs keep
+    /// the registry they were started with.
+    pub fn register_backend(&self, backend: Arc<dyn luft_core::contract::backend::AgentBackend>) {
+        let mut overrides = self
+            .backend_overrides
+            .write()
+            .expect("backend registry lock poisoned");
+        overrides.removed.remove(backend.id());
+        overrides.added.register(backend);
+    }
+
+    /// Remove a backend for subsequently started runs.
+    pub fn remove_backend(&self, id: &str) -> bool {
+        let mut overrides = self
+            .backend_overrides
+            .write()
+            .expect("backend registry lock poisoned");
+        let known = self.luft.available_backend_ids().contains(&id)
+            || overrides.added.available_ids().contains(&id);
+        if let Some(static_id) = overrides
+            .added
+            .available_ids()
+            .into_iter()
+            .find(|candidate| *candidate == id)
+        {
+            overrides.added.remove(static_id);
+        }
+        if let Some(static_id) = self
+            .luft
+            .available_backend_ids()
+            .into_iter()
+            .find(|candidate| *candidate == id)
+        {
+            overrides.removed.insert(static_id);
+        }
+        known
+    }
+
+    pub fn backend_ids(&self) -> Vec<&'static str> {
+        self.effective_registry().available_ids()
+    }
+
+    fn effective_registry(&self) -> BackendRegistry {
+        let overrides = self
+            .backend_overrides
+            .read()
+            .expect("backend registry lock poisoned");
+        let mut registry = self.luft.backend_registry();
+        for id in overrides.added.available_ids() {
+            if let Ok(backend) = overrides.added.get(id) {
+                registry.register(backend);
+            }
+        }
+        for id in &overrides.removed {
+            registry.remove(id);
+        }
+        registry
+    }
+
     fn build_rich_status(&self, run_id: &str, status: &StatusOutput) -> RunStatusResponse {
         let events = self.luft.events(run_id).unwrap_or_default();
         let phases = derive_phases(&events);
@@ -71,6 +143,7 @@ impl WorkflowServiceImpl {
         RunStatusResponse {
             run_id: status.run_id.clone(),
             run_dir: status.run_dir.clone(),
+            working_dir: status.working_dir.clone(),
             task: status.task.clone(),
             status: status.status.clone(),
             current_phase: status.current_phase,
@@ -98,12 +171,13 @@ impl WorkflowService for WorkflowServiceImpl {
 
         let concurrency = req.concurrency.map(|c| c as usize);
         let resume_from_id = req.resume_from_id.as_deref().filter(|s| !s.is_empty());
+        let configured_luft = self.luft.with_backend_registry(self.effective_registry());
 
         let backend_scoped;
         let after_backend: &Luft = match (&req.backend, resume_from_id.is_some()) {
             (Some(b), false) => {
-                backend_scoped = self.luft.with_default_backend(b).map_err(|e| {
-                    let available = self.luft.available_backend_ids();
+                backend_scoped = configured_luft.with_default_backend(b).map_err(|e| {
+                    let available = configured_luft.available_backend_ids();
                     ServiceError::InvalidParam(format!(
                         "backend '{}' not registered: {}. Available: [{}]",
                         b,
@@ -113,7 +187,7 @@ impl WorkflowService for WorkflowServiceImpl {
                 })?;
                 &backend_scoped
             }
-            _ => &self.luft,
+            _ => &configured_luft,
         };
 
         let scoped_luft;
@@ -141,8 +215,8 @@ impl WorkflowService for WorkflowServiceImpl {
             ));
         }
 
-        let script =
-            resolve_script_source(req.script.as_deref(), req.path.as_deref()).map_err(ServiceError::InvalidParam)?;
+        let script = resolve_script_source(req.script.as_deref(), req.path.as_deref())
+            .map_err(ServiceError::InvalidParam)?;
 
         let user_args = req.args.as_ref();
         let script = params::inject_args_globals(&script, user_args);
@@ -209,6 +283,8 @@ impl WorkflowService for WorkflowServiceImpl {
             .iter()
             .map(|r| RunSummary {
                 run_id: r.run_id.clone(),
+                run_dir: r.run_dir.clone(),
+                working_dir: r.working_dir.clone(),
                 task: r.task.clone(),
                 status: r.status.clone(),
                 total_tokens: r.total_tokens,
@@ -497,9 +573,7 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                 });
             }
             AgentEvent::AgentStarted {
-                phase_id,
-                agent_id,
-                ..
+                phase_id, agent_id, ..
             } => {
                 if let Some(p) = phases.iter_mut().rfind(|p| p.phase_id == *phase_id) {
                     p.agent_ids.push(*agent_id);
@@ -932,7 +1006,8 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn get_run_events_pagination_fields_present() {
         let impl_ = make_impl();
-        let script = "meta = { reasoning = \"t\", phases = {} }\nfunction main() report({ok=true}) end";
+        let script =
+            "meta = { reasoning = \"t\", phases = {} }\nfunction main() report({ok=true}) end";
         let outcome = impl_.luft().run_script(script).await.expect("run_script");
         let run_id = outcome.run_dir_name;
 

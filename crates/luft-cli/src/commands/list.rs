@@ -1,7 +1,9 @@
 //! `list` subcommand: list past runs (most recent first).
 
-use super::runs_base_dir;
 use anyhow::Result;
+
+#[cfg(test)]
+use super::runs_base_dir;
 
 /// Default cap when the caller doesn't pass an explicit `--limit`.
 pub const DEFAULT_LIMIT: usize = 20;
@@ -10,9 +12,8 @@ pub const DEFAULT_LIMIT: usize = 20;
 ///
 /// Pure aside from the underlying service call so tests can assert on the
 /// rendered output without capturing stdout.
-pub fn format_runs(limit: Option<usize>) -> Result<String> {
-    let base_dir = runs_base_dir();
-    let runs = luft::query::list_runs(&base_dir)?;
+pub fn format_runs(limit: Option<usize>, base_dir: &std::path::Path) -> Result<String> {
+    let runs = luft::query::list_runs(base_dir)?;
     if runs.is_empty() {
         return Ok("No runs found.\n".to_string());
     }
@@ -34,8 +35,8 @@ pub fn format_runs(limit: Option<usize>) -> Result<String> {
 }
 
 /// CLI entry: print the listing produced by `format_runs`.
-pub fn list_runs_cmd(limit: Option<usize>) -> Result<()> {
-    print!("{}", format_runs(limit)?);
+pub fn list_runs_cmd(limit: Option<usize>, base_dir: std::path::PathBuf) -> Result<()> {
+    print!("{}", format_runs(limit, &base_dir)?);
     Ok(())
 }
 
@@ -117,7 +118,7 @@ mod tests {
     fn empty_runs_prints_not_found() {
         let _env = TestEnv::new();
         std::fs::create_dir_all(runs_base_dir()).unwrap();
-        let body = format_runs(None).unwrap();
+        let body = format_runs(None, &runs_base_dir()).unwrap();
         assert!(
             body.contains("No runs found."),
             "expected empty-state message, got: {body:?}"
@@ -128,14 +129,14 @@ mod tests {
     #[test]
     fn base_dir_does_not_exist() {
         let _env = TestEnv::new();
-        assert!(list_runs_cmd(None).is_ok());
+        assert!(list_runs_cmd(None, runs_base_dir()).is_ok());
     }
 
     #[test]
     fn single_run() {
         let _env = TestEnv::new();
         create_run("test task");
-        let body = format_runs(None).unwrap();
+        let body = format_runs(None, &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (1 total, showing 1):"),
             "got: {body:?}"
@@ -147,7 +148,7 @@ mod tests {
     fn multiple_runs_all_shown_without_limit() {
         let _env = TestEnv::new();
         create_runs(5);
-        let body = format_runs(None).unwrap();
+        let body = format_runs(None, &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (5 total, showing 5):"),
             "got: {body:?}"
@@ -159,7 +160,7 @@ mod tests {
     fn limit_fewer_than_total() {
         let _env = TestEnv::new();
         create_runs(10);
-        let body = format_runs(Some(3)).unwrap();
+        let body = format_runs(Some(3), &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (10 total, showing 3):"),
             "got: {body:?}"
@@ -171,7 +172,7 @@ mod tests {
     fn limit_equal_to_total() {
         let _env = TestEnv::new();
         create_runs(3);
-        let body = format_runs(Some(3)).unwrap();
+        let body = format_runs(Some(3), &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (3 total, showing 3):"),
             "got: {body:?}"
@@ -183,7 +184,7 @@ mod tests {
     fn default_limit_caps_at_twenty() {
         let _env = TestEnv::new();
         create_runs(25);
-        let body = format_runs(None).unwrap();
+        let body = format_runs(None, &runs_base_dir()).unwrap();
         assert!(
             body.contains(&format!("Past runs (25 total, showing {}):", DEFAULT_LIMIT)),
             "got: {body:?}"
@@ -195,7 +196,7 @@ mod tests {
     fn limit_zero() {
         let _env = TestEnv::new();
         create_runs(5);
-        let body = format_runs(Some(0)).unwrap();
+        let body = format_runs(Some(0), &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (5 total, showing 0):"),
             "got: {body:?}"
@@ -211,7 +212,7 @@ mod tests {
         let base_dir = runs_base_dir();
         std::fs::create_dir_all(base_dir.parent().unwrap()).unwrap();
         std::fs::write(&base_dir, "").unwrap();
-        assert!(list_runs_cmd(None).is_err());
+        assert!(list_runs_cmd(None, runs_base_dir()).is_err());
     }
 
     #[test]
@@ -224,7 +225,7 @@ mod tests {
         std::fs::create_dir_all(base_dir.join(&dir_name)).unwrap();
         // Now create a real run so the list is non-empty.
         create_run("real task");
-        let body = format_runs(None).unwrap();
+        let body = format_runs(None, &runs_base_dir()).unwrap();
         assert!(
             body.contains("Past runs (1 total, showing 1):"),
             "got: {body:?}"
@@ -232,4 +233,3 @@ mod tests {
         assert_eq!(run_line_count(&body), 1);
     }
 }
-

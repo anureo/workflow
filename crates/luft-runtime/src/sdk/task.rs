@@ -10,7 +10,7 @@ use luft_core::contract::finding::Finding;
 use luft_core::contract::ids::PhaseId;
 use luft_core::journal::AgentCacheKey;
 use mlua::{Lua, Table, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -99,6 +99,17 @@ pub(crate) fn build_task(
         session_id,
     };
     Ok((task, cache_key, backend))
+}
+
+/// Apply the workflow's working directory to an agent task. Relative
+/// `working_folder` values are resolved relative to the workflow directory.
+pub(crate) fn apply_workdir(task: &mut AgentTask, workflow_dir: &Path) {
+    let requested = task.workdir_override.take();
+    task.workdir = match requested {
+        Some(path) if path.is_absolute() => path,
+        Some(path) => workflow_dir.join(path),
+        None => workflow_dir.to_path_buf(),
+    };
 }
 
 /// Build the Lua result table returned to workflows by `agent()`/`parallel()`.
@@ -225,6 +236,34 @@ mod tests {
     }
 
     #[test]
+    fn apply_workdir_resolves_default_and_relative_override() {
+        let base = std::env::temp_dir().join("luft-workdir-test");
+        let mut task = AgentTask {
+            agent_id: uuid::Uuid::now_v7(),
+            phase_id: 0,
+            prompt: String::new(),
+            model: None,
+            description: None,
+            role: None,
+            name: None,
+            agent_seq: 0,
+            allowlist: None,
+            workdir: PathBuf::from("."),
+            mcp_endpoint: None,
+            timeout: None,
+            output_schema: None,
+            workdir_override: None,
+            session_id: None,
+        };
+        apply_workdir(&mut task, &base);
+        assert_eq!(task.workdir, base);
+
+        task.workdir_override = Some(PathBuf::from("subdir"));
+        apply_workdir(&mut task, &base);
+        assert_eq!(task.workdir, base.join("subdir"));
+    }
+
+    #[test]
     fn result_table_ok_flag_and_findings_shape() {
         let lua = Lua::new();
         let findings = vec![Finding {
@@ -236,16 +275,15 @@ mod tests {
             evidence: vec![],
             data: serde_json::Value::Null,
         }];
-        let t =
-            build_result_table(
-                &lua,
-                "ok",
-                serde_json::json!({ "x": 1 }),
-                42,
-                &findings,
-                Some("session-1"),
-            )
-            .unwrap();
+        let t = build_result_table(
+            &lua,
+            "ok",
+            serde_json::json!({ "x": 1 }),
+            42,
+            &findings,
+            Some("session-1"),
+        )
+        .unwrap();
         assert_eq!(t.get::<String>("status").unwrap(), "ok");
         assert!(t.get::<bool>("ok").unwrap());
         assert_eq!(t.get::<String>("session_id").unwrap(), "session-1");

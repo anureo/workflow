@@ -14,10 +14,10 @@
 //! - **Completed agents**: `checkpoint.agent_results` (authoritative).
 //! - **Running agents**: events with `AgentStarted` but no paired `AgentDone`.
 
-use chrono::{DateTime, Utc};
 use crate::core::contract::event::AgentEvent;
 use crate::core::contract::ids::RunId;
 use crate::core::state::{CheckpointStatus, RunCheckpoint};
+use chrono::{DateTime, Utc};
 use luft_planner::PlanMeta;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -477,9 +477,9 @@ fn compute_run_elapsed(events: &[AgentEvent], checkpoint: &RunCheckpoint) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
     use crate::core::contract::ids::{AgentId, PhaseId, RunId, TokenUsage};
     use crate::core::state::{AgentResultCache, PhaseSummary};
+    use chrono::TimeZone;
     use luft_planner::{MetaPhase, PlanMeta};
     use std::collections::HashMap;
 
@@ -874,4 +874,3 @@ mod tests {
         }
     }
 }
-

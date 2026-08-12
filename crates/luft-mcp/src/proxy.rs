@@ -44,10 +44,7 @@ pub async fn run_proxy(daemon_addr: &str, backend: Option<&str>) -> Result<()> {
 /// The resolver is called before every connection attempt. This lets callers
 /// recover when the daemon behind the previous address has exited and its
 /// replacement receives a new address.
-pub async fn run_proxy_with_resolver<F, Fut>(
-    resolve_addr: F,
-    backend: Option<&str>,
-) -> Result<()>
+pub async fn run_proxy_with_resolver<F, Fut>(resolve_addr: F, backend: Option<&str>) -> Result<()>
 where
     F: Fn() -> Fut,
     Fut: Future<Output = Result<String>>,
@@ -141,7 +138,10 @@ where
                 send_error_responses(&in_flight).await;
                 reconnect_attempt += 1;
                 if reconnect_attempt > MAX_RECONNECT_ATTEMPTS {
-                    tracing::error!(attempts = reconnect_attempt, "daemon connection lost, giving up");
+                    tracing::error!(
+                        attempts = reconnect_attempt,
+                        "daemon connection lost, giving up"
+                    );
                     anyhow::bail!(
                         "daemon connection lost after {} reconnect attempts",
                         MAX_RECONNECT_ATTEMPTS
@@ -262,9 +262,7 @@ async fn run_session(
             // Replay the initialized notification
             let init_notif = cached_init_notification.lock().await.clone();
             if let Some(notif_json) = &init_notif {
-                let _ = ws_sink
-                    .send(Message::Text(notif_json.clone().into()))
-                    .await;
+                let _ = ws_sink.send(Message::Text(notif_json.clone().into())).await;
                 let _ = ws_sink.flush().await;
             }
             tracing::info!("MCP handshake replay complete");
@@ -383,7 +381,9 @@ async fn run_session(
 /// while the listener is still completing its WebSocket accept loop. A single
 /// failed handshake used to terminate the stdio MCP process, which surfaced to
 /// clients only as the unhelpful `Transport closed` error.
-async fn connect_with_retry(url: &str) -> Result<WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>> {
+async fn connect_with_retry(
+    url: &str,
+) -> Result<WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>> {
     let mut delay = Duration::from_millis(50);
     let mut last_error = None;
 
