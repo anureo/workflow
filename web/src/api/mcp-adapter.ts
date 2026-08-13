@@ -11,7 +11,7 @@ import { endpoints } from './endpoints'
 import type {
   RunStatusResponse,
 } from '@loom-workflow/dashboard-api'
-import type { Loom WorkflowAPI } from './types-api'
+import type { LoomWorkflowAPI } from './types-api'
 import type {
   RunsResponse,
   RunCheckpoint,
@@ -192,7 +192,7 @@ function buildRunFilters(filters?: RunFilters): Record<string, string | undefine
   return params
 }
 
-export const mcpAdapter: Loom WorkflowAPI = {
+export const mcpAdapter: LoomWorkflowAPI = {
   // ── Runs ────────────────────────────────────────────────────────────────
 
   runs: {

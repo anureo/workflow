@@ -530,7 +530,7 @@ export interface ReadResourceResult {
 // Errors
 // ============================================================================
 
-export class Loom WorkflowWsError extends Error {
+export class LoomWorkflowWsError extends Error {
   readonly code: string;
   readonly cause?: unknown;
 

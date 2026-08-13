@@ -26,9 +26,9 @@ export function MobileNav() {
           <SheetHeader className="border-b border-border">
             <SheetTitle className="flex items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15">
-                <span className="text-base font-bold text-primary font-display">M</span>
+                <span className="text-base font-bold text-primary font-display">L</span>
               </div>
-              maestro
+              Loom Workflow
             </SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 p-3">

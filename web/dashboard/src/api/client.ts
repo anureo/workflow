@@ -7,7 +7,7 @@
 // session.  Exposes both through a single, ergonomic interface.
 // ============================================================================
 
-import { Loom WorkflowWsClient } from './ws-client.js';
+import { LoomWorkflowWsClient } from './ws-client.js';
 import type { WsClientConfig } from './ws-client.js';
 import { McpClient } from './mcp-client.js';
 import type { McpClientConfig } from './mcp-client.js';
@@ -32,7 +32,7 @@ import type {
 
 // ── Configuration ─────────────────────────────────────────────────────────
 
-export interface Loom WorkflowClientConfig {
+export interface LoomWorkflowClientConfig {
   url: string;
   backend?: string;
   reconnect?: WsClientConfig['reconnect'];
@@ -53,17 +53,17 @@ function buildWsUrl(base: string, path: string, backend?: string): string {
 
 // ── Loom WorkflowClient ────────────────────────────────────────────────────────────
 
-export class Loom WorkflowClient {
+export class LoomWorkflowClient {
   private readonly baseUrl: string;
   private readonly backend?: string;
-  private readonly mcpWs: Loom WorkflowWsClient;
+  private readonly mcpWs: LoomWorkflowWsClient;
   readonly mcp: McpClient;
 
-  constructor(config: Loom WorkflowClientConfig) {
+  constructor(config: LoomWorkflowClientConfig) {
     this.baseUrl = config.url;
     this.backend = config.backend;
 
-    this.mcpWs = new Loom WorkflowWsClient({
+    this.mcpWs = new LoomWorkflowWsClient({
       url: buildWsUrl(config.url, '/mcp', config.backend),
       reconnect: config.reconnect ?? true,
       reconnectOptions: config.reconnectOptions,
@@ -149,7 +149,7 @@ export class Loom WorkflowClient {
   // ── Run session streaming ──────────────────────────────────────────────
 
   createRunSession(options: StartOptions): Promise<RunSession> {
-    const runWs = new Loom WorkflowWsClient({
+    const runWs = new LoomWorkflowWsClient({
       url: buildWsUrl(this.baseUrl, '/run', this.backend),
       reconnect: false,
       connectTimeoutMs: 15_000,

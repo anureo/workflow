@@ -23,10 +23,10 @@ $installedBinary = Join-Path $installDir "loom-workflow.exe"
 
 Push-Location $repoRoot
 try {
-    $runningLoom Workflow = @(Get-Process -Name "loom-workflow" -ErrorAction SilentlyContinue)
-    if ($runningLoom Workflow.Count -gt 0) {
+    $runningLoomWorkflow = @(Get-Process -Name "loom-workflow" -ErrorAction SilentlyContinue)
+    if ($runningLoomWorkflow.Count -gt 0) {
         Write-Host "==> Stopping running Loom Workflow process(es)"
-        $runningLoom Workflow | Stop-Process -Force -ErrorAction Stop
+        $runningLoomWorkflow | Stop-Process -Force -ErrorAction Stop
     }
 
     Write-Host "==> Building Loom Workflow (release)"

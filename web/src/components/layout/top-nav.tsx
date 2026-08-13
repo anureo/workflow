@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Play, Search } from 'lucide-react'
+import { Moon, Play, Search, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useUIStore } from '@/stores/ui'
 import { navItems } from '@/lib/routes'
@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 export function TopNav() {
   const setRunDialogOpen = useUIStore((s) => s.setRunDialogOpen)
   const setCommandPaletteOpen = useUIStore((s) => s.setCommandPaletteOpen)
+  const theme = useUIStore((s) => s.theme)
+  const toggleTheme = useUIStore((s) => s.toggleTheme)
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-bg-surface/80 px-4 backdrop-blur-md sm:px-6">
@@ -16,9 +18,9 @@ export function TopNav() {
         <MobileNav />
         <div className="mr-4 flex items-center gap-2 sm:mr-8">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15">
-            <span className="text-base font-bold text-primary font-display">M</span>
+            <span className="text-base font-bold text-primary font-display">L</span>
           </div>
-          <span className="hidden text-base font-semibold tracking-tight font-display sm:inline">maestro</span>
+          <span className="hidden text-base font-semibold tracking-tight font-display sm:inline">Loom Workflow</span>
         </div>
         <nav className="hidden items-center gap-1 md:flex">
           {navItems.map(({ path, label, icon: Icon, end }) => (
@@ -42,6 +44,16 @@ export function TopNav() {
         </nav>
       </div>
       <div className="flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 text-muted-foreground"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </Button>
         <Button
           variant="ghost"
           size="sm"

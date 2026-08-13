@@ -2,6 +2,7 @@ import CodeMirror from '@uiw/react-codemirror'
 import { EditorView } from '@codemirror/view'
 import { StreamLanguage } from '@codemirror/language'
 import { lua } from '@codemirror/legacy-modes/mode/lua'
+import { useUIStore } from '@/stores/ui'
 
 const luaLang = StreamLanguage.define(lua)
 
@@ -59,6 +60,32 @@ const darkTheme = EditorView.theme(
   { dark: true }
 )
 
+const lightTheme = EditorView.theme(
+  {
+    '&': { backgroundColor: 'transparent', color: '#172033', fontSize: '13px', height: '100%' },
+    '&.cm-editor.cm-focused': { outline: 'none' },
+    '.cm-scroller': { fontFamily: "'IBM Plex Mono', 'JetBrains Mono', monospace", overflow: 'auto' },
+    '.cm-content': { caretColor: '#079455', padding: '12px 0' },
+    '.cm-gutters': { backgroundColor: 'transparent', color: '#718096', border: 'none' },
+    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#4d5a70' },
+    '.cm-activeLine': { backgroundColor: 'rgba(7, 148, 85, 0.05)' },
+    '.cm-cursor': { borderLeftColor: '#079455' },
+    '.cm-selectionBackground, ::selection': { backgroundColor: 'rgba(7, 148, 85, 0.15)' },
+    '&.cm-focused .cm-selectionBackground': { backgroundColor: 'rgba(7, 148, 85, 0.15)' },
+    '.cm-comment': { color: '#718096', fontStyle: 'italic' },
+    '.cm-keyword': { color: '#8b3db8' },
+    '.cm-string': { color: '#397b22' },
+    '.cm-number': { color: '#b45309' },
+    '.cm-variable': { color: '#172033' },
+    '.cm-variableName': { color: '#235fb2' },
+    '.cm-def': { color: '#235fb2' },
+    '.cm-operator': { color: '#087f8c' },
+    '.cm-property': { color: '#087f6e' },
+    '.cm-punctuation': { color: '#4d5a70' },
+  },
+  { dark: false },
+)
+
 interface CodeEditorProps {
   value: string
   onChange?: (value: string) => void
@@ -67,12 +94,14 @@ interface CodeEditorProps {
 }
 
 export function CodeEditor({ value, onChange, readOnly, className }: CodeEditorProps) {
+  const theme = useUIStore((state) => state.theme)
+
   return (
     <CodeMirror
       value={value}
       onChange={onChange}
       extensions={[luaLang, EditorView.lineWrapping]}
-      theme={darkTheme}
+      theme={theme === 'dark' ? darkTheme : lightTheme}
       readOnly={readOnly}
       className={className}
       height="100%"

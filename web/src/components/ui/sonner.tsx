@@ -1,9 +1,12 @@
 import { Toaster as Sonner } from "sonner"
+import { useUIStore } from "@/stores/ui"
 
 function Toaster() {
+  const theme = useUIStore((state) => state.theme)
+
   return (
     <Sonner
-      theme="dark"
+      theme={theme}
       position="bottom-right"
       toastOptions={{
         style: {

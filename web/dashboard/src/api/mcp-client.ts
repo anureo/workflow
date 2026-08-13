@@ -7,7 +7,7 @@
 // and automatic re-initialization after reconnection.
 // ============================================================================
 
-import { Loom WorkflowWsClient } from './ws-client.js';
+import { LoomWorkflowWsClient } from './ws-client.js';
 import type {
   ServerInfo,
   McpTool,
@@ -34,7 +34,7 @@ import { McpError as McpErrorClass, isJsonRpcResponse } from './types.js';
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export interface McpClientConfig {
-  ws: Loom WorkflowWsClient;
+  ws: LoomWorkflowWsClient;
   clientInfo?: { name: string; version: string };
   protocolVersion?: string;
 }
@@ -54,7 +54,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 // ── McpClient ─────────────────────────────────────────────────────────────
 
 export class McpClient {
-  private readonly ws: Loom WorkflowWsClient;
+  private readonly ws: LoomWorkflowWsClient;
   private readonly clientInfo: { name: string; version: string };
   private readonly protocolVersion: string;
 

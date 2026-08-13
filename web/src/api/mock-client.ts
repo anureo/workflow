@@ -1,4 +1,4 @@
-import type { Loom WorkflowAPI } from './types-api'
+import type { LoomWorkflowAPI } from './types-api'
 import type {
   RunsResponse, RunCheckpoint, AgentEvent, DashboardStats,
   WorkflowSummary, WorkflowDetail, BackendConfig, RunFilters,
@@ -20,7 +20,7 @@ function delay<T>(data: T, ms = 300): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(structuredClone(data)), ms))
 }
 
-export const mockApi: Loom WorkflowAPI = {
+export const mockApi: LoomWorkflowAPI = {
   runs: {
     async list(filters?: RunFilters): Promise<RunsResponse> {
       let runs = [...mockRuns]

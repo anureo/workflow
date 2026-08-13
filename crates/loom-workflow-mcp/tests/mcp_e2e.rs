@@ -1,6 +1,23 @@
-//! E2E test: drive a workflow through the service layer (the same API the MCP
-//! tools call) with the mock backend. Exercises the full
-//! service → runtime → scheduler → agent path.
+//! End-to-end coverage for the workflow operations exposed by the MCP server.
+//!
+//! These tests exercise the service layer used by [`LoomWorkflowMcpServer`]
+//! rather than opening a transport connection. This keeps the tests focused
+//! on the behavior behind `tools/call`: a workflow is submitted, executed by
+//! the Lua runtime and scheduler, and serviced by a deterministic mock agent
+//! backend. The transport-level MCP handshake and JSON-RPC encoding are
+//! covered separately by `ws_e2e.rs` and the CLI stdio proxy tests.
+//!
+//! Each test creates an isolated [`loom_workflow::LoomWorkflow`] backed by a
+//! temporary directory. [`MockBackend`] makes the tests hermetic and allows
+//! them to deterministically model successful and hanging agents without
+//! requiring external credentials or an AI provider.
+//!
+//! The scenarios cover:
+//!
+//! - successful single-agent and parallel workflows;
+//! - run status, event, and run-list retrieval after execution;
+//! - cooperative cancellation and persisted `run_done` events;
+//! - explicit, default, missing, and invalid backend selection.
 
 use loom_workflow_core::{MockBackend, MockBehavior, TokenUsage};
 use loom_workflow_mcp::LoomWorkflowMcpServer;

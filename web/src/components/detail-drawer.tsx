@@ -1,12 +1,11 @@
-import { useState, useEffect } from 'react'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useMemo } from 'react'
+import { Wrench, X } from 'lucide-react'
+import { AgentMessages } from '@/components/agent-messages'
 import { StatusBadge } from '@/components/status-badge'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { Copy, Check } from 'lucide-react'
-import { formatTokens, formatElapsed } from '@/lib/format'
+import { formatElapsed, formatTokens } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { AgentResultCache } from '@/api/types'
+import type { AgentEvent, AgentResultCache } from '@/api/types'
 
 const roleStyles: Record<string, string> = {
   producer: 'bg-blue-500/12 text-blue-400',
@@ -15,147 +14,89 @@ const roleStyles: Record<string, string> = {
   default: 'bg-muted text-muted-foreground',
 }
 
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="h-7 w-7 p-0"
-      onClick={() => {
-        navigator.clipboard.writeText(text)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      }}
-    >
-      {copied ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
-    </Button>
-  )
-}
-
-interface DetailDrawerProps {
+interface AgentDetailPanelProps {
   agent: AgentResultCache | null
+  events: AgentEvent[]
+  phaseLabel?: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function DetailDrawer({ agent, open, onOpenChange }: DetailDrawerProps) {
-  const [tab, setTab] = useState('overview')
-
-  useEffect(() => {
-    if (open) setTab('overview')
-  }, [open, agent?.agent_id])
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0">
-        {agent && (
-          <>
-            <SheetHeader className="px-6 pt-6 pb-3 border-b border-border">
-              <SheetTitle>{agent.agent_id}</SheetTitle>
-              <div className="flex items-center gap-2 mt-1">
-                <StatusBadge status={agent.status} />
-                <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium uppercase', roleStyles[agent.role] ?? roleStyles.default)}>
-                  {agent.role}
-                </span>
-              </div>
-            </SheetHeader>
-
-            <Tabs value={tab} onValueChange={setTab} className="flex-1 flex flex-col overflow-hidden">
-              <div className="px-6 pt-3 border-b border-border">
-                <TabsList className="bg-transparent p-0 h-auto gap-4">
-                  <TabsTrigger value="overview" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2">Overview</TabsTrigger>
-                  <TabsTrigger value="prompt" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2">Prompt</TabsTrigger>
-                  <TabsTrigger value="output" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-2">Output</TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="overview" className="flex-1 overflow-y-auto px-6 py-4 mt-0">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-border bg-card p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Tokens</div>
-                    <div className="font-mono text-sm">
-                      {formatTokens(agent.tokens.input + agent.tokens.output)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {agent.tokens.input} in / {agent.tokens.output} out
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-border bg-card p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Elapsed</div>
-                    <div className="font-mono text-sm">
-                      {agent.elapsed_ms > 0 ? formatElapsed(agent.elapsed_ms) : '—'}
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-border bg-card p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Tool Calls</div>
-                    <div className="font-mono text-sm">{agent.tool_calls}</div>
-                  </div>
-                  <div className="rounded-lg border border-border bg-card p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Status</div>
-                    <div className="text-sm capitalize">{agent.status}</div>
-                  </div>
-                </div>
-
-                {agent.description && (
-                  <div className="mt-4">
-                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                      Description
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
-                      {agent.description}
-                    </div>
-                  </div>
-                )}
-
-                {agent.error && (
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-xs font-semibold text-destructive uppercase tracking-wide">
-                        Error
-                      </div>
-                      <CopyButton text={agent.error} />
-                    </div>
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive whitespace-pre-wrap">
-                      {agent.error}
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
-
-              <TabsContent value="prompt" className="flex-1 overflow-y-auto px-6 py-4 mt-0">
-                {agent.prompt_preview ? (
-                  <>
-                    <div className="flex justify-end mb-2">
-                      <CopyButton text={agent.prompt_preview} />
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
-                      {agent.prompt_preview}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-sm text-muted-foreground py-8 text-center">No prompt data</div>
-                )}
-              </TabsContent>
-
-              <TabsContent value="output" className="flex-1 overflow-y-auto px-6 py-4 mt-0">
-                {agent.output_preview ? (
-                  <>
-                    <div className="flex justify-end mb-2">
-                      <CopyButton text={agent.output_preview} />
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">
-                      {agent.output_preview}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-sm text-muted-foreground py-8 text-center">No output data</div>
-                )}
-              </TabsContent>
-            </Tabs>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+export function DetailDrawer({ agent, events, phaseLabel, open, onOpenChange }: AgentDetailPanelProps) {
+  const agentEvents = useMemo(
+    () => agent ? events.filter((event) => 'agent_id' in event && event.agent_id === agent.agent_id) : [],
+    [agent, events],
   )
+  return (
+    <section className="flex min-h-0 min-w-0 flex-col border-l border-border bg-bg-surface">
+      {!agent || !open ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+          <div className="mb-3 rounded-full border border-border bg-card p-3 text-muted-foreground">
+            <Wrench className="h-5 w-5" />
+          </div>
+          <div className="text-sm font-medium text-foreground">Select an agent</div>
+          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+            Choose an agent from the middle panel to inspect its messages, tool calls, and output.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="shrink-0 border-b border-border px-5 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="truncate font-display text-lg font-semibold">{agent.agent_id}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <StatusBadge status={agent.status} />
+                  <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium uppercase', roleStyles[agent.role] ?? roleStyles.default)}>
+                    {agent.role}
+                  </span>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" onClick={() => onOpenChange(false)} title="Close agent detail">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="mt-3 text-xs text-muted-foreground">
+              {phaseLabel ?? 'Current phase'} · {agent.tool_calls} tool calls · {formatTokens(agent.tokens.input + agent.tokens.output)} tokens
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ['Tokens', formatTokens(agent.tokens.input + agent.tokens.output)],
+                  ['Elapsed', agent.elapsed_ms > 0 ? formatElapsed(agent.elapsed_ms) : '—'],
+                  ['Tool Calls', String(agent.tool_calls)],
+                  ['Status', agent.status],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-border bg-card p-3">
+                    <div className="text-[11px] text-muted-foreground">{label}</div>
+                    <div className="mt-1 font-mono text-sm capitalize">{value}</div>
+                  </div>
+                ))}
+              </div>
+              {agent.description && <DetailBlock label="Description" value={agent.description} />}
+              {agent.error && <DetailBlock label="Error" value={agent.error} danger />}
+              <AgentMessages events={agentEvents} />
+              {agent.output_preview ? <DetailBlock label="Output" value={agent.output_preview} /> : <Empty text="No output data" />}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function DetailBlock({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
+  return (
+    <div className="mt-4">
+      <div className={cn('mb-2 text-[11px] font-semibold uppercase tracking-wide', danger ? 'text-destructive' : 'text-muted-foreground')}>{label}</div>
+      <div className={cn('whitespace-pre-wrap break-words rounded-lg border p-3 text-xs', danger ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-border bg-card text-muted-foreground')}>{value}</div>
+    </div>
+  )
+}
+
+function Empty({ text }: { text: string }) {
+  return <div className="py-10 text-center text-xs text-muted-foreground">{text}</div>
 }

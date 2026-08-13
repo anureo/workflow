@@ -3,7 +3,9 @@
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
-use tokio_tungstenite::connect_async;
+use futures::{SinkExt, StreamExt};
+use serde_json::{json, Value};
+use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{debug, warn};
 
 use crate::process;
@@ -129,18 +131,65 @@ async fn autostart() -> Result<String> {
     bail!("daemon failed to start within 10s")
 }
 
-/// Perform a real WebSocket handshake against the MCP endpoint.
+/// Perform a real MCP initialize handshake against the MCP endpoint.
 ///
-/// A raw TCP probe is not sufficient here: the daemon accepts the connection
-/// as WebSocket immediately, so a TCP-only probe that closes the socket is
-/// logged by the daemon as `Handshake not finished`. More importantly, TCP
-/// readiness does not prove that the MCP endpoint is ready for the proxy.
+/// A raw TCP or WebSocket probe is not sufficient here: the daemon can accept
+/// the connection before the MCP service is ready. The stdio proxy will only
+/// be useful to a client after the MCP initialize request receives a response.
 async fn try_connect(addr: &str) -> Result<()> {
     let url = format!("ws://{addr}/mcp");
     let (mut ws, _response) =
         tokio::time::timeout(Duration::from_millis(750), connect_async(&url)).await??;
+
+    ws.send(Message::Text(
+        json!({
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "loom-workflow-readiness-probe", "version": env!("CARGO_PKG_VERSION")}
+            }
+        })
+        .to_string()
+        .into(),
+    ))
+    .await?;
+    ws.flush().await?;
+
+    let response = tokio::time::timeout(Duration::from_millis(750), async {
+        while let Some(message) = ws.next().await {
+            let message = message?;
+            let value = match message {
+                Message::Text(text) => serde_json::from_str::<Value>(text.as_str())?,
+                Message::Binary(data) => serde_json::from_slice::<Value>(&data)?,
+                _ => continue,
+            };
+            if value.get("id") == Some(&json!(0)) {
+                return Ok::<Value, anyhow::Error>(value);
+            }
+        }
+        bail!("MCP endpoint closed before initialize response")
+    })
+    .await??;
+
+    if let Some(error) = response.get("error") {
+        bail!("MCP initialize failed: {error}");
+    }
+    if response.get("result").is_none() {
+        bail!("MCP initialize response had neither result nor error: {response}");
+    }
+
+    ws.send(Message::Text(
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            .to_string()
+            .into(),
+    ))
+    .await?;
+    ws.flush().await?;
     // Complete the probe with a WebSocket close frame so the daemon observes
-    // a normal short-lived probe rather than an unfinished handshake.
+    // a normal short-lived connection rather than an unfinished handshake.
     let _ = ws.close(None).await;
     Ok(())
 }

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Ban, Rows3, Columns3, BarChart3, Keyboard } from 'lucide-react'
 import { useLiveRunDetail } from '@/hooks/useLiveRunDetail'
@@ -11,11 +11,10 @@ import { ProgressBar } from '@/components/progress-bar'
 import { DetailDrawer } from '@/components/detail-drawer'
 import { EventStream } from '@/components/event-stream'
 import { Timeline } from '@/components/timeline'
-import { PhaseAccordion } from '@/components/phase-accordion'
+import { AgentCard } from '@/components/agent-card'
 import { TokenBreakdown } from '@/components/token-breakdown'
 import { RunLogsPanel } from '@/components/run-logs-panel'
 import { RunArtifactsPanel } from '@/components/run-artifacts-panel'
-import { AgentFilterBar, type AgentFilterState } from '@/components/agent-filter-bar'
 import { RunMetricsSummary } from '@/components/run-metrics-summary'
 import { PhaseTokenChart } from '@/components/phase-token-chart'
 import { RunExportMenu } from '@/components/run-export-menu'
@@ -24,25 +23,7 @@ import { Button } from '@/components/ui/button'
 import { useUIStore } from '@/stores/ui'
 import { formatTokens, formatElapsed, formatRelativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { AgentResultCache, PhaseDetail } from '@/api/types'
-
-function filterAgentsInPhase(
-  phase: PhaseDetail,
-  filter: AgentFilterState,
-): PhaseDetail {
-  if (filter.query === '' && filter.role === 'all' && filter.status === 'all') {
-    return phase
-  }
-  return {
-    ...phase,
-    agents: phase.agents.filter((a) => {
-      if (filter.role !== 'all' && a.role !== filter.role) return false
-      if (filter.status !== 'all' && a.status !== filter.status) return false
-      if (filter.query && !a.agent_id.toLowerCase().includes(filter.query.toLowerCase())) return false
-      return true
-    }),
-  }
-}
+import type { AgentResultCache } from '@/api/types'
 
 export function RunDetailPage() {
   const { runId } = useParams<{ runId: string }>()
@@ -53,8 +34,6 @@ export function RunDetailPage() {
 
   const [selectedAgent, setSelectedAgent] = useState<AgentResultCache | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [agentFilter, setAgentFilter] = useState<AgentFilterState>({ query: '', role: 'all', status: 'all' })
-  const [searchFocusKey, setSearchFocusKey] = useState(0)
   const [showShortcuts, setShowShortcuts] = useState(false)
 
   const selectedPhaseId = useUIStore((s) => s.selectedPhaseId)
@@ -71,15 +50,21 @@ export function RunDetailPage() {
   )
   const totalAgentCount = allAgents.length
 
-  const filteredAgents = useMemo(
-    () => allAgents.filter((a) => {
-      if (agentFilter.role !== 'all' && a.role !== agentFilter.role) return false
-      if (agentFilter.status !== 'all' && a.status !== agentFilter.status) return false
-      if (agentFilter.query && !a.agent_id.toLowerCase().includes(agentFilter.query.toLowerCase())) return false
-      return true
-    }),
-    [allAgents, agentFilter],
-  )
+  const activePhase = run?.phases.find((phase) => phase.phase_id === selectedPhaseId)
+    ?? run?.phases.find((phase) => phase.phase_id === run.current_phase)
+    ?? run?.phases[0]
+
+  const phaseAgents = activePhase?.agents ?? []
+
+  useEffect(() => {
+    if (activePhase && selectedPhaseId !== activePhase.phase_id) setSelectedPhase(activePhase.phase_id)
+  }, [activePhase, selectedPhaseId, setSelectedPhase])
+
+  useEffect(() => {
+    if (activePhase && !activePhase.agents.some((agent) => agent.agent_id === selectedAgent?.agent_id)) {
+      setSelectedAgent(activePhase.agents[0] ?? null)
+    }
+  }, [activePhase, selectedAgent?.agent_id])
 
   const openAgent = useCallback((agent: AgentResultCache) => {
     setSelectedAgent(agent)
@@ -87,7 +72,6 @@ export function RunDetailPage() {
   }, [])
 
   useKeyboardShortcuts({
-    onSearch: () => setSearchFocusKey((k) => k + 1),
     onClose: () => {
       if (drawerOpen) setDrawerOpen(false)
     },
@@ -109,11 +93,6 @@ export function RunDetailPage() {
   }
 
   const findingsCount = run.findings.length
-
-  const visiblePhases: PhaseDetail[] = (selectedPhaseId != null
-    ? run.phases.filter((p) => p.phase_id === selectedPhaseId)
-    : run.phases
-  ).map((p) => filterAgentsInPhase(p, agentFilter))
 
   return (
     <div className="space-y-4">
@@ -163,7 +142,9 @@ export function RunDetailPage() {
               variant="ghost"
               size="sm"
               onClick={() => setShowMetrics(!showMetrics)}
-              title="Toggle metrics"
+              title={showMetrics ? 'Hide run analytics' : 'Show run analytics'}
+              aria-label={showMetrics ? 'Hide run analytics' : 'Show run analytics'}
+              aria-pressed={showMetrics}
               className={cn(showMetrics && 'text-primary')}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -198,14 +179,12 @@ export function RunDetailPage() {
             showShimmer={run.status === 'running'}
             className="text-sm"
           />
-          <TokenBreakdown tokens={run.total_tokens_detail} className="w-56" />
         </div>
       </div>
 
       {showShortcuts && (
         <div className="rounded-lg border border-border bg-card p-3">
           <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <span><kbd className="rounded border border-border px-1.5 py-0.5 font-mono">/</kbd> Focus search</span>
             <span><kbd className="rounded border border-border px-1.5 py-0.5 font-mono">j</kbd> / <kbd className="rounded border border-border px-1.5 py-0.5 font-mono">k</kbd> Navigate</span>
             <span><kbd className="rounded border border-border px-1.5 py-0.5 font-mono">d</kbd> Toggle density</span>
             <span><kbd className="rounded border border-border px-1.5 py-0.5 font-mono">p</kbd> Pause events</span>
@@ -214,20 +193,23 @@ export function RunDetailPage() {
         </div>
       )}
 
-      {showMetrics && <RunMetricsSummary run={run} />}
+      {showMetrics && (
+        <div className="space-y-4">
+          <RunMetricsSummary run={run} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Token Breakdown
+              </div>
+              <TokenBreakdown tokens={run.total_tokens_detail} />
+            </div>
+            <PhaseTokenChart phases={run.phases} />
+          </div>
+        </div>
+      )}
 
-      <PhaseTokenChart phases={run.phases} />
-
-      <AgentFilterBar
-        filter={agentFilter}
-        onFilterChange={setAgentFilter}
-        resultCount={filteredAgents.length}
-        totalCount={totalAgentCount}
-        autoFocusKey={searchFocusKey ? String(searchFocusKey) : undefined}
-      />
-
-      <div className="flex gap-4">
-        <aside className="w-52 shrink-0 space-y-4">
+      <div className="grid min-h-[640px] grid-cols-[220px_minmax(320px,1fr)_minmax(380px,0.95fr)] overflow-hidden rounded-lg border border-border bg-bg-surface">
+        <aside className="min-h-0 overflow-y-auto border-r border-border p-4">
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -282,29 +264,45 @@ export function RunDetailPage() {
           )}
         </aside>
 
-        <div className="flex-1 min-w-0 space-y-2">
-          {visiblePhases.map((phase) => (
-            <PhaseAccordion
-              key={phase.phase_id}
-              phase={phase}
-              defaultOpen={selectedPhaseId === phase.phase_id || (selectedPhaseId == null && phase.status !== 'completed')}
-              onAgentClick={openAgent}
-            />
-          ))}
-
-          {logsData && logsData.lines.length > 0 && (
-            <RunLogsPanel logs={logsData.lines} hasMore={logsData.has_more} />
+        <div className="min-h-0 min-w-0 overflow-y-auto p-4">
+          {activePhase ? (
+            <>
+              <div className="mb-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-lg font-semibold">Phase {activePhase.phase_id} — {activePhase.label}</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">{activePhase.description ?? 'Agents executing in this phase'}</p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">{phaseAgents.length}/{activePhase.agents.length} agents</span>
+                </div>
+              </div>
+              <div className="space-y-2">
+                {phaseAgents.map((agent) => (
+                  <div key={agent.agent_id} className={cn('rounded-lg', selectedAgent?.agent_id === agent.agent_id && drawerOpen && 'ring-1 ring-primary/60')}>
+                    <AgentCard agent={agent} onClick={() => openAgent(agent)} />
+                  </div>
+                ))}
+                {phaseAgents.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">No agents available in this phase.</div>}
+              </div>
+            </>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No phases available</div>
           )}
-
-          {events && events.length > 0 && <EventStream events={events} />}
         </div>
+
+        <DetailDrawer
+          agent={selectedAgent}
+          events={events ?? []}
+          phaseLabel={activePhase?.label}
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+        />
       </div>
 
-      <DetailDrawer
-        agent={selectedAgent}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-      />
+      <div className="space-y-2">
+        {logsData && logsData.lines.length > 0 && <RunLogsPanel logs={logsData.lines} hasMore={logsData.has_more} />}
+        {events && events.length > 0 && <EventStream events={events} />}
+      </div>
     </div>
   )
 }

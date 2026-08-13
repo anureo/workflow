@@ -42,7 +42,7 @@ type ErrorHandler = (error: Error) => void;
 
 // ── Loom WorkflowWsClient ──────────────────────────────────────────────────────────
 
-export class Loom WorkflowWsClient {
+export class LoomWorkflowWsClient {
   private ws: WebSocket | null = null;
   private _state: ConnectionState = 'disconnected';
   private explicitlyClosed = false;
