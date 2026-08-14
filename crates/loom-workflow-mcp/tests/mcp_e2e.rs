@@ -87,6 +87,7 @@ async fn e2e_single_agent_workflow() {
             concurrency: Some(1),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -129,6 +130,7 @@ async fn e2e_execute_cancel_status_and_run_done_cancelled() {
             concurrency: Some(1),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -253,6 +255,7 @@ async fn e2e_parallel_workflow() {
             concurrency: Some(4),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -298,6 +301,7 @@ async fn e2e_events_after_completion() {
             concurrency: Some(1),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -344,6 +348,7 @@ async fn e2e_list_runs_after_completion() {
             concurrency: Some(1),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -392,6 +397,7 @@ async fn e2e_explicit_backend_runs_successfully() {
             concurrency: Some(1),
             backend: Some("mock".into()),
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -420,6 +426,7 @@ async fn e2e_nonexistent_backend_error_lists_available() {
             concurrency: None,
             backend: Some("nonexistent".into()),
             working_dir: None,
+            background: false,
         })
         .await;
 
@@ -456,6 +463,7 @@ async fn e2e_no_backend_uses_daemon_default() {
             concurrency: Some(1),
             backend: None,
             working_dir: None,
+            background: false,
         })
         .await
         .unwrap();
@@ -481,6 +489,7 @@ async fn e2e_empty_backend_rejected() {
             concurrency: None,
             backend: Some("   ".into()),
             working_dir: None,
+            background: false,
         })
         .await;
 

@@ -21,6 +21,7 @@ use rmcp::{
 };
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 // ── LoomWorkflowMcpServer ──────────────────────────────────────────────────────
 
@@ -98,12 +99,13 @@ fn infer_backend_from_client_name(name: &str) -> Option<String> {
 #[tool_router]
 impl LoomWorkflowMcpServer {
     #[tool(
-        description = "Execute a LoomWorkflow workflow, or resume a prior checkpointed run. Exactly one of `script`, `path`, `resume_from_id` is required. Returns immediately with a run_id — use workflow_status to poll progress. Pass `backend` to override (e.g. 'codex', 'opencode'). For a fresh run, pass absolute `working_dir` to set the default directory inherited by all agents."
+        description = "Execute a LoomWorkflow workflow, or resume a prior checkpointed run. Exactly one of `script`, `path`, `resume_from_id` is required. By default waits until the workflow finishes and returns its final report or failure reason. Set `background` to true to return immediately with a run_id and use workflow_status to poll progress. Pass `backend` to override (e.g. 'codex', 'opencode'). For a fresh run, pass absolute `working_dir` to set the default directory inherited by all agents."
     )]
     async fn workflow_execute(
         &self,
         Parameters(mut req): Parameters<ExecuteWorkflowRequest>,
     ) -> Result<String, String> {
+        let background = req.background;
         if req.backend.is_none() {
             if let Some(ref b) = self.default_backend {
                 req.backend = Some(b.clone());
@@ -111,14 +113,34 @@ impl LoomWorkflowMcpServer {
                 req.backend = infer_backend_from_client_name(name);
             }
         }
-        let (resp, handle) = self
+        let (mut resp, handle) = self
             .service
             .start_workflow(req)
             .await
             .map_err(|e| e.to_string())?;
-        tokio::spawn(async move {
-            let _ = handle.join().await;
-        });
+        if background {
+            tokio::spawn(async move {
+                let _ = handle.join().await;
+            });
+        } else {
+            let run_id = resp.run_id.clone();
+            handle.join().await.map_err(|e| e.to_string())?;
+            let final_status = loop {
+                let status = self
+                    .service
+                    .get_run_status(GetRunStatusRequest {
+                        run_id: run_id.clone(),
+                    })
+                    .map_err(|e| e.to_string())?;
+                if !status.status.eq_ignore_ascii_case("running") {
+                    break status;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            };
+            resp.status = final_status.status;
+            resp.report = final_status.report;
+            resp.error = final_status.error;
+        }
         serde_json::to_string(&resp).map_err(|e| e.to_string())
     }
 
@@ -332,6 +354,7 @@ pub async fn serve(server: LoomWorkflowMcpServer) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use loom_workflow_service::response::ExecuteWorkflowResponse;
 
     fn make_server() -> LoomWorkflowMcpServer {
         use loom_workflow_core::{MockBackend, MockBehavior, TokenUsage};
@@ -418,5 +441,78 @@ mod tests {
         for name in ["claude", "claude-code", "", "custom-agent"] {
             assert_eq!(infer_backend_from_client_name(name), None);
         }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn workflow_execute_waits_and_returns_report_by_default() {
+        let server = make_server();
+        let response = server
+            .workflow_execute(Parameters(ExecuteWorkflowRequest {
+                script: Some("meta = { reasoning = 'test', phases = {} } function main() report({ done = true }) end".into()),
+                path: None,
+                resume_from_id: None,
+                args: None,
+                concurrency: None,
+                backend: None,
+                working_dir: None,
+                background: false,
+            }))
+            .await
+            .unwrap();
+        let response: ExecuteWorkflowResponse = serde_json::from_str(&response).unwrap();
+        assert_eq!(response.status, "completed");
+        assert_eq!(response.report["done"], true);
+        assert!(response.error.is_null());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn workflow_execute_returns_failure_reason_when_blocking() {
+        use loom_workflow_core::{FailKind, MockBackend, MockBehavior};
+
+        let backend = MockBackend::new("mock", vec![MockBehavior::fail(FailKind::Protocol)]);
+        let workflow = loom_workflow::LoomWorkflow::builder()
+            .backend(backend)
+            .base_dir(tempfile::TempDir::new().unwrap().keep())
+            .build()
+            .unwrap();
+        let server = LoomWorkflowMcpServer::new(workflow);
+        let response = server
+            .workflow_execute(Parameters(ExecuteWorkflowRequest {
+                script: Some("meta = { reasoning = 'test', phases = {} } function main() local r = agent({ prompt = 'fail' }) report(r) end".into()),
+                path: None,
+                resume_from_id: None,
+                args: None,
+                concurrency: None,
+                backend: None,
+                working_dir: None,
+                background: false,
+            }))
+            .await
+            .unwrap();
+        let response: ExecuteWorkflowResponse = serde_json::from_str(&response).unwrap();
+        assert_eq!(response.status, "failed");
+        assert!(!response.error.is_null());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn workflow_execute_background_returns_running() {
+        let server = make_server();
+        let response = server
+            .workflow_execute(Parameters(ExecuteWorkflowRequest {
+                script: Some("meta = { reasoning = 'test', phases = {} } function main() report({ done = true }) end".into()),
+                path: None,
+                resume_from_id: None,
+                args: None,
+                concurrency: None,
+                backend: None,
+                working_dir: None,
+                background: true,
+            }))
+            .await
+            .unwrap();
+        let response: ExecuteWorkflowResponse = serde_json::from_str(&response).unwrap();
+        assert_eq!(response.status, "running");
+        assert!(response.report.is_null());
+        assert!(response.error.is_null());
     }
 }

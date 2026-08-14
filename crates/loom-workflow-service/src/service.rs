@@ -216,6 +216,8 @@ impl WorkflowService for WorkflowServiceImpl {
                     run_id: run_dir_name,
                     status: "running".into(),
                     resumed_from: Some(id.to_string()),
+                    report: Value::Null,
+                    error: Value::Null,
                 },
                 handle,
             ));
@@ -264,6 +266,8 @@ impl WorkflowService for WorkflowServiceImpl {
                 run_id: run_dir_name,
                 status: "running".into(),
                 resumed_from: None,
+                report: Value::Null,
+                error: Value::Null,
             },
             handle,
         ))
@@ -1151,6 +1155,7 @@ mod tests {
             concurrency: None,
             backend: None,
             working_dir: None,
+            background: false,
         };
         assert!(impl_.start_workflow(req).await.is_err());
     }
@@ -1166,6 +1171,7 @@ mod tests {
             concurrency: None,
             backend: None,
             working_dir: None,
+            background: false,
         };
         assert!(impl_
             .start_workflow(req)
@@ -1184,6 +1190,7 @@ mod tests {
             concurrency: None,
             backend: None,
             working_dir: None,
+            background: false,
         };
         assert!(impl_
             .start_workflow(req)
@@ -1202,6 +1209,7 @@ mod tests {
             concurrency: Some(99),
             backend: None,
             working_dir: None,
+            background: false,
         };
         assert!(impl_
             .start_workflow(req)
@@ -1225,6 +1233,7 @@ mod tests {
                 concurrency: None,
                 backend: None,
                 working_dir: Some(dir.path().display().to_string()),
+                background: false,
             })
             .await
             .unwrap();

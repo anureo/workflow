@@ -20,6 +20,9 @@ pub struct ExecuteWorkflowRequest {
     pub backend: Option<String>,
     /// Default working directory for all agents in this workflow run.
     pub working_dir: Option<String>,
+    /// Return immediately instead of waiting for the workflow to reach a terminal state.
+    #[serde(default)]
+    pub background: bool,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

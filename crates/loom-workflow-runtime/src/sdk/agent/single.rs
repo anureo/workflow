@@ -100,6 +100,12 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
                 .block_on(sched.run_agent(run_id, task, backend.as_deref()))
                 .map_err(|e| {
                     tracing::error!(%agent_id, error = %e, "agent() scheduler error");
+                    let _ = events.send(AgentEvent::Log {
+                        run_id,
+                        agent_id: Some(agent_id),
+                        level: LogLevel::Error,
+                        msg: format!("agent error: {e}"),
+                    });
                     mlua::Error::RuntimeError(format!("agent error: {}", e))
                 })?;
 

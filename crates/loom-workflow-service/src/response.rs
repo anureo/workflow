@@ -3,11 +3,13 @@
 use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, serde::Deserialize)]
 pub struct ExecuteWorkflowResponse {
     pub run_id: String,
     pub status: String,
     pub resumed_from: Option<String>,
+    pub report: Value,
+    pub error: Value,
 }
 
 #[derive(Debug, Serialize)]

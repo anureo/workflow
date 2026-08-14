@@ -270,7 +270,7 @@ async fn ws_mcp_execute_and_status() {
         &mut ws,
         2,
         "workflow_execute",
-        json!({"script": script, "concurrency": 1, "backend": "mock"}),
+        json!({"script": script, "concurrency": 1, "backend": "mock", "background": true}),
     )
     .await;
     let exec = tool_json(&result);
@@ -300,7 +300,7 @@ async fn ws_mcp_execute_and_events() {
         &mut ws,
         2,
         "workflow_execute",
-        json!({"script": script, "concurrency": 1, "backend": "mock"}),
+        json!({"script": script, "concurrency": 1, "backend": "mock", "background": true}),
     )
     .await;
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
@@ -324,7 +324,7 @@ async fn ws_mcp_execute_and_list_runs() {
         &mut ws,
         2,
         "workflow_execute",
-        json!({"script": script, "concurrency": 1, "backend": "mock"}),
+        json!({"script": script, "concurrency": 1, "backend": "mock", "background": true}),
     )
     .await;
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();
@@ -366,7 +366,7 @@ async fn ws_mcp_execute_cancel() {
         &mut ws,
         2,
         "workflow_execute",
-        json!({"script": script, "concurrency": 1, "backend": "mock"}),
+        json!({"script": script, "concurrency": 1, "backend": "mock", "background": true}),
     )
     .await;
     let run_id = tool_json(&result)["run_id"].as_str().unwrap().to_string();

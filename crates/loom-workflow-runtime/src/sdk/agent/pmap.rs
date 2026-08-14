@@ -187,6 +187,12 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
                     }
                     Err(e) => {
                         tracing::warn!(co_idx, error = %e, "pmap: agent task failed");
+                        let _ = events.send(AgentEvent::Log {
+                            run_id,
+                            agent_id: None,
+                            level: loom_workflow_core::contract::event::LogLevel::Error,
+                            msg: format!("pmap agent error: {e}"),
+                        });
                         build_result_table(
                             lua,
                             "error",
