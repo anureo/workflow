@@ -7,14 +7,14 @@ import type { LogLine } from '@/api/types'
 const levelStyles: Record<string, string> = {
   debug: 'text-muted-foreground/60',
   info: 'text-muted-foreground',
-  warn: 'text-amber-400',
+  warn: 'text-muted-foreground',
   error: 'text-destructive',
 }
 
 const levelBadge: Record<string, string> = {
   debug: 'bg-muted text-muted-foreground/60',
-  info: 'bg-blue-500/12 text-blue-400',
-  warn: 'bg-amber-500/12 text-amber-400',
+  info: 'bg-muted text-muted-foreground',
+  warn: 'bg-muted text-muted-foreground',
   error: 'bg-destructive/12 text-destructive',
 }
 
@@ -108,7 +108,7 @@ export function RunLogsPanel({ logs, hasMore }: RunLogsPanelProps) {
                   {line.level}
                 </span>
                 {line.agent_id && (
-                  <span className="text-blue-400/70 shrink-0">[{line.agent_id}]</span>
+                  <span className="text-muted-foreground shrink-0">[{line.agent_id}]</span>
                 )}
                 <span className={cn('break-all', levelStyles[line.level])}>
                   {line.message}

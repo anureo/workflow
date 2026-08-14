@@ -11,5 +11,13 @@ function InteractiveFilter() {
   return <AgentFilterBar filter={filter} onFilterChange={setFilter} resultCount={filter.status === 'failed' ? 1 : 5} totalCount={5} />
 }
 
-export const Interactive: Story = { render: () => <InteractiveFilter /> }
+export const Interactive: Story = {
+  args: {
+    filter: { query: '', role: 'all', status: 'all' },
+    onFilterChange: () => undefined,
+    resultCount: 5,
+    totalCount: 5,
+  },
+  render: () => <InteractiveFilter />,
+}
 export const Filtered: Story = { args: { filter: { query: 'reviewer', role: 'adversary', status: 'running' }, onFilterChange: () => undefined, resultCount: 1, totalCount: 5 } }

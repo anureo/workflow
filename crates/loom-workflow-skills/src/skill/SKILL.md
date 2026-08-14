@@ -170,8 +170,11 @@ workflow_status(run_id)  ──►  status: "running" | "completed" | "failed" |
 ## MCP Tool Reference
 
 - **`workflow_execute`** — submit a Lua script (inline `script` or `path`),
-  optionally with `args` and `concurrency` (1–64). Returns `{ run_id, status }`.
-  Also supports `resume_from_id` to resume a checkpointed run.
+  optionally with `args`, `concurrency` (1–64), and an absolute existing
+  `working_dir`. `working_dir` becomes the default directory inherited by all
+  agents in a fresh run; it cannot be changed when using `resume_from_id`.
+  Returns `{ run_id, status }`. Also supports `resume_from_id` to resume a
+  checkpointed run.
 - **`workflow_status`** (`{ run_id }`) — rich status: overall status, per-phase
   breakdown (label, completed/total agents), token usage, elapsed time, and a
   bounded result preview when finished. **Poll this every few seconds.**

@@ -404,7 +404,10 @@ export interface CancelRunResponse {
 }
 
 export interface PhaseAgentView {
+  agent_id: string;
   short_id: string;
+  name: string | null;
+  description: string | null;
   status: string;
   tokens: number | null;
   findings: number;

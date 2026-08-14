@@ -345,12 +345,15 @@ pub async fn prepare(
     run_ctx: &RunContext,
     max_concurrency: Option<usize>,
     shared_pool: Option<&loom_workflow_storage::DbPool>,
+    working_dir_override: Option<&Path>,
 ) -> Result<PreparedRun> {
     // Clear any stale ACP-captured backend from a previous run.
     loom_workflow_core::contract::clear_current_backend();
 
     let run_dir = base_dir.join(&spec.run_dir_name);
-    let working_dir = workdir_for_spec(spec);
+    let working_dir = working_dir_override
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| workdir_for_spec(spec));
 
     // Use the shared pool if provided; otherwise open a new one.
     let pool = match shared_pool {
@@ -1254,7 +1257,7 @@ mod tests {
 
         let backend = make_prepare_backend();
         let registry = BackendRegistry::new().with(backend);
-        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None)
+        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None, None)
             .await
             .unwrap();
 
@@ -1312,7 +1315,7 @@ mod tests {
 
         let backend = make_prepare_backend();
         let registry = BackendRegistry::new().with(backend);
-        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None)
+        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None, None)
             .await
             .unwrap();
 

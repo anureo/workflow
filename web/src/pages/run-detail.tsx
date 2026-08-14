@@ -25,6 +25,10 @@ import { formatTokens, formatElapsed, formatRelativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { AgentResultCache } from '@/api/types'
 
+function agentKey(phaseId: number, agent: AgentResultCache, index: number): string {
+  return `${phaseId}:${agent.agent_id}:${index}`
+}
+
 export function RunDetailPage() {
   const { runId } = useParams<{ runId: string }>()
   const { data: run, events, isLoading } = useLiveRunDetail(runId!)
@@ -33,6 +37,7 @@ export function RunDetailPage() {
   const cancelRun = useCancelRun()
 
   const [selectedAgent, setSelectedAgent] = useState<AgentResultCache | null>(null)
+  const [selectedAgentKey, setSelectedAgentKey] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
 
@@ -54,20 +59,35 @@ export function RunDetailPage() {
     ?? run?.phases.find((phase) => phase.phase_id === run.current_phase)
     ?? run?.phases[0]
 
-  const phaseAgents = activePhase?.agents ?? []
+  const phaseAgents = useMemo(() => {
+    const agents = activePhase?.agents ?? []
+    const nameCounts = new Map<string, number>()
+    for (const agent of agents) {
+      if (agent.name) nameCounts.set(agent.name, (nameCounts.get(agent.name) ?? 0) + 1)
+    }
+    return agents.map((agent) => {
+      if (!agent.name || nameCounts.get(agent.name) === 1) return agent
+      return {
+        ...agent,
+        display_name: `${agent.name} (${agent.short_id || (typeof agent.agent_id === 'string' ? agent.agent_id.slice(0, 7) : 'unknown')})`,
+      }
+    })
+  }, [activePhase])
 
   useEffect(() => {
     if (activePhase && selectedPhaseId !== activePhase.phase_id) setSelectedPhase(activePhase.phase_id)
   }, [activePhase, selectedPhaseId, setSelectedPhase])
 
   useEffect(() => {
-    if (activePhase && !activePhase.agents.some((agent) => agent.agent_id === selectedAgent?.agent_id)) {
+    if (activePhase && !activePhase.agents.some((agent, index) => agentKey(activePhase.phase_id, agent, index) === selectedAgentKey)) {
       setSelectedAgent(activePhase.agents[0] ?? null)
+      setSelectedAgentKey(activePhase.agents[0] ? agentKey(activePhase.phase_id, activePhase.agents[0], 0) : null)
     }
-  }, [activePhase, selectedAgent?.agent_id])
+  }, [activePhase, selectedAgentKey])
 
-  const openAgent = useCallback((agent: AgentResultCache) => {
+  const openAgent = useCallback((agent: AgentResultCache, key: string) => {
     setSelectedAgent(agent)
+    setSelectedAgentKey(key)
     setDrawerOpen(true)
   }, [])
 
@@ -208,7 +228,7 @@ export function RunDetailPage() {
         </div>
       )}
 
-      <div className="grid min-h-[640px] grid-cols-[220px_minmax(320px,1fr)_minmax(380px,0.95fr)] overflow-hidden rounded-lg border border-border bg-bg-surface">
+      <div className="grid min-h-[640px] grid-cols-1 overflow-hidden rounded-lg border border-border bg-bg-surface lg:grid-cols-[220px_minmax(320px,1fr)_minmax(380px,0.95fr)]">
         <aside className="min-h-0 overflow-y-auto border-r border-border p-4">
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between mb-3">
@@ -216,12 +236,15 @@ export function RunDetailPage() {
                 Timeline
               </span>
               {selectedPhaseId != null && (
-                <button
-                  onClick={() => setSelectedPhase(null)}
-                  className="text-[10px] text-primary hover:underline"
-                >
-                  Show all
-                </button>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    onClick={() => setSelectedPhase(null)}
+                    className="h-auto p-0 text-[10px] text-foreground"
+                  >
+                    Show all
+                  </Button>
               )}
             </div>
             <Timeline
@@ -245,8 +268,8 @@ export function RunDetailPage() {
                     <div key={sev} className="flex items-center justify-between text-xs">
                       <span className={cn(
                         sev === 'critical' && 'text-destructive',
-                        sev === 'high' && 'text-amber-400',
-                        sev === 'medium' && 'text-blue-400',
+                        sev === 'high' && 'text-muted-foreground',
+                        sev === 'medium' && 'text-muted-foreground',
                         sev === 'low' && 'text-muted-foreground',
                       )}>
                         {sev}
@@ -277,11 +300,14 @@ export function RunDetailPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                {phaseAgents.map((agent) => (
-                  <div key={agent.agent_id} className={cn('rounded-lg', selectedAgent?.agent_id === agent.agent_id && drawerOpen && 'ring-1 ring-primary/60')}>
-                    <AgentCard agent={agent} onClick={() => openAgent(agent)} />
+                {phaseAgents.map((agent, index) => {
+                  const key = agentKey(activePhase.phase_id, agent, index)
+                  return (
+                  <div key={key} className={cn('rounded-lg', selectedAgentKey === key && drawerOpen && 'ring-1 ring-primary/60')}>
+                    <AgentCard agent={agent} compact onClick={() => openAgent(agent, key)} />
                   </div>
-                ))}
+                  )
+                })}
                 {phaseAgents.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">No agents available in this phase.</div>}
               </div>
             </>

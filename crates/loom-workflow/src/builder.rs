@@ -196,6 +196,7 @@ impl LoomWorkflow {
     async fn start_with_source(
         &self,
         source: ScriptSource<'_>,
+        working_dir: Option<PathBuf>,
     ) -> Result<RunHandle, LoomWorkflowError> {
         // NL->Lua planning uses the registry's default backend.
         let default_backend = self.registry.default_backend()?;
@@ -203,15 +204,19 @@ impl LoomWorkflow {
             .await
             .map_err(LoomWorkflowError::Other)?;
         assign_dir_name(&mut spec, &self.base_dir);
-        self.spawn_run(spec).await
+        self.spawn_run(spec, working_dir).await
     }
 
     async fn start_with_resume(&self, run_dir: &str) -> Result<RunHandle, LoomWorkflowError> {
         let spec = resolve_resume(run_dir, &self.base_dir).map_err(LoomWorkflowError::Other)?;
-        self.spawn_run(spec).await
+        self.spawn_run(spec, None).await
     }
 
-    async fn spawn_run(&self, spec: RunSpec) -> Result<RunHandle, LoomWorkflowError> {
+    async fn spawn_run(
+        &self,
+        spec: RunSpec,
+        working_dir: Option<PathBuf>,
+    ) -> Result<RunHandle, LoomWorkflowError> {
         let run_dir = self.base_dir.join(&spec.run_dir_name);
         std::fs::create_dir_all(&run_dir)?;
 
@@ -260,6 +265,7 @@ impl LoomWorkflow {
                     &run_ctx,
                     concurrency,
                     pool.as_ref(),
+                    working_dir.as_deref(),
                 )
                 .await
                 .map_err(LoomWorkflowError::Other)?;
@@ -299,7 +305,19 @@ impl LoomWorkflow {
     ///
     /// Use [`run_script`](Self::run_script) for the blocking convenience variant.
     pub async fn start_script(&self, lua: &str) -> Result<RunHandle, LoomWorkflowError> {
-        self.start_with_source(ScriptSource::Script(lua)).await
+        self.start_with_source(ScriptSource::Script(lua), None)
+            .await
+    }
+
+    /// Start a raw Lua script with an explicit default working directory for
+    /// agents spawned by the workflow.
+    pub async fn start_script_in_dir<P: Into<PathBuf>>(
+        &self,
+        lua: &str,
+        working_dir: P,
+    ) -> Result<RunHandle, LoomWorkflowError> {
+        self.start_with_source(ScriptSource::Script(lua), Some(working_dir.into()))
+            .await
     }
 
     /// Start a run from a `.lua` workflow file.
@@ -307,7 +325,8 @@ impl LoomWorkflow {
     /// Equivalent to reading the file and calling [`start_script`](Self::start_script),
     /// but tracks the file path for resume / debugging.
     pub async fn start_workflow(&self, path: &Path) -> Result<RunHandle, LoomWorkflowError> {
-        self.start_with_source(ScriptSource::Workflow(path)).await
+        self.start_with_source(ScriptSource::Workflow(path), None)
+            .await
     }
 
     /// Start a run from a natural-language task description.
@@ -316,7 +335,7 @@ impl LoomWorkflow {
     /// via the backend's LLM, validates it, then executes it. See
     /// [`PlannerConfig`] for tuning.
     pub async fn start_nl(&self, nl: &str) -> Result<RunHandle, LoomWorkflowError> {
-        self.start_with_source(ScriptSource::Nl(nl)).await
+        self.start_with_source(ScriptSource::Nl(nl), None).await
     }
 
     /// Resume a previously checkpointed run from its run directory name.

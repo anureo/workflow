@@ -18,6 +18,8 @@ pub struct ExecuteWorkflowRequest {
     /// Override the daemon default backend for this run (e.g. "codex", "opencode").
     /// Must be a registered backend id. Ignored when resuming.
     pub backend: Option<String>,
+    /// Default working directory for all agents in this workflow run.
+    pub working_dir: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -67,6 +69,12 @@ impl ExecuteWorkflowRequest {
             ));
         }
 
+        if resume_from_id.is_some() && self.working_dir.is_some() {
+            return Err(ServiceError::InvalidParam(
+                "'working_dir' can only be set when starting a fresh workflow".into(),
+            ));
+        }
+
         if let Some(c) = self.concurrency {
             if !(MIN_CONCURRENCY..=MAX_CONCURRENCY).contains(&c) {
                 return Err(ServiceError::InvalidParam(format!(
@@ -79,6 +87,14 @@ impl ExecuteWorkflowRequest {
             if b.trim().is_empty() {
                 return Err(ServiceError::InvalidParam(
                     "'backend' must be non-empty".into(),
+                ));
+            }
+        }
+
+        if let Some(ref dir) = self.working_dir {
+            if dir.trim().is_empty() {
+                return Err(ServiceError::InvalidParam(
+                    "'working_dir' must be non-empty".into(),
                 ));
             }
         }

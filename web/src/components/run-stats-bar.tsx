@@ -39,7 +39,7 @@ export function RunStatsBar({ run, className }: RunStatsBarProps) {
     <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-2', className)}>
       <StatItem icon={Cpu} iconClass="text-muted-foreground" label="Agents" value={totalAgents} />
       <StatItem icon={Check} iconClass="text-primary" label="Done" value={doneCount} />
-      {runningCount > 0 && <StatItem icon={Loader} iconClass="text-blue-400 animate-spin" label="Running" value={runningCount} />}
+      {runningCount > 0 && <StatItem icon={Loader} iconClass="text-foreground animate-spin" label="Running" value={runningCount} />}
       {failedCount > 0 && <StatItem icon={X} iconClass="text-destructive" label="Failed" value={failedCount} />}
       <StatItem icon={Wrench} iconClass="text-muted-foreground" label="Tool Calls" value={totalToolCalls} />
       <StatItem icon={Clock} iconClass="text-muted-foreground" label="Elapsed" value={formatElapsed(run.elapsed_ms)} />

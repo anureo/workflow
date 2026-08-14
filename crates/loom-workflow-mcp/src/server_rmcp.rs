@@ -98,7 +98,7 @@ fn infer_backend_from_client_name(name: &str) -> Option<String> {
 #[tool_router]
 impl LoomWorkflowMcpServer {
     #[tool(
-        description = "Execute a LoomWorkflow workflow, or resume a prior checkpointed run. Exactly one of `script`, `path`, `resume_from_id` is required. Returns immediately with a run_id — use workflow_status to poll progress. Pass `backend` to override (e.g. 'codex', 'opencode')."
+        description = "Execute a LoomWorkflow workflow, or resume a prior checkpointed run. Exactly one of `script`, `path`, `resume_from_id` is required. Returns immediately with a run_id — use workflow_status to poll progress. Pass `backend` to override (e.g. 'codex', 'opencode'). For a fresh run, pass absolute `working_dir` to set the default directory inherited by all agents."
     )]
     async fn workflow_execute(
         &self,

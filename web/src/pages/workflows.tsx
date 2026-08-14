@@ -79,7 +79,7 @@ function PhaseFlow({ phases }: { phases: ParsedPhase[] }) {
 
   const roleColors: Record<string, string> = {
     producer: 'bg-emerald-500/15 text-emerald-400',
-    adversary: 'bg-red-500/15 text-red-400',
+    adversary: 'bg-muted text-muted-foreground',
     voter: 'bg-sky-500/15 text-sky-400',
     default: 'bg-muted text-muted-foreground',
   }

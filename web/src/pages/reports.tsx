@@ -17,8 +17,8 @@ type SeverityFilter = FindingSeverity | 'all'
 
 const SEVERITY_CONFIG: Record<FindingSeverity, { label: string; color: string; bgColor: string; dotColor: string }> = {
   critical: { label: '严重', color: 'text-destructive', bgColor: 'bg-destructive', dotColor: 'bg-destructive' },
-  high: { label: '高', color: 'text-amber-400', bgColor: 'bg-amber-400', dotColor: 'bg-amber-400' },
-  medium: { label: '中', color: 'text-blue-400', bgColor: 'bg-blue-400', dotColor: 'bg-blue-400' },
+  high: { label: '高', color: 'text-muted-foreground', bgColor: 'bg-muted-foreground', dotColor: 'bg-muted-foreground' },
+  medium: { label: '中', color: 'text-muted-foreground', bgColor: 'bg-muted-foreground', dotColor: 'bg-muted-foreground' },
   low: { label: '低', color: 'text-muted-foreground', bgColor: 'bg-muted-foreground', dotColor: 'bg-muted-foreground' },
 }
 
@@ -221,8 +221,8 @@ export function ReportsPage() {
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-lg border border-border bg-bg-base p-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded bg-amber-500/10">
-                <AlertOctagon className="h-4 w-4 text-amber-400" />
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-muted">
+                <AlertOctagon className="h-4 w-4 text-muted-foreground" />
               </div>
               <div>
                 <div className="text-lg font-bold font-display">{data.totalFindings}</div>

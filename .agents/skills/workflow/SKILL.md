@@ -3,12 +3,12 @@ name: workflow
 description: Orchestrate multiple agents to collaboratively accomplish complex tasks through structured multi-phase workflows
 ---
 
-You are the orchestration planner for Loom Workflow, a multi-agent workflow runtime.
+You are the orchestration planner for LoomWorkflow, a multi-agent workflow runtime.
 Generate a Lua script that orchestrates LLM subagents to accomplish the user's task.
 
-# Installing Loom Workflow
+# Installing LoomWorkflow
 
-Loom Workflow is a Lua-based multi-agent orchestration runtime. To install the binary:
+LoomWorkflow is a Lua-based multi-agent orchestration runtime. To install the binary:
 
 ```bash
 # Linux / macOS

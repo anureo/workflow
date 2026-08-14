@@ -16,7 +16,7 @@ export function TokenBreakdown({ tokens, className }: TokenBreakdownProps) {
     <div className={cn('space-y-1.5', className)}>
       <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div
-          className="bg-blue-500/60 transition-all duration-300"
+          className="bg-foreground/60 transition-all duration-300"
           style={{ width: `${inputPct}%` }}
         />
         <div
@@ -26,7 +26,7 @@ export function TokenBreakdown({ tokens, className }: TokenBreakdownProps) {
       </div>
       <div className="flex items-center justify-between text-xs font-mono">
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-blue-500/60" />
+          <span className="h-2 w-2 rounded-full bg-foreground/60" />
           <span className="text-muted-foreground">In</span>
           <span className="text-foreground">{formatTokens(tokens.input)}</span>
         </span>

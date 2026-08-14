@@ -33,8 +33,8 @@
   --color-popover: var(--bg-elevated);
   --color-popover-foreground: var(--text-primary);
 
-  --color-primary: #00e676;
-  --color-primary-foreground: #0a0e14;
+  --color-primary: #f2f2f2;
+  --color-primary-foreground: #0a0a0a;
 
   --color-secondary: var(--bg-elevated);
   --color-secondary-foreground: var(--text-primary);
@@ -45,12 +45,12 @@
   --color-accent: var(--bg-elevated);
   --color-accent-foreground: var(--text-primary);
 
-  --color-destructive: #ef4444;
-  --color-destructive-foreground: #e4e7eb;
+  --color-destructive: #a6a6a6;
+  --color-destructive-foreground: #111111;
 
   --color-border: var(--border-color);
   --color-input: var(--bg-elevated);
-  --color-ring: #00e676;
+  --color-ring: #f2f2f2;
 
   --color-label: var(--text-secondary);
 }
@@ -65,16 +65,16 @@
   --text-secondary: #b0bacd;
   --text-muted: #7a8499;
 
-  --accent: #00e676;
+  --accent: #f2f2f2;
 
-  --status-running: #3b82f6;
-  --status-success: #00e676;
-  --status-failed: #ef4444;
-  --status-pending: #6b7280;
-  --status-cancelled: #f59e0b;
+  --status-running: #d4d4d4;
+  --status-success: #f2f2f2;
+  --status-failed: #8a8a8a;
+  --status-pending: #626262;
+  --status-cancelled: #a6a6a6;
 
-  --border-color: #2a3142;
-  --border-focus: rgba(0, 230, 118, 0.5);
+  --border-color: #2d2d2d;
+  --border-focus: rgba(242, 242, 242, 0.5);
 
   --radius: 0.5rem;
 }
@@ -87,9 +87,9 @@
   --text-primary: #172033;
   --text-secondary: #4d5a70;
   --text-muted: #718096;
-  --accent: #079455;
+  --accent: #171717;
   --border-color: #d7dee8;
-  --border-focus: rgba(7, 148, 85, 0.35);
+  --border-focus: rgba(23, 23, 23, 0.35);
 }
 
 @layer base {
@@ -109,6 +109,31 @@
   }
 }
 
+/* The product uses a monochrome visual language. Neutralize legacy utility
+   colors so new and existing screens share the same black/white hierarchy. */
+@layer utilities {
+  [class*="text-blue-"], [class*="text-cyan-"], [class*="text-indigo-"],
+  [class*="text-purple-"], [class*="text-violet-"], [class*="text-amber-"],
+  [class*="text-yellow-"], [class*="text-orange-"], [class*="text-red-"],
+  [class*="text-green-"], [class*="text-emerald-"] {
+    color: var(--text-secondary) !important;
+  }
+
+  [class*="bg-blue-"], [class*="bg-cyan-"], [class*="bg-indigo-"],
+  [class*="bg-purple-"], [class*="bg-violet-"], [class*="bg-amber-"],
+  [class*="bg-yellow-"], [class*="bg-orange-"], [class*="bg-red-"],
+  [class*="bg-green-"], [class*="bg-emerald-"] {
+    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent) !important;
+  }
+
+  [class*="border-blue-"], [class*="border-cyan-"], [class*="border-indigo-"],
+  [class*="border-purple-"], [class*="border-violet-"], [class*="border-amber-"],
+  [class*="border-yellow-"], [class*="border-orange-"], [class*="border-red-"],
+  [class*="border-green-"], [class*="border-emerald-"] {
+    border-color: var(--border-color) !important;
+  }
+}
+
 /* Animations */
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }
@@ -123,7 +148,7 @@
   100% { background-position: 200% 0; }
 }
 .shimmer {
-  background: linear-gradient(90deg, transparent, rgba(0,230,118,0.15), transparent);
+  background: linear-gradient(90deg, transparent, rgba(242,242,242,0.12), transparent);
   background-size: 200% 100%;
   animation: shimmer 2s linear infinite;
 }

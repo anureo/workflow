@@ -4,7 +4,7 @@ import type { PhaseDetail } from '@/api/types'
 
 const statusConfig = {
   completed: { icon: Check, dotClass: 'bg-primary', iconClass: 'text-primary', lineClass: 'bg-primary/30' },
-  running: { icon: Loader, dotClass: 'bg-blue-400', iconClass: 'text-blue-400 animate-spin', lineClass: 'bg-blue-400/30' },
+  running: { icon: Loader, dotClass: 'bg-foreground', iconClass: 'text-foreground animate-spin', lineClass: 'bg-foreground/30' },
   pending: { icon: Circle, dotClass: 'bg-muted-foreground/30', iconClass: 'text-muted-foreground/40', lineClass: 'bg-border' },
 } as const
 
@@ -36,7 +36,7 @@ export function Timeline({ phases, selectedPhaseId, onSelectPhase }: TimelinePro
                 className={cn(
                   'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all',
                   phase.status === 'running'
-                    ? 'border-blue-500/40 bg-blue-500/10'
+                    ? 'border-foreground/40 bg-foreground/10'
                     : phase.status === 'completed'
                       ? 'border-primary/30 bg-primary/10'
                       : 'border-border bg-card',
@@ -62,7 +62,7 @@ export function Timeline({ phases, selectedPhaseId, onSelectPhase }: TimelinePro
                 <div className="text-xs text-muted-foreground font-mono">
                   {doneCount}/{agentCount} agents
                   {phase.status === 'running' && (
-                    <span className="text-blue-400 ml-1">· active</span>
+                    <span className="text-muted-foreground ml-1">· active</span>
                   )}
                 </div>
               )}

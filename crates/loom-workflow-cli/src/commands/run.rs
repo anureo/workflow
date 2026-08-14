@@ -335,8 +335,16 @@ async fn run_auto_fix_loop(
             model.clone(),
         )?;
 
-        let prepared =
-            svc::prepare(spec, registry, base_dir, &ctx, args.max_concurrency, None).await?;
+        let prepared = svc::prepare(
+            spec,
+            registry,
+            base_dir,
+            &ctx,
+            args.max_concurrency,
+            None,
+            None,
+        )
+        .await?;
 
         if spec.resuming {
             println!(

@@ -40,6 +40,9 @@ export interface PhaseSummary {
 
 export interface AgentResultCache {
   agent_id: AgentId
+  short_id?: string
+  name?: string
+  display_name?: string
   role: AgentRole
   status: AgentStatus
   tokens: TokenUsage
@@ -88,7 +91,7 @@ export interface ProgressDelta {
 export type AgentEvent =
   | { type: 'RunStarted'; run_id: RunId; task: string; ts: string }
   | { type: 'PhaseStarted'; run_id: RunId; phase_id: PhaseId; label: string; planned: number; ts: string }
-  | { type: 'AgentStarted'; run_id: RunId; phase_id: PhaseId; agent_id: AgentId; role: AgentRole; prompt_preview: string; model?: string; ts: string }
+  | { type: 'AgentStarted'; run_id: RunId; phase_id: PhaseId; agent_id: AgentId; role: AgentRole; prompt_preview: string; model?: string; name?: string; description?: string; ts: string }
   | { type: 'AgentProgress'; run_id: RunId; agent_id: AgentId; delta: ProgressDelta; ts: string }
   | { type: 'AcpRequest'; run_id: RunId; agent_id: AgentId; method: string; raw: unknown; ts?: string }
   | { type: 'AgentDone'; run_id: RunId; agent_id: AgentId; status: AgentStatus; tokens: TokenUsage; elapsed_ms: number; ts: string }

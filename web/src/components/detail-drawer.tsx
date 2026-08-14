@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils'
 import type { AgentEvent, AgentResultCache } from '@/api/types'
 
 const roleStyles: Record<string, string> = {
-  producer: 'bg-blue-500/12 text-blue-400',
-  adversary: 'bg-amber-500/12 text-amber-400',
-  voter: 'bg-purple-500/12 text-purple-400',
+  producer: 'bg-muted text-muted-foreground',
+  adversary: 'bg-muted text-muted-foreground',
+  voter: 'bg-muted text-muted-foreground',
   default: 'bg-muted text-muted-foreground',
 }
 
@@ -24,10 +24,17 @@ interface AgentDetailPanelProps {
 
 export function DetailDrawer({ agent, events, phaseLabel, open, onOpenChange }: AgentDetailPanelProps) {
   const agentEvents = useMemo(
-    () => agent ? events.filter((event) => 'agent_id' in event && event.agent_id === agent.agent_id) : [],
+    () => agent
+      ? events.filter((event) => {
+          if (!('agent_id' in event) || typeof event.agent_id !== 'string' || typeof agent.agent_id !== 'string') return false
+          return event.agent_id === agent.agent_id
+            || event.agent_id.startsWith(agent.agent_id)
+            || agent.agent_id.startsWith(event.agent_id)
+        })
+      : [],
     [agent, events],
   )
-  return (
+  const panel = (
     <section className="flex min-h-0 min-w-0 flex-col border-l border-border bg-bg-surface">
       {!agent || !open ? (
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
@@ -44,7 +51,7 @@ export function DetailDrawer({ agent, events, phaseLabel, open, onOpenChange }: 
           <div className="shrink-0 border-b border-border px-5 py-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="truncate font-display text-lg font-semibold">{agent.agent_id}</div>
+                <div className="truncate font-display text-lg font-semibold">{agent.display_name || agent.name || agent.short_id || agent.agent_id}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <StatusBadge status={agent.status} />
                   <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium uppercase', roleStyles[agent.role] ?? roleStyles.default)}>
@@ -86,6 +93,8 @@ export function DetailDrawer({ agent, events, phaseLabel, open, onOpenChange }: 
       )}
     </section>
   )
+
+  return panel
 }
 
 function DetailBlock({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {

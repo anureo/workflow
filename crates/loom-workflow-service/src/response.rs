@@ -39,7 +39,10 @@ pub struct ListRunsResponse {
 
 #[derive(Debug, Serialize)]
 pub struct PhaseAgentView {
+    pub agent_id: String,
     pub short_id: String,
+    pub name: Option<String>,
+    pub description: Option<String>,
     pub status: String,
     pub tokens: Option<u64>,
     pub findings: usize,

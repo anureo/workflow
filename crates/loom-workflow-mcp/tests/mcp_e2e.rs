@@ -86,6 +86,7 @@ async fn e2e_single_agent_workflow() {
             args: None,
             concurrency: Some(1),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -127,6 +128,7 @@ async fn e2e_execute_cancel_status_and_run_done_cancelled() {
             args: None,
             concurrency: Some(1),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -250,6 +252,7 @@ async fn e2e_parallel_workflow() {
             args: None,
             concurrency: Some(4),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -294,6 +297,7 @@ async fn e2e_events_after_completion() {
             args: None,
             concurrency: Some(1),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -339,6 +343,7 @@ async fn e2e_list_runs_after_completion() {
             args: None,
             concurrency: Some(1),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -386,6 +391,7 @@ async fn e2e_explicit_backend_runs_successfully() {
             args: None,
             concurrency: Some(1),
             backend: Some("mock".into()),
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -413,6 +419,7 @@ async fn e2e_nonexistent_backend_error_lists_available() {
             args: None,
             concurrency: None,
             backend: Some("nonexistent".into()),
+            working_dir: None,
         })
         .await;
 
@@ -448,6 +455,7 @@ async fn e2e_no_backend_uses_daemon_default() {
             args: None,
             concurrency: Some(1),
             backend: None,
+            working_dir: None,
         })
         .await
         .unwrap();
@@ -472,6 +480,7 @@ async fn e2e_empty_backend_rejected() {
             args: None,
             concurrency: None,
             backend: Some("   ".into()),
+            working_dir: None,
         })
         .await;
 

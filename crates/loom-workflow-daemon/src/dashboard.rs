@@ -753,6 +753,7 @@ async fn handle_workflow_api(
                     args: None,
                     concurrency: None,
                     backend: None,
+                    working_dir: None,
                 },
             );
             request.path = Some(existing.map_or_else(

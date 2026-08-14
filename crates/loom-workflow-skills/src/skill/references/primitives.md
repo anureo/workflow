@@ -7,12 +7,17 @@
               model=<string?>,               -- override model (default: backend's model)
               name=<string?>,                -- short agent identifier shown in CLI (e.g. "analyze-auth")
               description=<string?>,         -- one-line description shown in CLI
-              timeout_ms=<int?> }            -- per-agent timeout
+              timeout_ms=<int?>,              -- per-agent timeout
+              working_folder=<string?> }     -- per-agent directory override
     result: { ok=<bool>,                     -- true if agent succeeded
               status=<string>,               -- "ok" / "error" / "cancelled" / "timed_out"
               output=<table>,                -- agent response (parsed JSON -> Lua table)
               tokens=<int>,                  -- token usage
               findings=<array> }             -- accumulated findings (if any)
+
+    `working_folder` is resolved relative to the workflow's working directory
+    by default. An absolute path is also accepted. The workflow working
+    directory itself is set by the MCP `workflow_execute.working_dir` option.
 
     When generating with --with-mock, EVERY agent() call MUST include a unique
     `name=` field. This name matches mock responses in the .mock.json sidecar.

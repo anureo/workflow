@@ -76,13 +76,16 @@ function mapAgentStatus(status: string): AgentResultCache['status'] {
 
 function convertPhaseAgentView(pav: RunStatusResponse['phases'][number]['agents'][number]): AgentResultCache {
   return {
-    agent_id: pav.short_id,
+    agent_id: pav.agent_id ?? pav.short_id,
+    short_id: pav.short_id,
+    name: pav.name ?? undefined,
     role: 'default',
     status: mapAgentStatus(pav.status),
     tokens: { input: 0, output: pav.tokens ?? 0 },
     elapsed_ms: 0,
     prompt_preview: pav.last_message ?? '',
     output_preview: '',
+    description: pav.description ?? undefined,
     tool_calls: 0,
     error: pav.status === 'failed' ? pav.last_message ?? undefined : undefined,
   }

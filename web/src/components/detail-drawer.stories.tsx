@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ReactElement } from 'react'
 import { DetailDrawer } from './detail-drawer'
 import type { AgentEvent, AgentResultCache } from '@/api/types'
 
@@ -25,7 +26,7 @@ const meta = {
   title: 'Run Detail/Agent Detail Panel',
   component: DetailDrawer,
   parameters: { layout: 'fullscreen' },
-  decorators: [(Story: () => JSX.Element) => <div className="h-[720px] w-[460px] ml-auto"><Story /></div>],
+  decorators: [(Story: () => ReactElement) => <div className="h-[720px] w-[460px] ml-auto"><Story /></div>],
   args: { agent, events, phaseLabel: 'Adversarial review', open: true, onOpenChange: () => undefined },
 } satisfies Meta<typeof DetailDrawer>
 

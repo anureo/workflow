@@ -227,6 +227,13 @@ impl WorkflowService for WorkflowServiceImpl {
         let user_args = req.args.as_ref();
         let script = params::inject_args_globals(&script, user_args);
 
+        let working_dir = req
+            .working_dir
+            .as_deref()
+            .map(resolve_working_dir)
+            .transpose()
+            .map_err(ServiceError::InvalidParam)?;
+
         let validation =
             validate_workflow(&script).map_err(|e| ServiceError::InvalidParam(e.to_string()))?;
         if !validation.is_valid() {
@@ -240,10 +247,16 @@ impl WorkflowService for WorkflowServiceImpl {
             ));
         }
 
-        let handle = loom_workflow
-            .start_script(&script)
-            .await
-            .map_err(|e| ServiceError::Internal(e.to_string()))?;
+        let handle = match working_dir {
+            Some(dir) => loom_workflow
+                .start_script_in_dir(&script, dir)
+                .await
+                .map_err(|e| ServiceError::Internal(e.to_string()))?,
+            None => loom_workflow
+                .start_script(&script)
+                .await
+                .map_err(|e| ServiceError::Internal(e.to_string()))?,
+        };
         let run_dir_name = handle.run_dir_name().to_string();
 
         Ok((
@@ -437,6 +450,24 @@ fn resolve_script_source(script: Option<&str>, path: Option<&str>) -> Result<Str
     Err("either 'script' or 'path' must be provided and non-empty".into())
 }
 
+fn resolve_working_dir(value: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(value);
+    if !path.is_absolute() {
+        return Err(format!(
+            "'working_dir' must be an absolute directory path, got '{value}'"
+        ));
+    }
+    let canonical = std::fs::canonicalize(&path)
+        .map_err(|e| format!("failed to resolve working_dir '{}': {e}", path.display()))?;
+    if !canonical.is_dir() {
+        return Err(format!(
+            "'working_dir' is not a directory: {}",
+            canonical.display()
+        ));
+    }
+    Ok(canonical)
+}
+
 fn collect_workflow_files(search_dirs: &[PathBuf]) -> Vec<WorkflowFile> {
     let mut entries = Vec::new();
     let mut seen_names: HashSet<String> = HashSet::new();
@@ -550,6 +581,8 @@ struct PhaseAcc {
 }
 
 struct AgentAcc {
+    name: Option<String>,
+    description: Option<String>,
     status: String,
     tokens: Option<u64>,
     findings: usize,
@@ -579,7 +612,11 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                 });
             }
             AgentEvent::AgentStarted {
-                phase_id, agent_id, ..
+                phase_id,
+                agent_id,
+                name,
+                description,
+                ..
             } => {
                 if let Some(p) = phases.iter_mut().rfind(|p| p.phase_id == *phase_id) {
                     p.agent_ids.push(*agent_id);
@@ -587,6 +624,8 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                 agents.insert(
                     *agent_id,
                     AgentAcc {
+                        name: name.clone(),
+                        description: description.clone(),
                         status: "running".into(),
                         tokens: None,
                         findings: 0,
@@ -603,6 +642,8 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                 ..
             } => {
                 let acc = agents.entry(*agent_id).or_insert_with(|| AgentAcc {
+                    name: None,
+                    description: None,
                     status: "running".into(),
                     tokens: None,
                     findings: 0,
@@ -639,14 +680,20 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                     let short_id: String = aid.to_string().chars().take(7).collect();
                     match agents.get(aid) {
                         Some(a) => PhaseAgentView {
+                            agent_id: aid.to_string(),
                             short_id,
+                            name: a.name.clone(),
+                            description: a.description.clone(),
                             status: a.status.clone(),
                             tokens: a.tokens,
                             findings: a.findings,
                             last_message: a.last_message.clone(),
                         },
                         None => PhaseAgentView {
+                            agent_id: aid.to_string(),
                             short_id,
+                            name: None,
+                            description: None,
                             status: "running".into(),
                             tokens: None,
                             findings: 0,
@@ -909,6 +956,15 @@ mod tests {
     }
 
     #[test]
+    fn working_dir_requires_absolute_existing_directory() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let resolved = resolve_working_dir(dir.path().to_str().unwrap()).unwrap();
+        assert_eq!(resolved, std::fs::canonicalize(dir.path()).unwrap());
+        assert!(resolve_working_dir("relative/path").is_err());
+        assert!(resolve_working_dir(dir.path().join("missing").to_str().unwrap()).is_err());
+    }
+
+    #[test]
     fn list_files_with_files() {
         let dir = tempfile::TempDir::new().unwrap();
         std::fs::write(dir.path().join("a.lua"), "-- a test").unwrap();
@@ -1079,6 +1135,7 @@ mod tests {
             args: None,
             concurrency: None,
             backend: None,
+            working_dir: None,
         };
         assert!(impl_.start_workflow(req).await.is_err());
     }
@@ -1093,6 +1150,7 @@ mod tests {
             args: None,
             concurrency: None,
             backend: None,
+            working_dir: None,
         };
         assert!(impl_
             .start_workflow(req)
@@ -1110,6 +1168,7 @@ mod tests {
             args: None,
             concurrency: None,
             backend: None,
+            working_dir: None,
         };
         assert!(impl_
             .start_workflow(req)
@@ -1127,11 +1186,49 @@ mod tests {
             args: None,
             concurrency: Some(99),
             backend: None,
+            working_dir: None,
         };
         assert!(impl_
             .start_workflow(req)
             .await
             .is_err_and(|e| e.to_string().contains("concurrency")));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn execute_workflow_uses_explicit_working_dir() {
+        let impl_ = make_impl();
+        let dir = tempfile::TempDir::new().unwrap();
+        let (response, handle) = impl_
+            .start_workflow(ExecuteWorkflowRequest {
+                script: Some(
+                    "meta = { reasoning = 'test', phases = {} } function main() local r = agent({ prompt = 'work' }) report(r.output) end"
+                        .into(),
+                ),
+                path: None,
+                resume_from_id: None,
+                args: None,
+                concurrency: None,
+                backend: None,
+                working_dir: Some(dir.path().display().to_string()),
+            })
+            .await
+            .unwrap();
+        handle.join().await.unwrap().result.unwrap();
+
+        let status = impl_
+            .get_run_status(GetRunStatusRequest {
+                run_id: response.run_id,
+            })
+            .unwrap();
+        assert_eq!(
+            status.working_dir,
+            Some(
+                std::fs::canonicalize(dir.path())
+                    .unwrap()
+                    .display()
+                    .to_string()
+            )
+        );
     }
 
     // ── derive_phases (deterministic) ────────────────────────────────────

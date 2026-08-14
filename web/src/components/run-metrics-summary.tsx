@@ -79,14 +79,14 @@ export function RunMetricsSummary({ run, className }: RunMetricsSummaryProps) {
           label="Avg Tokens"
           value={formatTokens(metrics.avgTokens)}
           subValue="/ agent"
-          iconClass="bg-blue-500/10 text-blue-400"
+          iconClass="bg-muted text-muted-foreground"
         />
         <MetricItem
           icon={Clock}
           label="Avg Duration"
           value={formatElapsed(metrics.avgMs)}
           subValue={`${formatElapsed(metrics.fastest)}–${formatElapsed(metrics.slowest)}`}
-          iconClass="bg-amber-500/10 text-amber-400"
+          iconClass="bg-muted text-muted-foreground"
         />
         <MetricItem
           icon={Wrench}
@@ -105,7 +105,7 @@ export function RunMetricsSummary({ run, className }: RunMetricsSummaryProps) {
           icon={Zap}
           label="Active"
           value={String(metrics.running)}
-          iconClass={cn(metrics.running > 0 ? 'bg-blue-500/10 text-blue-400' : 'bg-muted text-muted-foreground')}
+          iconClass={cn(metrics.running > 0 ? 'bg-muted text-foreground' : 'bg-muted text-muted-foreground')}
         />
       </div>
     </div>
