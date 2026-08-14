@@ -79,7 +79,7 @@
 //! | Feature | Description |
 //! |---------|-------------|
 //! | `testing` | Exports mock backends and test utilities for downstream test suites |
-//! | `unstable_end_turn_token_usage` | Enable experimental per-turn token accounting |
+//! | `unstable_end_turn_token_usage` | ACP per-turn token accounting (enabled by default) |
 //!
 //! [`Result<T, LoomWorkflowError>`]: Result
 

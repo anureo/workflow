@@ -35,7 +35,7 @@ export function DetailDrawer({ agent, events, phaseLabel, open, onOpenChange }: 
     [agent, events],
   )
   const panel = (
-    <section className="flex min-h-0 min-w-0 flex-col border-l border-border bg-bg-surface">
+    <section className="fixed inset-0 z-40 flex h-screen min-h-0 min-w-0 flex-col border-l border-border bg-bg-surface lg:static lg:h-auto">
       {!agent || !open ? (
         <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
           <div className="mb-3 rounded-full border border-border bg-card p-3 text-muted-foreground">

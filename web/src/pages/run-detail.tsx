@@ -1,27 +1,23 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, Ban, Rows3, Columns3, BarChart3, Keyboard } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useLiveRunDetail } from '@/hooks/useLiveRunDetail'
 import { useRunLogs } from '@/hooks/useRunLogs'
 import { useRunArtifacts } from '@/hooks/useRunArtifacts'
 import { useCancelRun } from '@/hooks/useCancelRun'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
-import { StatusBadge } from '@/components/status-badge'
-import { ProgressBar } from '@/components/progress-bar'
+import { RunSummaryCard } from '@/components/run-summary-card'
 import { DetailDrawer } from '@/components/detail-drawer'
 import { EventStream } from '@/components/event-stream'
-import { Timeline } from '@/components/timeline'
 import { AgentCard } from '@/components/agent-card'
 import { TokenBreakdown } from '@/components/token-breakdown'
 import { RunLogsPanel } from '@/components/run-logs-panel'
 import { RunArtifactsPanel } from '@/components/run-artifacts-panel'
 import { RunMetricsSummary } from '@/components/run-metrics-summary'
 import { PhaseTokenChart } from '@/components/phase-token-chart'
-import { RunExportMenu } from '@/components/run-export-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { useUIStore } from '@/stores/ui'
-import { formatTokens, formatElapsed, formatRelativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { AgentResultCache } from '@/api/types'
 
@@ -48,12 +44,6 @@ export function RunDetailPage() {
   const toggleEventPause = useUIStore((s) => s.toggleEventPause)
   const showMetrics = useUIStore((s) => s.runDetailShowMetrics)
   const setShowMetrics = useUIStore((s) => s.setRunDetailShowMetrics)
-
-  const allAgents = useMemo(
-    () => run?.phases.flatMap((p) => p.agents) ?? [],
-    [run],
-  )
-  const totalAgentCount = allAgents.length
 
   const activePhase = run?.phases.find((phase) => phase.phase_id === selectedPhaseId)
     ?? run?.phases.find((phase) => phase.phase_id === run.current_phase)
@@ -113,6 +103,16 @@ export function RunDetailPage() {
   }
 
   const findingsCount = run.findings.length
+  const hasArtifacts = Boolean(artifactsData && artifactsData.artifacts.length > 0)
+  const hasSidebarContent = findingsCount > 0 || hasArtifacts
+  const hasAgentDetail = drawerOpen && selectedAgent != null
+  const workspaceColumns = hasSidebarContent
+    ? hasAgentDetail
+      ? 'lg:grid-cols-[220px_minmax(320px,1fr)_minmax(380px,0.95fr)]'
+      : 'lg:grid-cols-[220px_minmax(0,1fr)]'
+    : hasAgentDetail
+      ? 'lg:grid-cols-[minmax(320px,1fr)_minmax(380px,0.95fr)]'
+      : 'lg:grid-cols-1'
 
   return (
     <div className="space-y-4">
@@ -124,83 +124,19 @@ export function RunDetailPage() {
         <span className="text-foreground font-mono">#{runId}</span>
       </div>
 
-      <div className="rounded-lg border border-border bg-card p-5">
-        <div className="flex items-start justify-between mb-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-semibold font-display truncate">{run.task}</h1>
-            <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-              <span>{formatRelativeTime(run.started_at)}</span>
-              <span>·</span>
-              <span>{formatElapsed(run.elapsed_ms)}</span>
-              <span>·</span>
-              <span>{run.phases.length} phases</span>
-              <span>·</span>
-              <span>{totalAgentCount} agents</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="text-right">
-              <div className="font-mono text-lg font-semibold text-foreground">
-                {formatTokens(run.total_tokens)}
-              </div>
-              <div className="text-xs text-muted-foreground">tokens</div>
-            </div>
-            {run.status === 'running' && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => cancelRun.mutate(runId!)}
-                disabled={cancelRun.isPending}
-                className="text-destructive hover:text-destructive"
-              >
-                <Ban className="h-3.5 w-3.5" />
-                Cancel
-              </Button>
-            )}
-            <RunExportMenu run={run} events={events} />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowMetrics(!showMetrics)}
-              title={showMetrics ? 'Hide run analytics' : 'Show run analytics'}
-              aria-label={showMetrics ? 'Hide run analytics' : 'Show run analytics'}
-              aria-pressed={showMetrics}
-              className={cn(showMetrics && 'text-primary')}
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleDensity}
-              title={`Density: ${density}`}
-            >
-              {density === 'compact' ? (
-                <Rows3 className="h-3.5 w-3.5" />
-              ) : (
-                <Columns3 className="h-3.5 w-3.5" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowShortcuts((s) => !s)}
-              title="Keyboard shortcuts"
-            >
-              <Keyboard className="h-3.5 w-3.5" />
-            </Button>
-            <StatusBadge status={run.status} />
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-6">
-          <ProgressBar
-            current={run.current_phase}
-            total={run.phases.length}
-            showShimmer={run.status === 'running'}
-            className="text-sm"
-          />
-        </div>
-      </div>
+      <RunSummaryCard
+        run={run}
+        events={events}
+        onCancel={() => cancelRun.mutate(runId!)}
+        cancelPending={cancelRun.isPending}
+        onShowMetrics={() => setShowMetrics(!showMetrics)}
+        showMetrics={showMetrics}
+        onToggleDensity={toggleDensity}
+        density={density}
+        onShowShortcuts={() => setShowShortcuts((s) => !s)}
+        selectedPhaseId={selectedPhaseId}
+        onSelectPhase={(id) => setSelectedPhase(selectedPhaseId === id ? null : id)}
+      />
 
       {showShortcuts && (
         <div className="rounded-lg border border-border bg-card p-3">
@@ -228,32 +164,8 @@ export function RunDetailPage() {
         </div>
       )}
 
-      <div className="grid min-h-[640px] grid-cols-1 overflow-hidden rounded-lg border border-border bg-bg-surface lg:grid-cols-[220px_minmax(320px,1fr)_minmax(380px,0.95fr)]">
-        <aside className="min-h-0 overflow-y-auto border-r border-border p-4">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Timeline
-              </span>
-              {selectedPhaseId != null && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={() => setSelectedPhase(null)}
-                    className="h-auto p-0 text-[10px] text-foreground"
-                  >
-                    Show all
-                  </Button>
-              )}
-            </div>
-            <Timeline
-              phases={run.phases}
-              selectedPhaseId={selectedPhaseId}
-              onSelectPhase={(id) => setSelectedPhase(selectedPhaseId === id ? null : id)}
-            />
-          </div>
-
+      <div className={cn('grid min-h-[640px] grid-cols-1 overflow-hidden rounded-lg border border-border bg-bg-surface', workspaceColumns)}>
+        {hasSidebarContent && <aside className="min-h-0 overflow-y-auto border-r border-border p-4">
           {findingsCount > 0 && (
             <div className="rounded-lg border border-border bg-card p-4">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
@@ -282,10 +194,10 @@ export function RunDetailPage() {
             </div>
           )}
 
-          {artifactsData && artifactsData.artifacts.length > 0 && (
+          {hasArtifacts && artifactsData && (
             <RunArtifactsPanel artifacts={artifactsData.artifacts} />
           )}
-        </aside>
+        </aside>}
 
         <div className="min-h-0 min-w-0 overflow-y-auto p-4">
           {activePhase ? (
@@ -316,13 +228,15 @@ export function RunDetailPage() {
           )}
         </div>
 
-        <DetailDrawer
-          agent={selectedAgent}
-          events={events ?? []}
-          phaseLabel={activePhase?.label}
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-        />
+        {hasAgentDetail && (
+          <DetailDrawer
+            agent={selectedAgent}
+            events={events ?? []}
+            phaseLabel={activePhase?.label}
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+          />
+        )}
       </div>
 
       <div className="space-y-2">

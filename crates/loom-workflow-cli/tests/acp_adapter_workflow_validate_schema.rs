@@ -89,7 +89,11 @@ async fn acp_adapter_extracts_workflow_validate_schema_from_tool_call() {
 
     let result = adapter.run(task, ctx).await;
     assert!(result.is_ok(), "expected Ok, got: {result:?}");
-    assert_eq!(result.unwrap().output, expected);
+    let result = result.unwrap();
+    assert_eq!(result.output, expected);
+    assert_eq!(result.tokens_used.input, 20);
+    assert_eq!(result.tokens_used.output, 10);
+    assert_eq!(result.tokens_used.total(), 30);
 
     std::env::remove_var("FAKE_ACP_RAW_INPUT");
 }

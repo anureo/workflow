@@ -9,6 +9,7 @@ keywords = ["loom-workflow", "agent", "orchestration", "acp"]
 categories = ["api-bindings", "asynchronous"]
 
 [features]
+default = ["unstable_end_turn_token_usage"]
 unstable_end_turn_token_usage = ["agent-client-protocol/unstable_end_turn_token_usage"]
 
 [dependencies]

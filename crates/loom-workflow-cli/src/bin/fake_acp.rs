@@ -158,7 +158,12 @@ fn main() {
                     "id": id,
                     "result": {
                         "sessionId": "sess-test",
-                        "stopReason": "end_turn"
+                        "stopReason": "end_turn",
+                        "usage": {
+                            "inputTokens": 20,
+                            "outputTokens": 10,
+                            "totalTokens": 30
+                        }
                     }
                 });
                 send(&mut stdout, resp);

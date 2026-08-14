@@ -8,7 +8,7 @@ use crate::request::*;
 use crate::response::*;
 use loom_workflow::LoomWorkflow;
 use loom_workflow::RunHandle;
-use loom_workflow_core::contract::event::{AgentEvent, LogLevel};
+use loom_workflow_core::contract::event::{AgentEvent, LogLevel, ProgressDelta};
 use loom_workflow_core::contract::ids::AgentId;
 use loom_workflow_core::params;
 use loom_workflow_core::query::StatusOutput;
@@ -632,6 +632,21 @@ fn derive_phases(events: &[AgentEvent]) -> Vec<PhaseView> {
                         last_message: None,
                     },
                 );
+            }
+            AgentEvent::AgentProgress {
+                agent_id,
+                delta: ProgressDelta::Tokens { usage },
+                ..
+            } => {
+                let acc = agents.entry(*agent_id).or_insert_with(|| AgentAcc {
+                    name: None,
+                    description: None,
+                    status: "running".into(),
+                    tokens: None,
+                    findings: 0,
+                    last_message: None,
+                });
+                acc.tokens = Some(usage.total());
             }
             AgentEvent::AgentDone {
                 agent_id,
@@ -1324,6 +1339,54 @@ mod tests {
         assert_eq!(phases.len(), 1);
         assert_eq!(phases[0].status, "running");
         assert!(phases[0].agents.is_empty());
+    }
+
+    #[test]
+    fn derive_phases_reports_live_token_usage() {
+        use loom_workflow_core::contract::ids::TokenUsage;
+        use uuid::Uuid;
+
+        let run_id = Uuid::nil();
+        let agent_id = Uuid::now_v7();
+        let events = vec![
+            AgentEvent::PhaseStarted {
+                run_id,
+                phase_id: 0,
+                label: "live".into(),
+                planned: 1,
+                description: None,
+                role: None,
+                ts: Default::default(),
+            },
+            AgentEvent::AgentStarted {
+                run_id,
+                phase_id: 0,
+                agent_id,
+                prompt_preview: "work".into(),
+                model: None,
+                description: None,
+                role: None,
+                name: None,
+                agent_seq: 0,
+                ts: Default::default(),
+            },
+            AgentEvent::AgentProgress {
+                run_id,
+                agent_id,
+                delta: ProgressDelta::Tokens {
+                    usage: TokenUsage {
+                        input: 100,
+                        output: 25,
+                        cache_read: 0,
+                        cache_write: 0,
+                    },
+                },
+            },
+        ];
+
+        let phases = derive_phases(&events);
+        assert_eq!(phases[0].agents[0].status, "running");
+        assert_eq!(phases[0].agents[0].tokens, Some(125));
     }
 
     #[test]

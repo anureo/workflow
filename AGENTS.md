@@ -73,6 +73,15 @@ cargo run -p loom-workflow-cli -- <command>
   or config `[log].file`).
 - Daemon background mode (non-`--foreground`) redirects stdout/stderr to
   `~/.loom/logs/daemon.log`.
+- Logging architecture and troubleshooting: [`docs/dev/logging-and-observability.md`](docs/dev/logging-and-observability.md).
+- Keep these observability planes distinct:
+  - `tracing`: program diagnostics, retry/error causes, lifecycle, and performance.
+  - `AgentEvent`: structured workflow facts broadcast to CLI, MCP, WebSocket, and storage.
+  - SQLite/checkpoint: persisted workflow state and final aggregates such as `total_tokens`.
+  - ACP observability: `AcpRequest` and `AcpRaw` protocol data; raw ACP payloads are live-only by default.
+- For token debugging, follow `PromptResponse.usage` → `AgentResult.tokens_used` →
+  `AgentDone.tokens` → `checkpoints.total_tokens`; `UsageUpdate.used` is context-window
+  usage and must not be treated as input/output token usage.
 
 ### Async Runtime
 - Tokio with `full` features.
@@ -91,7 +100,8 @@ All I/O flows through Rust host functions exposed to the VM.
 
 ### Feature Flags
 - `testing` — exposes mock utilities for test consumers.
-- `unstable_end_turn_token_usage` — experimental token usage tracking.
+- `unstable_end_turn_token_usage` — ACP per-turn token usage tracking, enabled by default
+  through `loom-workflow-adapters`.
 
 ## CI
 
