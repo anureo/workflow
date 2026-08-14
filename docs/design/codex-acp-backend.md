@@ -89,7 +89,7 @@ default = "codex"
 [backend.codex_acp]
 command = "npx.cmd"
 args = ["-y", "@agentclientprotocol/codex-acp"]
-connect_timeout_secs = 30
+connect_timeout_secs = 60
 idle_timeout_secs = 900
 emit_raw_events = true
 initial_agent_mode = "agent"

@@ -65,7 +65,7 @@ default = "opencode"
 [backend.acp]
 binary = "opencode"              # 或 /absolute/path/to/opencode
 log_level = "debug"              # 传给 --log-level
-connect_timeout_secs = 10        # initialize 握手超时
+connect_timeout_secs = 60        # initialize 握手超时
 idle_timeout_secs = 300          # 会话空闲超时（无协议消息时 kill）
 emit_raw_events = true           # 透传 ACP session/update 为 acp_raw 事件
 ```
@@ -170,7 +170,7 @@ $ loom-workflow backend info opencode
   "config": {
     "binary": "opencode",
     "log_level": null,
-    "connect_timeout_secs": 10,
+    "connect_timeout_secs": 60,
     "idle_timeout_secs": 300,
     "emit_raw_events": true
   }
@@ -194,7 +194,7 @@ $ loom-workflow backend config
       "acp": {
         "binary": "opencode",
         "log_level": null,
-        "connect_timeout_secs": 10,
+        "connect_timeout_secs": 60,
         "idle_timeout_secs": 300,
         "emit_raw_events": true
       }

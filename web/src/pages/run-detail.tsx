@@ -21,8 +21,8 @@ import { useUIStore } from '@/stores/ui'
 import { cn } from '@/lib/utils'
 import type { AgentResultCache } from '@/api/types'
 
-function agentKey(phaseId: number, agent: AgentResultCache, index: number): string {
-  return `${phaseId}:${agent.agent_id}:${index}`
+function agentKey(phaseId: number, agent: AgentResultCache): string {
+  return `${phaseId}:${agent.agent_id}`
 }
 
 export function RunDetailPage() {
@@ -32,8 +32,8 @@ export function RunDetailPage() {
   const { data: artifactsData } = useRunArtifacts(runId!)
   const cancelRun = useCancelRun()
 
-  const [selectedAgent, setSelectedAgent] = useState<AgentResultCache | null>(null)
   const [selectedAgentKey, setSelectedAgentKey] = useState<string | null>(null)
+  const [hasUserSelectedAgent, setHasUserSelectedAgent] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
 
@@ -64,20 +64,37 @@ export function RunDetailPage() {
     })
   }, [activePhase])
 
+  const selectedAgent = useMemo(
+    () => phaseAgents.find((agent) => activePhase && agentKey(activePhase.phase_id, agent) === selectedAgentKey) ?? null,
+    [activePhase, phaseAgents, selectedAgentKey],
+  )
+
+  useEffect(() => {
+    setSelectedPhase(null)
+    setSelectedAgentKey(null)
+    setHasUserSelectedAgent(false)
+    setDrawerOpen(false)
+  }, [runId, setSelectedPhase])
+
   useEffect(() => {
     if (activePhase && selectedPhaseId !== activePhase.phase_id) setSelectedPhase(activePhase.phase_id)
   }, [activePhase, selectedPhaseId, setSelectedPhase])
 
   useEffect(() => {
-    if (activePhase && !activePhase.agents.some((agent, index) => agentKey(activePhase.phase_id, agent, index) === selectedAgentKey)) {
-      setSelectedAgent(activePhase.agents[0] ?? null)
-      setSelectedAgentKey(activePhase.agents[0] ? agentKey(activePhase.phase_id, activePhase.agents[0], 0) : null)
+    if (activePhase && (!hasUserSelectedAgent || !activePhase.agents.some((agent) => agentKey(activePhase.phase_id, agent) === selectedAgentKey))) {
+      const latestIndex = activePhase.agents.length - 1
+      const latestAgent = activePhase.agents[latestIndex] ?? null
+      setSelectedAgentKey(latestAgent ? agentKey(activePhase.phase_id, latestAgent) : null)
+      setDrawerOpen(latestAgent != null)
+      if (!activePhase.agents.some((agent) => agentKey(activePhase.phase_id, agent) === selectedAgentKey)) {
+        setHasUserSelectedAgent(false)
+      }
     }
-  }, [activePhase, selectedAgentKey])
+  }, [activePhase, hasUserSelectedAgent, selectedAgentKey])
 
-  const openAgent = useCallback((agent: AgentResultCache, key: string) => {
-    setSelectedAgent(agent)
+  const openAgent = useCallback((key: string) => {
     setSelectedAgentKey(key)
+    setHasUserSelectedAgent(true)
     setDrawerOpen(true)
   }, [])
 
@@ -135,7 +152,7 @@ export function RunDetailPage() {
         density={density}
         onShowShortcuts={() => setShowShortcuts((s) => !s)}
         selectedPhaseId={selectedPhaseId}
-        onSelectPhase={(id) => setSelectedPhase(selectedPhaseId === id ? null : id)}
+        onSelectPhase={(id) => setSelectedPhase(id)}
       />
 
       {showShortcuts && (
@@ -199,10 +216,13 @@ export function RunDetailPage() {
           )}
         </aside>}
 
-        <div className="min-h-0 min-w-0 overflow-y-auto p-4">
+        <div className={cn(
+          'min-h-0 min-w-0 overflow-y-auto p-4',
+          !hasAgentDetail && 'mx-auto w-full max-w-3xl',
+        )}>
           {activePhase ? (
             <>
-              <div className="mb-4">
+              <div className="mb-4 max-w-2xl">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="truncate font-display text-lg font-semibold">Phase {activePhase.phase_id} — {activePhase.label}</h2>
@@ -211,12 +231,12 @@ export function RunDetailPage() {
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">{phaseAgents.length}/{activePhase.agents.length} agents</span>
                 </div>
               </div>
-              <div className="space-y-2">
-                {phaseAgents.map((agent, index) => {
-                  const key = agentKey(activePhase.phase_id, agent, index)
+              <div className="max-w-2xl space-y-2">
+                {phaseAgents.map((agent) => {
+                  const key = agentKey(activePhase.phase_id, agent)
                   return (
-                  <div key={key} className={cn('rounded-lg', selectedAgentKey === key && drawerOpen && 'ring-1 ring-primary/60')}>
-                    <AgentCard agent={agent} compact onClick={() => openAgent(agent, key)} />
+                  <div key={key} className={cn('rounded-lg', selectedAgentKey === key && 'ring-1 ring-primary/60')}>
+                    <AgentCard agent={agent} compact onClick={() => openAgent(key)} />
                   </div>
                   )
                 })}

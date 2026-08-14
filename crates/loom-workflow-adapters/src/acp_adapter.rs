@@ -62,6 +62,11 @@ use agent_client_protocol::{Agent, ByteStreams, Client, ConnectionTo, Responder}
 /// for this duration, the session is killed.
 const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(300);
 
+/// Default timeout for the initial ACP handshake. A cold `npx`/Node backend
+/// may need to resolve packages or initialize credentials before it can
+/// answer `initialize`, especially on Windows or after a clean install.
+const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// After a `workflow_validate_schema` submission is captured, the agent has this long
 /// to stop generating before the session is force-killed. The timer does NOT
 /// reset on further activity — once the LLM has submitted its result, any
@@ -216,7 +221,7 @@ impl Default for AcpConfig {
             binary: PathBuf::from("opencode"),
             acp_args: vec!["acp".to_string()],
             log_level: None,
-            connect_timeout: Duration::from_secs(10),
+            connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             emit_raw_events: true,
             env_passthrough: Self::DEFAULT_ENV_PASSTHROUGH
                 .iter()
@@ -408,6 +413,14 @@ async fn run_acp_session(
 /// This prevents accidental leakage of shell-level API keys and makes spawn
 /// behavior deterministic across host configurations.
 fn spawn_agent(config: &AcpConfig) -> Result<(tokio::process::Child, AcpTransport), BackendError> {
+    tracing::info!(
+        backend = config.id,
+        binary = %config.binary.display(),
+        args = ?config.acp_args,
+        connect_timeout_secs = config.connect_timeout.as_secs(),
+        env_passthrough = ?config.env_passthrough,
+        "starting ACP backend"
+    );
     let mut cmd = tokio::process::Command::new(&config.binary);
     cmd.args(&config.acp_args);
     if let Some(level) = &config.log_level {
@@ -429,6 +442,7 @@ fn spawn_agent(config: &AcpConfig) -> Result<(tokio::process::Child, AcpTranspor
         tracing::error!(binary = %config.binary.display(), error = %e, "failed to spawn ACP backend");
         BackendError::Spawn(format!("failed to spawn {}: {e}", config.binary.display()))
     })?;
+    tracing::debug!(backend = config.id, pid = ?child.id(), "ACP backend process started");
     let stdin = child
         .stdin
         .take()
@@ -699,7 +713,11 @@ struct HandshakePromptContext<'a> {
 async fn run_handshake_and_prompt(
     ctx: HandshakePromptContext<'_>,
 ) -> Result<(), agent_client_protocol::Error> {
-    tracing::debug!("ACP handshake: initialize");
+    tracing::debug!(
+        backend = ctx.backend_id,
+        timeout_secs = ctx.connect_timeout.as_secs(),
+        "ACP handshake: initialize request"
+    );
     let init_request = InitializeRequest::new(ProtocolVersion::V1).client_info(
         Implementation::new("loom-workflow", env!("CARGO_PKG_VERSION")).title("LoomWorkflow"),
     );
@@ -716,6 +734,11 @@ async fn run_handshake_and_prompt(
     )
     .await
     .map_err(|_| {
+        tracing::error!(
+            backend = ctx.backend_id,
+            timeout_secs = ctx.connect_timeout.as_secs(),
+            "ACP initialize timed out; backend may still be downloading, starting, or waiting for authentication"
+        );
         agent_client_protocol::Error::new(
             -32000,
             format!(
@@ -724,6 +747,11 @@ async fn run_handshake_and_prompt(
             ),
         )
     })??;
+
+    tracing::debug!(
+        backend = ctx.backend_id,
+        "ACP handshake: initialize response received"
+    );
 
     // Capture the connected backend's identity into the process-global
     // store, so downstream code can resolve "the current backend" without
@@ -1159,6 +1187,10 @@ fn handle_watchdog_outcome(
 /// on the error type instead of the substrings.
 fn classify_protocol_error(e: agent_client_protocol::Error) -> BackendError {
     let s = e.to_string();
+    if s.starts_with("ACP initialize timed out after") {
+        tracing::warn!(error = %s, "ACP initialize timeout is retryable");
+        return BackendError::Timeout;
+    }
     if is_connection_closed(&s) {
         tracing::warn!("ACP connection closed");
         BackendError::Protocol("connection closed".into())
@@ -1716,5 +1748,15 @@ mod tests {
         ));
         assert!(!is_connection_closed("unknown protocol method"));
         assert!(!is_connection_closed(""));
+    }
+
+    #[test]
+    fn initialize_timeout_is_retryable() {
+        let error =
+            agent_client_protocol::Error::new(-32000, "ACP initialize timed out after 60 seconds");
+        assert!(matches!(
+            classify_protocol_error(error),
+            BackendError::Timeout
+        ));
     }
 }

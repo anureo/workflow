@@ -10,6 +10,8 @@ use clap::Subcommand;
 use serde::Serialize;
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 
+const DEFAULT_CONNECT_TIMEOUT_SECS: u64 = 60;
+
 #[derive(Debug, Subcommand)]
 pub enum BackendSubcommand {
     /// List all available backends.
@@ -139,7 +141,7 @@ pub fn info_backend(id: Option<String>) {
                     log_level: None, // codex-acp does not accept --log-level
                     connect_timeout_secs: codex_cfg
                         .and_then(|c| c.connect_timeout_secs)
-                        .unwrap_or(10),
+                        .unwrap_or(DEFAULT_CONNECT_TIMEOUT_SECS),
                     idle_timeout_secs: codex_cfg.and_then(|c| c.idle_timeout_secs).unwrap_or(300),
                     emit_raw_events: codex_cfg.and_then(|c| c.emit_raw_events).unwrap_or(true),
                 };
@@ -159,7 +161,7 @@ pub fn info_backend(id: Option<String>) {
                     log_level: acp_cfg.and_then(|c| c.log_level.clone()),
                     connect_timeout_secs: acp_cfg
                         .and_then(|c| c.connect_timeout_secs)
-                        .unwrap_or(10),
+                        .unwrap_or(DEFAULT_CONNECT_TIMEOUT_SECS),
                     idle_timeout_secs: acp_cfg.and_then(|c| c.idle_timeout_secs).unwrap_or(300),
                     emit_raw_events: acp_cfg.and_then(|c| c.emit_raw_events).unwrap_or(true),
                 };
@@ -218,7 +220,7 @@ pub fn check_backend(id: Option<String>) {
                 .as_ref()
                 .and_then(|c| c.backend.codex_acp.connect_timeout_secs)
                 .map(Duration::from_secs)
-                .unwrap_or(Duration::from_secs(10));
+                .unwrap_or(Duration::from_secs(DEFAULT_CONNECT_TIMEOUT_SECS));
             let path = binary.to_path_buf();
             match check_acp_handshake(&path, handshake_timeout, be_id.as_str()) {
                 Ok(()) => println!("\u{2713} ACP initialize handshake succeeded"),
@@ -252,7 +254,7 @@ pub fn check_backend(id: Option<String>) {
                 .as_ref()
                 .and_then(|c| c.backend.acp.connect_timeout_secs)
                 .map(Duration::from_secs)
-                .unwrap_or(Duration::from_secs(10));
+                .unwrap_or(Duration::from_secs(DEFAULT_CONNECT_TIMEOUT_SECS));
             let path = binary.to_path_buf();
             match check_acp_handshake(&path, handshake_timeout, be_id.as_str()) {
                 Ok(()) => println!("\u{2713} ACP initialize handshake succeeded"),
@@ -280,6 +282,12 @@ fn check_acp_handshake(binary: &Path, timeout: Duration, backend_id: &str) -> Re
             .map_err(|e| format!("runtime: {e}"))?;
         let local = tokio::task::LocalSet::new();
         local.block_on(&rt, async move {
+            tracing::info!(
+                backend = %backend_id,
+                binary = %binary.display(),
+                timeout_secs = timeout.as_secs(),
+                "checking ACP initialize handshake"
+            );
             let mut cmd = tokio::process::Command::new(&binary);
             let cfg = crate::config::load_config();
             // Backend-aware args resolution:
@@ -334,7 +342,17 @@ fn check_acp_handshake(binary: &Path, timeout: Duration, backend_id: &str) -> Re
             match result {
                 Ok(Ok(())) => Ok(()),
                 Ok(Err(e)) => Err(format!("protocol: {e}")),
-                Err(_) => Err("timed out waiting for initialize response".into()),
+                Err(_) => {
+                    tracing::error!(
+                        backend = %backend_id,
+                        timeout_secs = timeout.as_secs(),
+                        "ACP initialize handshake timed out"
+                    );
+                    Err(format!(
+                        "timed out waiting for initialize response after {} seconds",
+                        timeout.as_secs()
+                    ))
+                }
             }
         })
     });
