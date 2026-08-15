@@ -143,6 +143,13 @@ pub struct AgentTask {
     /// Thread ID for cross-process conversation resume (Loom SqliteSaver).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session_id: Option<String>,
+
+    /// Cache-key hash of this invocation (blake3 of prompt+phase). Backends
+    /// echo it in session events so mid-flight session persistence survives
+    /// process restarts: on resume, the runtime looks the session up by this
+    /// hash instead of the (regenerated) `agent_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_hash: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

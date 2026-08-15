@@ -221,6 +221,7 @@ async fn run_planner_agent(
         output_schema: None,
         workdir_override: None,
         session_id: None,
+        cache_hash: None,
     };
     tracing::info!(%run_id, agent_id = %task.agent_id, "planner agent starting");
     backend

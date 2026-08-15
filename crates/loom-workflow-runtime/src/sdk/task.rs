@@ -95,6 +95,7 @@ pub(crate) fn build_task(
         mcp_endpoint: None,
         timeout,
         output_schema,
+        cache_hash: Some(cache_key.hash.clone()),
         workdir_override,
         session_id,
     };
@@ -254,6 +255,7 @@ mod tests {
             output_schema: None,
             workdir_override: None,
             session_id: None,
+            cache_hash: None,
         };
         apply_workdir(&mut task, &base);
         assert_eq!(task.workdir, base);

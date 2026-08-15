@@ -275,6 +275,7 @@ async fn generate_findings(
                 output_schema: None,
                 workdir_override: None,
                 session_id: None,
+                cache_hash: None,
             };
             tasks.push((task, None::<String>));
         }
@@ -339,6 +340,7 @@ async fn verify_findings(
                 output_schema: None,
                 workdir_override: None,
                 session_id: None,
+                cache_hash: None,
             };
 
             let result = scheduler.run_agent(run_ctx.run_id, task, None).await;

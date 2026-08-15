@@ -545,6 +545,7 @@ mod tests {
             timeout: None,
             output_schema: None,
             workdir_override: None,
+            cache_hash: None,
             description: None,
             role: None,
             name: None,

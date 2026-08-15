@@ -788,6 +788,7 @@ async fn try_fix_script(
         output_schema: None,
         workdir_override: None,
         session_id: None,
+        cache_hash: None,
     };
 
     use loom_workflow::core::contract::event::AgentEvent;

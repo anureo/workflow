@@ -158,7 +158,7 @@ impl SqliteCheckpointBackend {
 
             // Fetch agent sessions
             let session_rows = sqlx::query(
-                "SELECT agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable
+                "SELECT agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable, cache_hash
                  FROM agent_sessions WHERE run_id = ?",
             )
             .bind(run_id)
@@ -179,6 +179,7 @@ impl SqliteCheckpointBackend {
                         status: r.try_get("status").unwrap_or_default(),
                         updated_at: r.try_get::<i64, _>("updated_at").unwrap_or(0) as u64,
                         resumable: r.try_get::<i64, _>("resumable").unwrap_or(0) != 0,
+                        cache_hash: r.try_get("cache_hash").unwrap_or(None),
                     },
                 );
             }
@@ -265,6 +266,39 @@ impl SqliteCheckpointBackend {
                     {
                         phase.ok = *ok;
                         phase.failed = *failed;
+                    }
+                }
+                AgentEvent::AgentSession {
+                    agent_id,
+                    backend_id,
+                    protocol_session_id,
+                    session_id,
+                    cache_hash,
+                    ..
+                } => {
+                    // Mid-flight session record: the session exists but the agent
+                    // has not completed. Mark running + resumable so a resumed
+                    // run can re-attach the conversation.
+                    let entry = cp
+                        .agent_sessions
+                        .entry(*agent_id)
+                        .and_modify(|existing| {
+                            existing.status = "running".to_string();
+                            existing.updated_at = loom_workflow_core::state::current_timestamp();
+                            existing.resumable = true;
+                        })
+                        .or_insert_with(|| AgentSessionCheckpoint {
+                            agent_id: *agent_id,
+                            backend_id: backend_id.clone(),
+                            protocol_session_id: protocol_session_id.clone(),
+                            session_id: session_id.clone(),
+                            status: "running".to_string(),
+                            updated_at: loom_workflow_core::state::current_timestamp(),
+                            resumable: true,
+                            cache_hash: cache_hash.clone(),
+                        });
+                    if entry.cache_hash.is_none() {
+                        entry.cache_hash = cache_hash.clone();
                     }
                 }
                 AgentEvent::AgentDone {
@@ -373,6 +407,18 @@ impl SqliteCheckpointBackend {
                     )
                     .bind(status_str)
                     .bind(total)
+                    .bind(now as i64)
+                    .bind(run_id)
+                    .execute(&self.pool)
+                    .await?;
+                    Ok::<_, anyhow::Error>(())
+                })?;
+            }
+            AgentEvent::AgentSession { .. } => {
+                self.block_on(async {
+                    sqlx::query(
+                        "UPDATE checkpoints SET updated_at = ? WHERE run_id = ?",
+                    )
                     .bind(now as i64)
                     .bind(run_id)
                     .execute(&self.pool)
@@ -542,15 +588,16 @@ impl CheckpointBackend for SqliteCheckpointBackend {
     fn upsert_agent_session(&self, session: &AgentSessionCheckpoint) -> anyhow::Result<()> {
         self.block_on(async {
             sqlx::query(
-                "INSERT INTO agent_sessions (run_id, agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                "INSERT INTO agent_sessions (run_id, agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable, cache_hash)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON CONFLICT(run_id, agent_id) DO UPDATE SET
                      backend_id = excluded.backend_id,
                      protocol_session_id = excluded.protocol_session_id,
                      session_id = excluded.session_id,
                      status = excluded.status,
                      updated_at = excluded.updated_at,
-                     resumable = excluded.resumable",
+                     resumable = excluded.resumable,
+                     cache_hash = excluded.cache_hash",
             )
             .bind(self.run_id)
             .bind(session.agent_id)
@@ -560,6 +607,7 @@ impl CheckpointBackend for SqliteCheckpointBackend {
             .bind(&session.status)
             .bind(session.updated_at as i64)
             .bind(session.resumable as i64)
+            .bind(&session.cache_hash)
             .execute(&self.pool)
             .await?;
             Ok::<(), anyhow::Error>(())
@@ -748,15 +796,16 @@ impl CheckpointBackend for SqliteCheckpointBackend {
             // 4. Sync agent sessions
             for (agent_id, session) in &checkpoint.agent_sessions {
                 sqlx::query(
-                    "INSERT INTO agent_sessions (run_id, agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    "INSERT INTO agent_sessions (run_id, agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable, cache_hash)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                      ON CONFLICT(run_id, agent_id) DO UPDATE SET
                          backend_id = excluded.backend_id,
                          protocol_session_id = excluded.protocol_session_id,
                          session_id = excluded.session_id,
                          status = excluded.status,
                          updated_at = excluded.updated_at,
-                         resumable = excluded.resumable",
+                         resumable = excluded.resumable,
+                         cache_hash = excluded.cache_hash",
                 )
                 .bind(run_id)
                 .bind(agent_id)
@@ -766,6 +815,7 @@ impl CheckpointBackend for SqliteCheckpointBackend {
                 .bind(&session.status)
                 .bind(session.updated_at as i64)
                 .bind(session.resumable as i64)
+                .bind(&session.cache_hash)
                 .execute(&self.pool)
                 .await?;
             }
@@ -828,7 +878,8 @@ fn event_run_id(event: &AgentEvent) -> RunId {
         | AgentEvent::PipelineStarted { run_id, .. }
         | AgentEvent::PipelineStageStarted { run_id, .. }
         | AgentEvent::PipelineItemDone { run_id, .. }
-        | AgentEvent::PipelineDone { run_id, .. } => *run_id,
+        | AgentEvent::PipelineDone { run_id, .. }
+        | AgentEvent::AgentSession { run_id, .. } => *run_id,
         AgentEvent::SignalReceived { run_id, .. } => run_id.unwrap_or_default(),
         _ => uuid::Uuid::nil(),
     }
@@ -858,6 +909,7 @@ fn event_type_tag(event: &AgentEvent) -> &'static str {
         AgentEvent::PipelineStageStarted { .. } => "pipeline_stage_started",
         AgentEvent::PipelineItemDone { .. } => "pipeline_item_done",
         AgentEvent::PipelineDone { .. } => "pipeline_done",
+        AgentEvent::AgentSession { .. } => "agent_session",
         _ => "other",
     }
 }
@@ -997,5 +1049,72 @@ mod tests {
         assert_eq!(cp.status, CheckpointStatus::Running);
         let cached = cp.agent_results.get(&agent_id).unwrap();
         assert_eq!(cached.output, serde_json::json!({"survived": true}));
+    }
+
+    #[test]
+    fn agent_session_event_persists_mid_flight_row_and_reloads() {
+        let run_id = uuid::Uuid::now_v7();
+        let dir = tempdir().unwrap();
+        let db_path = dir.path().join("test.db");
+        let _dir_box = Box::leak(Box::new(dir));
+        let pool = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async { open_db(&db_path).await.unwrap() });
+
+        let backend = SqliteCheckpointBackend::new(pool.clone(), run_id);
+        backend
+            .init_run(run_id, "Mid-flight session", "session_run")
+            .unwrap();
+
+        let agent_id = uuid::Uuid::now_v7();
+        let event = AgentEvent::AgentSession {
+            run_id,
+            agent_id,
+            backend_id: Some("acp".into()),
+            protocol_session_id: Some("acp-sess-1".into()),
+            session_id: "loom-workflow-acp-sess-1".into(),
+            cache_hash: Some("hash-xyz".into()),
+            ts: chrono::Utc::now(),
+        };
+        backend.append_event(&event).unwrap();
+
+        // SQL row landed with running status and the cache hash.
+        let row = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async {
+                sqlx::query(
+                    "SELECT session_id, status, resumable, cache_hash FROM agent_sessions WHERE run_id = ? AND agent_id = ?",
+                )
+                .bind(run_id)
+                .bind(agent_id)
+                .fetch_one(&pool)
+                .await
+            })
+            .unwrap();
+        assert_eq!(
+            sqlx::Row::try_get::<String, _>(&row, "session_id").unwrap(),
+            "loom-workflow-acp-sess-1"
+        );
+        assert_eq!(sqlx::Row::try_get::<String, _>(&row, "status").unwrap(), "running");
+        assert_eq!(sqlx::Row::try_get::<i64, _>(&row, "resumable").unwrap(), 1);
+        assert_eq!(
+            sqlx::Row::try_get::<Option<String>, _>(&row, "cache_hash").unwrap().as_deref(),
+            Some("hash-xyz")
+        );
+
+        // In-memory checkpoint cache updated too.
+        let cp = backend.get_checkpoint().unwrap();
+        let sess = cp.agent_sessions.get(&agent_id).unwrap();
+        assert_eq!(sess.session_id, "loom-workflow-acp-sess-1");
+        assert!(sess.resumable);
+        assert_eq!(sess.cache_hash.as_deref(), Some("hash-xyz"));
+
+        // Full reload (resume path) rebuilds the same record.
+        drop(backend);
+        let backend2 = SqliteCheckpointBackend::new(pool, run_id);
+        let cp2 = backend2.open_run(run_id).unwrap().unwrap();
+        let sess2 = cp2.agent_sessions.get(&agent_id).unwrap();
+        assert_eq!(sess2.session_id, "loom-workflow-acp-sess-1");
+        assert_eq!(sess2.cache_hash.as_deref(), Some("hash-xyz"));
     }
 }

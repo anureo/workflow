@@ -101,6 +101,26 @@ pub enum AgentEvent {
         #[serde(default)]
         retry_count: u32,
     },
+    /// A backend established (or re-established) an agent session. Emitted as
+    /// soon as the session id is known — before the agent completes — so that
+    /// mid-flight sessions survive process restarts: the persisted row lets a
+    /// resumed run re-attach the conversation via `session/resume` instead of
+    /// starting from scratch.
+    AgentSession {
+        run_id: RunId,
+        agent_id: AgentId,
+        /// Registry key of the backend that owns the session.
+        backend_id: Option<String>,
+        /// Backend-protocol session id (e.g. ACP `sessionId`).
+        protocol_session_id: Option<String>,
+        /// Opaque LoomWorkflow logical session id.
+        session_id: String,
+        /// Cache-key hash of the agent invocation, for resume-time lookup.
+        #[serde(default)]
+        cache_hash: Option<String>,
+        #[serde(default)]
+        ts: DateTime<Utc>,
+    },
     PhaseDone {
         run_id: RunId,
         phase_id: PhaseId,

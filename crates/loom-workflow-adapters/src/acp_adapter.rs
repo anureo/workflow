@@ -117,6 +117,7 @@ struct SessionState {
     resume_session_id: Option<String>,
     requested_session_id: Option<String>,
     connect_timeout: Duration,
+    cache_hash: Option<String>,
 }
 
 /// ACP backend configuration.
@@ -345,6 +346,7 @@ async fn run_acp_session(
             .or_else(|| task.session_id.clone()),
         requested_session_id: task.session_id.clone(),
         connect_timeout: config.connect_timeout,
+        cache_hash: task.cache_hash.clone(),
     };
 
     // Write the workflow-authoring skill into the spawned backend's own
@@ -534,6 +536,7 @@ fn drive_connection(
     let agent_id = state.agent_id;
     let emit_raw = state.emit_raw;
     let policy = state.policy.clone();
+    let cache_hash = state.cache_hash.clone();
 
     let acc_for_prompt = acc.clone();
     let stop_holder_for_prompt = stop_holder.clone();
@@ -591,6 +594,7 @@ fn drive_connection(
                 let loom_workflow_binary = loom_workflow_binary.clone();
                 let resume_session_id = resume_session_id.clone();
                 let requested_session_id = requested_session_id.clone();
+                let cache_hash = cache_hash.clone();
                 async move {
                     run_handshake_and_prompt(HandshakePromptContext {
                         conn: &conn,
@@ -609,6 +613,7 @@ fn drive_connection(
                         requested_session_id: requested_session_id.as_deref(),
                         connect_timeout,
                         backend_id,
+                        cache_hash: cache_hash.clone(),
                     })
                     .await?;
                     Ok(())
@@ -708,6 +713,9 @@ struct HandshakePromptContext<'a> {
     /// Registry key of this backend (`config.id`), captured into
     /// [`CurrentBackend::id`] during the handshake.
     backend_id: &'a str,
+    /// Cache-key hash of the agent invocation, re-emitted with the session
+    /// event so persisted sessions can be found by hash on resume.
+    cache_hash: Option<String>,
 }
 
 async fn run_handshake_and_prompt(
@@ -872,7 +880,23 @@ async fn run_handshake_and_prompt(
     } else {
         register_session(ctx.backend_id, &protocol_session_id)
     };
-    *ctx.session_id.lock().unwrap() = Some(logical_session_id);
+    *ctx.session_id.lock().unwrap() = Some(logical_session_id.clone());
+
+    // Mid-flight session record: emitted as soon as the session id is known,
+    // before the agent completes. If the process dies before AgentDone, this
+    // persisted row is what lets a resumed run re-attach the conversation via
+    // `session/resume` instead of restarting from scratch.
+    let _ = ctx
+        .events
+        .send(loom_workflow_core::contract::event::AgentEvent::AgentSession {
+            run_id: ctx.run_id,
+            agent_id: ctx.agent_id,
+            backend_id: Some(ctx.backend_id.to_string()),
+            protocol_session_id: Some(protocol_session_id),
+            session_id: logical_session_id,
+            cache_hash: ctx.cache_hash.clone(),
+            ts: chrono::Utc::now(),
+        });
 
     tracing::debug!("ACP handshake: session/prompt");
     let pr = send_prompt(

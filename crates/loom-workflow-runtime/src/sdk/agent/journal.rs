@@ -64,9 +64,43 @@ pub(super) fn record(
             // A backend that returns a session identifier opts into the
             // session contract. ACP still validates capability and falls
             // back to `session/new` when the saved conversation is gone.
-            j.record_session(agent_id, session_id, result.status.as_str(), true);
+            j.record_session_with_hash(
+                agent_id,
+                session_id,
+                result.status.as_str(),
+                true,
+                Some(&cache_key.hash),
+            );
         }
     }
+}
+
+/// Resume default: re-attach a prior mid-flight session to a re-dispatched
+/// task. Called after the journal cache miss (the agent must actually re-run)
+/// and before dispatch. A task that already carries an explicit `session_id`
+/// (schema retry or Lua-authored) is left untouched.
+pub(super) fn attach_prior_session(
+    journal: &Option<Arc<JournalStore>>,
+    cache_key: &AgentCacheKey,
+    task: &mut loom_workflow_core::contract::backend::AgentTask,
+    events: &loom_workflow_core::contract::event::EventSender,
+    run_id: loom_workflow_core::contract::ids::RunId,
+) {
+    if task.session_id.is_some() {
+        return;
+    }
+    let Some(j) = journal else { return };
+    let Some(session) = j.get_session_by_cache_hash(&cache_key.hash) else {
+        return;
+    };
+    let preview = &cache_key.hash[..8.min(cache_key.hash.len())];
+    let _ = events.send(loom_workflow_core::contract::event::AgentEvent::Log {
+        run_id,
+        agent_id: Some(task.agent_id),
+        level: loom_workflow_core::contract::event::LogLevel::Info,
+        msg: format!("resume: re-attach prior agent session ({preview}…)"),
+    });
+    task.session_id = Some(session.session_id);
 }
 
 #[cfg(test)]
@@ -128,6 +162,82 @@ mod tests {
         let key = AgentCacheKey::new("p", 1);
         record(&None, &key, uuid::Uuid::now_v7(), 1, &sample_result());
     }
+
+    // ----------------------------------------------------------------------
+    // Resume session re-attachment (mid-flight session resume).
+    // ----------------------------------------------------------------------
+
+    fn plain_task() -> loom_workflow_core::contract::backend::AgentTask {
+        loom_workflow_core::contract::backend::AgentTask {
+            agent_id: uuid::Uuid::now_v7(),
+            phase_id: 1,
+            prompt: "p".into(),
+            model: None,
+            description: None,
+            role: None,
+            name: None,
+            agent_seq: 0,
+            allowlist: None,
+            workdir: std::path::PathBuf::from("."),
+            mcp_endpoint: None,
+            timeout: None,
+            output_schema: None,
+            session_id: None,
+            cache_hash: None,
+            workdir_override: None,
+        }
+    }
+
+    fn journal_with_session(key: &AgentCacheKey, session: &str) -> std::sync::Arc<JournalStore> {
+        let backend = std::sync::Arc::new(loom_workflow_core::in_memory_backend::InMemoryBackend::new());
+        let j = std::sync::Arc::new(JournalStore::with_backend(backend));
+        j.init_run(uuid::Uuid::now_v7(), "t", "dir").unwrap();
+        j.record_session_with_hash(
+            uuid::Uuid::now_v7(),
+            session.to_string(),
+            "running",
+            true,
+            Some(&key.hash),
+        );
+        j
+    }
+
+    #[test]
+    fn attach_prior_session_attaches_matching_hash() {
+        let key = AgentCacheKey::new("do work", 2);
+        let j = journal_with_session(&key, "loom-workflow-s1");
+        let (events, _rx) = tokio::sync::broadcast::channel(16);
+        let mut task = plain_task();
+        attach_prior_session(&Some(j), &key, &mut task, &events, uuid::Uuid::now_v7());
+        assert_eq!(task.session_id.as_deref(), Some("loom-workflow-s1"));
+    }
+
+    #[test]
+    fn attach_prior_session_respects_existing_session() {
+        let key = AgentCacheKey::new("do work", 2);
+        let j = journal_with_session(&key, "loom-workflow-s1");
+        let (events, _rx) = tokio::sync::broadcast::channel(16);
+        let mut task = plain_task();
+        task.session_id = Some("explicit".into());
+        attach_prior_session(&Some(j), &key, &mut task, &events, uuid::Uuid::now_v7());
+        assert_eq!(task.session_id.as_deref(), Some("explicit"));
+    }
+
+    #[test]
+    fn attach_prior_session_without_journal_or_match_is_noop() {
+        let key = AgentCacheKey::new("do work", 2);
+        let (events, _rx) = tokio::sync::broadcast::channel(16);
+        let mut task = plain_task();
+        attach_prior_session(&None, &key, &mut task, &events, uuid::Uuid::now_v7());
+        assert!(task.session_id.is_none());
+
+        let other = AgentCacheKey::new("different prompt", 2);
+        let j = journal_with_session(&other, "loom-workflow-s2");
+        let mut task = plain_task();
+        attach_prior_session(&Some(j), &key, &mut task, &events, uuid::Uuid::now_v7());
+        assert!(task.session_id.is_none());
+    }
+
 
     // ----------------------------------------------------------------------
     // Tests for the F5 contract — slot_from_result status formatting.

@@ -35,6 +35,7 @@ fn test_task() -> AgentTask {
         name: None,
         agent_seq: 0,
         session_id: None,
+        cache_hash: None,
     }
 }
 

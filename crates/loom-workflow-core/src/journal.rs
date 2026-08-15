@@ -351,6 +351,20 @@ impl JournalStore {
         status: &str,
         resumable: bool,
     ) {
+        self.record_session_with_hash(agent_id, session_id, status, resumable, None);
+    }
+
+    /// Same as [`record_session`](Self::record_session), additionally carrying
+    /// the invocation's cache-key hash so a resumed run can locate the session
+    /// without knowing the (regenerated) `agent_id`.
+    pub fn record_session_with_hash(
+        &self,
+        agent_id: AgentId,
+        session_id: String,
+        status: &str,
+        resumable: bool,
+        cache_hash: Option<&str>,
+    ) {
         let backend_id = crate::contract::current_backend().map(|backend| backend.id);
         let protocol_session_id = backend_id
             .as_deref()
@@ -365,6 +379,7 @@ impl JournalStore {
             status: status.to_string(),
             updated_at: current_timestamp(),
             resumable,
+            cache_hash: cache_hash.map(str::to_string),
         };
         if let Err(e) = self.inner.upsert_agent_session(&session) {
             tracing::warn!(run_id = ?self.current_run_id(), %agent_id, error = %e, "failed to persist agent session");
@@ -378,14 +393,42 @@ impl JournalStore {
             .get_checkpoint()
             .and_then(|checkpoint| checkpoint.agent_sessions.get(&agent_id).cloned());
         if let Some(ref session) = session {
-            if let (Some(backend_id), Some(protocol_id)) = (
-                session.backend_id.as_deref(),
-                session.protocol_session_id.as_deref(),
-            ) {
-                restore_session(&session.session_id, backend_id, protocol_id);
-            }
+            self.restore_session_mapping(session);
         }
         session
+    }
+
+    /// Find the most recently updated resumable session recorded for a given
+    /// invocation cache hash. On resume, re-dispatched agents get a fresh
+    /// `agent_id`, so the hash is the only stable correlation key.
+    pub fn get_session_by_cache_hash(&self, hash: &str) -> Option<AgentSessionCheckpoint> {
+        let session = self.inner.get_checkpoint().and_then(|checkpoint| {
+            checkpoint
+                .agent_sessions
+                .values()
+                .filter(|s| {
+                    s.cache_hash.as_deref() == Some(hash)
+                        && s.resumable
+                        && s.status != "ok"
+                })
+                .max_by_key(|s| s.updated_at)
+                .cloned()
+        });
+        if let Some(ref session) = session {
+            self.restore_session_mapping(session);
+        }
+        session
+    }
+
+    /// Re-register the opaque→protocol session mapping in the process-local
+    /// registry so a later `session/resume` resolves correctly.
+    fn restore_session_mapping(&self, session: &AgentSessionCheckpoint) {
+        if let (Some(backend_id), Some(protocol_id)) = (
+            session.backend_id.as_deref(),
+            session.protocol_session_id.as_deref(),
+        ) {
+            restore_session(&session.session_id, backend_id, protocol_id);
+        }
     }
 
     /// Access the underlying run store (shared persistence engine).
@@ -691,5 +734,111 @@ mod tests {
         // Whitespace normalization
         let k5 = AgentCacheKey::new("  prompt  \r\nA  ", 1);
         assert_eq!(k1.hash, k5.hash);
+    }
+
+    // ── get_session_by_cache_hash ────────────────────────────────────────
+
+    fn seeded_journal() -> (JournalStore, crate::contract::ids::RunId) {
+        use crate::state::{CheckpointStatus, RunCheckpoint};
+        let backend = std::sync::Arc::new(crate::in_memory_backend::InMemoryBackend::new());
+        let run_id = RunId::now_v7();
+        fn entry(
+            backend: &str,
+            proto: &str,
+            sess: &str,
+            status: &str,
+            updated_at: u64,
+            resumable: bool,
+            hash: &str,
+        ) -> (AgentId, AgentSessionCheckpoint) {
+            let agent_id = AgentId::now_v7();
+            (
+                agent_id,
+                AgentSessionCheckpoint {
+                    agent_id,
+                    backend_id: Some(backend.into()),
+                    protocol_session_id: Some(proto.into()),
+                    session_id: sess.into(),
+                    status: status.into(),
+                    updated_at,
+                    resumable,
+                    cache_hash: Some(hash.into()),
+                },
+            )
+        }
+        let agent_sessions = [
+            entry("acp", "proto-old", "sess-old", "running", 100, true, "hash-a"),
+            entry("acp", "proto-new", "sess-new", "running", 200, true, "hash-a"),
+            entry("acp", "proto-done", "sess-done", "ok", 300, true, "hash-done"),
+            entry("acp", "proto-nr", "sess-nr", "running", 400, false, "hash-nr"),
+        ]
+        .into_iter()
+        .collect();
+        let cp = RunCheckpoint {
+            run_id,
+            task: String::new(),
+            status: CheckpointStatus::Running,
+            current_phase: 0,
+            completed_phases: vec![],
+            agent_results: HashMap::new(),
+            agent_sessions,
+            findings: vec![],
+            total_tokens: 0,
+            created_at: 0,
+            updated_at: 0,
+            workflow_meta: None,
+            started_agent_ids: vec![],
+        };
+        use crate::state::CheckpointBackend as _;
+        backend.save_checkpoint(&cp).unwrap();
+        (JournalStore::with_backend(backend), run_id)
+    }
+
+    #[test]
+    fn session_by_hash_picks_latest_running_session() {
+        let (j, _run_id) = seeded_journal();
+        let s = j.get_session_by_cache_hash("hash-a").expect("should find session");
+        assert_eq!(s.session_id, "sess-new");
+        assert_eq!(s.updated_at, 200);
+    }
+
+    #[test]
+    fn session_by_hash_ignores_completed_and_non_resumable() {
+        let (j, _run_id) = seeded_journal();
+        assert!(
+            j.get_session_by_cache_hash("hash-done").is_none(),
+            "completed (ok) sessions must not be re-attached"
+        );
+        assert!(
+            j.get_session_by_cache_hash("hash-nr").is_none(),
+            "non-resumable sessions must be skipped"
+        );
+    }
+
+    #[test]
+    fn session_by_hash_unknown_hash_is_none() {
+        let (j, _run_id) = seeded_journal();
+        assert!(j.get_session_by_cache_hash("nope").is_none());
+    }
+
+    #[test]
+    fn record_session_with_hash_roundtrip() {
+        let backend = std::sync::Arc::new(crate::in_memory_backend::InMemoryBackend::new());
+        let run_id = RunId::now_v7();
+        let j = JournalStore::with_backend(backend.clone());
+        j.init_run(run_id, "t", "dir").unwrap();
+        let key = AgentCacheKey::new("resume me", 3);
+        j.record_session_with_hash(
+            AgentId::now_v7(),
+            "loom-workflow-xyz".into(),
+            "running",
+            true,
+            Some(&key.hash),
+        );
+        let found = j
+            .get_session_by_cache_hash(&key.hash)
+            .expect("hash lookup should find recorded session");
+        assert_eq!(found.session_id, "loom-workflow-xyz");
+        assert_eq!(found.cache_hash.as_deref(), Some(key.hash.as_str()));
     }
 }

@@ -83,6 +83,14 @@ pub fn format_event_line(evt: &AgentEvent) -> String {
             format!("agent {} started (model {})", label, model.as_deref().unwrap_or("default"))
         }
         AgentProgress { agent_id, delta, .. } => format!("agent {agent_id} · {}", format_delta(delta)),
+        AgentSession { agent_id, backend_id, session_id, cache_hash, .. } => {
+            let hash = cache_hash.as_deref().unwrap_or("-");
+            format!(
+                "agent {agent_id} session: {} (backend {}, {hash})",
+                truncate_middle(session_id, 12),
+                backend_id.as_deref().unwrap_or("-")
+            )
+        }
         AcpRaw { kind, .. } => format!("acp raw: {kind}"),
         AcpRequest { method, .. } => format!("acp request: {method}"),
 AgentDone { agent_id, status, tokens, elapsed_ms, name, retry_count, .. } => {
@@ -180,6 +188,17 @@ fn truncate(s: &str, max: usize) -> String {
         let cut: String = s.chars().take(max).collect();
         format!("{cut}…")
     }
+}
+
+/// Keep head+tail of an id-like string: `abcdef…wxyz`.
+fn truncate_middle(s: &str, keep: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() <= keep * 2 {
+        return s.to_string();
+    }
+    let head: String = chars[..keep].iter().collect();
+    let tail: String = chars[chars.len() - keep..].iter().collect();
+    format!("{head}…{tail}")
 }
 
 #[cfg(test)]

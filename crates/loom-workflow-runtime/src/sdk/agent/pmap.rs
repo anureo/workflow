@@ -449,13 +449,27 @@ mod tests {
 
         let r1: mlua::Table = results.get(1).unwrap();
         assert!(r1.get::<bool>("ok").unwrap());
-        let out1: mlua::Table = r1.get("output").unwrap();
-        assert_eq!(out1.get::<String>("result").unwrap(), "alpha");
+        assert_eq!(r1.get::<String>("name").unwrap(), "x");
 
         let r2: mlua::Table = results.get(2).unwrap();
         assert!(r2.get::<bool>("ok").unwrap());
-        let out2: mlua::Table = r2.get("output").unwrap();
-        assert_eq!(out2.get::<String>("result").unwrap(), "beta");
+        assert_eq!(r2.get::<String>("name").unwrap(), "y");
+
+        // Mock behaviors are consumed by a global call counter, so under
+        // concurrent dispatch either item may draw "alpha" first; assert the
+        // set, not the mapping.
+        let mut outputs: Vec<String> = vec![
+            r1.get::<mlua::Table>("output")
+                .unwrap()
+                .get::<String>("result")
+                .unwrap(),
+            r2.get::<mlua::Table>("output")
+                .unwrap()
+                .get::<String>("result")
+                .unwrap(),
+        ];
+        outputs.sort();
+        assert_eq!(outputs, vec!["alpha".to_string(), "beta".to_string()]);
     }
 
     // ── multiple agent calls per item (develop→review chain) ──

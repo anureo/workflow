@@ -124,6 +124,12 @@ pub struct AgentSessionCheckpoint {
     pub updated_at: u64,
     #[serde(default)]
     pub resumable: bool,
+    /// Cache-key hash of the agent invocation this session belongs to.
+    /// Populated for sessions recorded mid-flight (before agent completion)
+    /// so a resumed run can find the session even though `agent_id` is
+    /// regenerated on re-dispatch.
+    #[serde(default)]
+    pub cache_hash: Option<String>,
 }
 
 // ============================================================================

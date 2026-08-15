@@ -111,6 +111,25 @@ impl EventWriter {
                 )
                 .await?;
             }
+            AgentEvent::AgentSession {
+                run_id,
+                agent_id,
+                backend_id,
+                protocol_session_id,
+                session_id,
+                cache_hash,
+                ts: _,
+            } => {
+                self.write_agent_session(
+                    *run_id,
+                    *agent_id,
+                    backend_id.as_deref(),
+                    protocol_session_id.as_deref(),
+                    session_id,
+                    cache_hash.as_deref(),
+                )
+                .await?;
+            }
             AgentEvent::PhaseDone {
                 run_id,
                 phase_id,
@@ -577,6 +596,49 @@ impl EventWriter {
         Ok(())
     }
 
+    /// Persist a mid-flight agent session so a resumed run can re-attach the
+    /// conversation. `updated_at` = now so lookups pick the latest record when
+    /// a cache hash matches multiple rows (e.g. after repeated interruptions).
+    #[allow(clippy::too_many_arguments)]
+    async fn write_agent_session(
+        &self,
+        run_id: RunId,
+        agent_id: AgentId,
+        backend_id: Option<&str>,
+        protocol_session_id: Option<&str>,
+        session_id: &str,
+        cache_hash: Option<&str>,
+    ) -> StorageResult<()> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        sqlx::query(
+            "INSERT INTO agent_sessions
+                (run_id, agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable, cache_hash)
+             VALUES (?, ?, ?, ?, ?, 'running', ?, 1, ?)
+             ON CONFLICT(run_id, agent_id) DO UPDATE SET
+                 backend_id = excluded.backend_id,
+                 protocol_session_id = excluded.protocol_session_id,
+                 session_id = excluded.session_id,
+                 status = excluded.status,
+                 updated_at = excluded.updated_at,
+                 resumable = excluded.resumable,
+                 cache_hash = excluded.cache_hash",
+        )
+        .bind(run_id)
+        .bind(agent_id)
+        .bind(backend_id)
+        .bind(protocol_session_id)
+        .bind(session_id)
+        .bind(now)
+        .bind(cache_hash)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+
     async fn write_run_done(
         &self,
         run_id: RunId,
@@ -763,6 +825,7 @@ fn audit_metadata(event: &AgentEvent) -> (Option<RunId>, &'static str) {
         AgentEvent::AcpRaw { run_id, .. } => (Some(*run_id), "acp_raw"),
         AgentEvent::AcpRequest { run_id, .. } => (Some(*run_id), "acp_request"),
         AgentEvent::AgentDone { run_id, .. } => (Some(*run_id), "agent_done"),
+        AgentEvent::AgentSession { run_id, .. } => (Some(*run_id), "agent_session"),
         AgentEvent::PhaseDone { run_id, .. } => (Some(*run_id), "phase_done"),
         AgentEvent::RunDone { run_id, .. } => (Some(*run_id), "run_done"),
         AgentEvent::Log { run_id, .. } => (Some(*run_id), "log"),

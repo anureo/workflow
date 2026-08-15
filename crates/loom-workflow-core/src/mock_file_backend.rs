@@ -242,6 +242,7 @@ mod tests {
             output_schema: None,
             workdir_override: None,
             session_id: None,
+            cache_hash: None,
         }
     }
 

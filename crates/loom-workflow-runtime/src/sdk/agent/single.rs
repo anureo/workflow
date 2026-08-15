@@ -12,7 +12,7 @@
 //! `pmap()` driver retrieves the task, dispatches it asynchronously, and
 //! resumes the coroutine with a pre-built result table.
 
-use super::journal::{record, slot_from_cache, slot_from_result};
+use super::journal::{attach_prior_session, record, slot_from_cache, slot_from_result};
 use crate::sdk::task::{apply_workdir, build_result_table, build_task};
 use crate::sdk::{PendingTask, SdkContext};
 use loom_workflow_core::contract::event::{AgentEvent, LogLevel};
@@ -67,6 +67,10 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
                 }
             }
         }
+
+        // M1.5 resume: re-attach a prior mid-flight session (mid-run
+        // interruption) to the re-dispatched task before scheduling it.
+        attach_prior_session(&journal, &cache_key, &mut task, &events, run_id);
 
         let agent_id = task.agent_id;
 

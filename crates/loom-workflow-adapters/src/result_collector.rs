@@ -272,6 +272,7 @@ mod tests {
             timeout: None,
             output_schema: None,
             session_id: None,
+            cache_hash: None,
             workdir_override: None,
             description: None,
             role: None,

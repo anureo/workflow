@@ -4,7 +4,7 @@
 //! concurrently under the scheduler's global semaphore and results are returned
 //! in input order. Cached items (resume) are filled in without re-running.
 
-use super::journal::{record, slot_from_cache, slot_from_result, Slot};
+use super::journal::{attach_prior_session, record, slot_from_cache, slot_from_result, Slot};
 use crate::sdk::task::{apply_workdir, build_result_table, build_task};
 use crate::sdk::SdkContext;
 use loom_workflow_core::contract::backend::AgentTask;
@@ -72,6 +72,7 @@ pub(super) fn register(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
                         }
                     }
                 }
+                attach_prior_session(&journal, &cache_key, &mut task, &events, run_id);
                 pending.push(Pending { idx, cache_key, agent_id: task.agent_id, task, backend });
             }
 

@@ -141,7 +141,7 @@ async fn fetch_checkpoint(
 
     // Fetch agent sessions
     let session_rows = sqlx::query(
-        "SELECT agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable
+        "SELECT agent_id, backend_id, protocol_session_id, session_id, status, updated_at, resumable, cache_hash
          FROM agent_sessions WHERE run_id = ?",
     )
     .bind(run_id)
@@ -162,6 +162,7 @@ async fn fetch_checkpoint(
                 status: r.try_get("status").unwrap_or_default(),
                 updated_at: r.try_get::<i64, _>("updated_at").unwrap_or(0) as u64,
                 resumable: r.try_get::<i64, _>("resumable").unwrap_or(0) != 0,
+                cache_hash: r.try_get("cache_hash").unwrap_or(None),
             },
         );
     }

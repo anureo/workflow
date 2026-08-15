@@ -352,6 +352,7 @@ pub async fn generate_mock_for_script(
             output_schema: None,
             workdir_override: None,
             session_id: None,
+            cache_hash: None,
         };
 
         let (events, _) = tokio::sync::broadcast::channel(16);

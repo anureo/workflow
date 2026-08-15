@@ -33,6 +33,7 @@ fn test_task(timeout_secs: u64, output_schema: Option<serde_json::Value>) -> Age
         timeout: Some(Duration::from_secs(timeout_secs)),
         output_schema,
         session_id: None,
+        cache_hash: None,
         workdir_override: None,
         description: None,
         role: None,

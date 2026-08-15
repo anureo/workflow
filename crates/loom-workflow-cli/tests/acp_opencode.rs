@@ -27,6 +27,7 @@ fn task(prompt: &str, timeout: Duration) -> AgentTask {
         timeout: Some(timeout),
         output_schema: None,
         session_id: None,
+        cache_hash: None,
         workdir_override: None,
     }
 }
