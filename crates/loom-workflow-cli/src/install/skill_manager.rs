@@ -1,6 +1,6 @@
 use crate::install::types::{AgentType, BridgeInstallResult, Result};
 use dirs::home_dir;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// 技能管理器
 ///
@@ -96,49 +96,6 @@ impl SkillManager {
         let count =
             loom_workflow_skills::write_to_dir(target_dir, &loom_workflow_skills::WORKFLOW_SKILL)?;
         Ok(count)
-    }
-
-    /// 获取目标目录列表
-    #[allow(dead_code)]
-    fn get_target_directories(&self, agents: &[AgentType]) -> Result<Vec<PathBuf>> {
-        let mut dirs = vec![];
-        let home = home_dir().ok_or(crate::install::types::InstallError::HomeDirNotFound)?;
-
-        for agent in agents {
-            match agent {
-                AgentType::Codex | AgentType::Opencode => {
-                    let dir = home.join(".agents/skills/workflow");
-                    if !dirs.contains(&dir) {
-                        dirs.push(dir);
-                    }
-                }
-
-                AgentType::Claude => {
-                    let dir = home.join(".claude/skills/workflow");
-                    if !dirs.contains(&dir) {
-                        dirs.push(dir);
-                    }
-                }
-
-                AgentType::Hermes => {
-                    let dir = home.join(".hermes/skills/loom_workflow/workflow");
-                    if !dirs.contains(&dir) {
-                        dirs.push(dir);
-                    }
-                }
-
-                AgentType::Custom(id) => {
-                    let dir = home.join(format!(".{}/skills/workflow", id));
-                    if !dirs.contains(&dir) {
-                        dirs.push(dir);
-                    }
-                }
-
-                AgentType::Mock | AgentType::FutureExtension => continue,
-            }
-        }
-
-        Ok(dirs)
     }
 }
 

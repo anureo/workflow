@@ -381,31 +381,13 @@ fn collect_phase_started_ts(events: &[AgentEvent]) -> HashMap<u32, DateTime<Utc>
 #[derive(Debug)]
 struct PhaseDoneInfo {
     ts: DateTime<Utc>,
-    #[allow(dead_code)]
-    ok: usize,
-    #[allow(dead_code)]
-    failed: usize,
 }
 
 fn collect_phase_done_info(events: &[AgentEvent]) -> HashMap<u32, PhaseDoneInfo> {
     let mut map = HashMap::new();
     for e in events {
-        if let AgentEvent::PhaseDone {
-            phase_id,
-            ts,
-            ok,
-            failed,
-            ..
-        } = e
-        {
-            map.insert(
-                *phase_id,
-                PhaseDoneInfo {
-                    ts: *ts,
-                    ok: *ok,
-                    failed: *failed,
-                },
-            );
+        if let AgentEvent::PhaseDone { phase_id, ts, .. } = e {
+            map.insert(*phase_id, PhaseDoneInfo { ts: *ts });
         }
     }
     map

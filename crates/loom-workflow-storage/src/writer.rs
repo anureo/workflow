@@ -12,6 +12,7 @@ use loom_workflow_core::contract::backend::AgentStatus;
 use loom_workflow_core::contract::event::{AgentEvent, ProgressDelta, RunStatus};
 use loom_workflow_core::contract::ids::{AgentId, PhaseId, RunId};
 use serde_json::Value as Json;
+#[cfg(test)]
 use sqlx::Row;
 use std::sync::Arc;
 
@@ -638,7 +639,6 @@ impl EventWriter {
         Ok(())
     }
 
-
     async fn write_run_done(
         &self,
         run_id: RunId,
@@ -871,7 +871,7 @@ fn run_status_str(s: RunStatus) -> &'static str {
 // Internal SQL helpers — used by tests
 // ----------------------------------------------------------------------------
 
-#[allow(dead_code)]
+#[cfg(test)]
 pub(crate) async fn fetch_event_count(pool: &DbPool, run_id: RunId) -> StorageResult<i64> {
     let row = sqlx::query("SELECT COUNT(*) AS c FROM events WHERE run_id = ?")
         .bind(run_id)
@@ -880,7 +880,7 @@ pub(crate) async fn fetch_event_count(pool: &DbPool, run_id: RunId) -> StorageRe
     Ok(row.try_get::<i64, _>("c")?)
 }
 
-#[allow(dead_code)]
+#[cfg(test)]
 pub(crate) async fn fetch_turn_count(
     pool: &DbPool,
     run_id: RunId,

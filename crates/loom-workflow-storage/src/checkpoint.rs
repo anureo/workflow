@@ -340,23 +340,6 @@ impl SqliteCheckpointBackend {
         }
     }
 
-    /// Write event to events audit table.
-    #[allow(dead_code)]
-    fn write_event_audit(&self, event: &AgentEvent) -> anyhow::Result<()> {
-        let payload = serde_json::to_string(event)?;
-        let type_tag = event_type_tag(event);
-        let run_id = self.run_id;
-        self.block_on(async {
-            sqlx::query("INSERT INTO events (run_id, type, payload) VALUES (?, ?, ?)")
-                .bind(run_id)
-                .bind(type_tag)
-                .bind(&payload)
-                .execute(&self.pool)
-                .await?;
-            Ok::<(), anyhow::Error>(())
-        })
-    }
-
     /// Update checkpoints table after an event.
     fn update_checkpoint_table(&self, event: &AgentEvent) -> anyhow::Result<()> {
         let run_id = self.run_id;
@@ -416,13 +399,11 @@ impl SqliteCheckpointBackend {
             }
             AgentEvent::AgentSession { .. } => {
                 self.block_on(async {
-                    sqlx::query(
-                        "UPDATE checkpoints SET updated_at = ? WHERE run_id = ?",
-                    )
-                    .bind(now as i64)
-                    .bind(run_id)
-                    .execute(&self.pool)
-                    .await?;
+                    sqlx::query("UPDATE checkpoints SET updated_at = ? WHERE run_id = ?")
+                        .bind(now as i64)
+                        .bind(run_id)
+                        .execute(&self.pool)
+                        .await?;
                     Ok::<_, anyhow::Error>(())
                 })?;
             }
@@ -885,35 +866,6 @@ fn event_run_id(event: &AgentEvent) -> RunId {
     }
 }
 
-/// Get a string type tag for an AgentEvent.
-fn event_type_tag(event: &AgentEvent) -> &'static str {
-    match event {
-        AgentEvent::RunStarted { .. } => "run_started",
-        AgentEvent::PhaseStarted { .. } => "phase_started",
-        AgentEvent::AgentStarted { .. } => "agent_started",
-        AgentEvent::AgentProgress { .. } => "agent_progress",
-        AgentEvent::AgentDone { .. } => "agent_done",
-        AgentEvent::PhaseDone { .. } => "phase_done",
-        AgentEvent::RunDone { .. } => "run_done",
-        AgentEvent::Log { .. } => "log",
-        AgentEvent::SignalReceived { .. } => "signal_received",
-        AgentEvent::BudgetSet { .. } => "budget_set",
-        AgentEvent::ReportEmitted { .. } => "report_emitted",
-        AgentEvent::ParallelStarted { .. } => "parallel_started",
-        AgentEvent::ParallelDone { .. } => "parallel_done",
-        AgentEvent::WorkflowStarted { .. } => "workflow_started",
-        AgentEvent::WorkflowDone { .. } => "workflow_done",
-        AgentEvent::ConvergeStarted { .. } => "converge_started",
-        AgentEvent::ConvergeDone { .. } => "converge_done",
-        AgentEvent::PipelineStarted { .. } => "pipeline_started",
-        AgentEvent::PipelineStageStarted { .. } => "pipeline_stage_started",
-        AgentEvent::PipelineItemDone { .. } => "pipeline_item_done",
-        AgentEvent::PipelineDone { .. } => "pipeline_done",
-        AgentEvent::AgentSession { .. } => "agent_session",
-        _ => "other",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1095,10 +1047,15 @@ mod tests {
             sqlx::Row::try_get::<String, _>(&row, "session_id").unwrap(),
             "loom-workflow-acp-sess-1"
         );
-        assert_eq!(sqlx::Row::try_get::<String, _>(&row, "status").unwrap(), "running");
+        assert_eq!(
+            sqlx::Row::try_get::<String, _>(&row, "status").unwrap(),
+            "running"
+        );
         assert_eq!(sqlx::Row::try_get::<i64, _>(&row, "resumable").unwrap(), 1);
         assert_eq!(
-            sqlx::Row::try_get::<Option<String>, _>(&row, "cache_hash").unwrap().as_deref(),
+            sqlx::Row::try_get::<Option<String>, _>(&row, "cache_hash")
+                .unwrap()
+                .as_deref(),
             Some("hash-xyz")
         );
 

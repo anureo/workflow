@@ -118,10 +118,4 @@ mod tests {
         let _pool = open_db(&nested).await.unwrap();
         assert!(nested.exists());
     }
-
-    #[allow(dead_code)]
-    fn _assert_send_sync() {
-        fn assert<T: Send + Sync>() {}
-        assert::<DbPool>();
-    }
 }

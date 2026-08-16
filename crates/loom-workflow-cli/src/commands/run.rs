@@ -36,8 +36,8 @@ use loom_workflow::core::contract::event::AgentEvent;
 use loom_workflow::core::contract::ids::AgentId;
 use loom_workflow::core::scheduler::BackendRegistry;
 use loom_workflow::core::{AgentBackend, MockFileBackend, MockStats};
-use loom_workflow::run as svc;
-use loom_workflow::runtime::Runtime;
+use loom_workflow::run::{self as svc, PrepareOptions};
+use loom_workflow::runtime::{ExecLimits, Runtime};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -340,9 +340,12 @@ async fn run_auto_fix_loop(
             registry,
             base_dir,
             &ctx,
-            args.max_concurrency,
-            None,
-            None,
+            PrepareOptions {
+                max_concurrency: args.max_concurrency,
+                shared_pool: None,
+                working_dir_override: None,
+                exec_limits: ExecLimits::default(),
+            },
         )
         .await?;
 

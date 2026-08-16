@@ -338,25 +338,31 @@ pub struct PreparedRun {
 /// token: the CLI subscribes locally for headless output. Must be
 /// called from within a tokio runtime (it spawns the forwarder and captures
 /// `Handle::current()`).
+pub struct PrepareOptions<'a> {
+    pub max_concurrency: Option<usize>,
+    pub shared_pool: Option<&'a loom_workflow_storage::DbPool>,
+    pub working_dir_override: Option<&'a Path>,
+    pub exec_limits: ExecLimits,
+}
+
 pub async fn prepare(
     spec: &RunSpec,
     registry: BackendRegistry,
     base_dir: &Path,
     run_ctx: &RunContext,
-    max_concurrency: Option<usize>,
-    shared_pool: Option<&loom_workflow_storage::DbPool>,
-    working_dir_override: Option<&Path>,
+    options: PrepareOptions<'_>,
 ) -> Result<PreparedRun> {
     // Clear any stale ACP-captured backend from a previous run.
     loom_workflow_core::contract::clear_current_backend();
 
     let run_dir = base_dir.join(&spec.run_dir_name);
-    let working_dir = working_dir_override
+    let working_dir = options
+        .working_dir_override
         .map(Path::to_path_buf)
         .unwrap_or_else(|| workdir_for_spec(spec));
 
     // Use the shared pool if provided; otherwise open a new one.
-    let pool = match shared_pool {
+    let pool = match options.shared_pool {
         Some(p) => p.clone(),
         None => {
             let db_path = base_dir.join(loom_workflow_storage::DEFAULT_DB_PATH);
@@ -406,7 +412,9 @@ pub async fn prepare(
     // no scheduler-level callback is required. The registry (with its default
     // backend + any additional backends) is supplied by the caller.
     let default_cfg = SchedulerConfig::default();
-    let actual_concurrency = max_concurrency.unwrap_or(default_cfg.max_concurrency);
+    let actual_concurrency = options
+        .max_concurrency
+        .unwrap_or(default_cfg.max_concurrency);
     if actual_concurrency != default_cfg.max_concurrency {
         tracing::info!(
             concurrency = actual_concurrency,
@@ -458,7 +466,7 @@ pub async fn prepare(
         scheduler,
         run_ctx.clone(),
         spec.extra_args.clone(),
-        ExecLimits::default(),
+        options.exec_limits,
         Some(journal.clone()),
         handle,
         working_dir,
@@ -1257,9 +1265,20 @@ mod tests {
 
         let backend = make_prepare_backend();
         let registry = BackendRegistry::new().with(backend);
-        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None, None)
-            .await
-            .unwrap();
+        let _prepared = prepare(
+            &spec,
+            registry,
+            dir.path(),
+            &run_ctx,
+            PrepareOptions {
+                max_concurrency: None,
+                shared_pool: None,
+                working_dir_override: None,
+                exec_limits: ExecLimits::default(),
+            },
+        )
+        .await
+        .unwrap();
 
         // Fresh run: workflow.lua should have been written
         let run_dir = dir.path().join("fresh_run_42");
@@ -1315,9 +1334,20 @@ mod tests {
 
         let backend = make_prepare_backend();
         let registry = BackendRegistry::new().with(backend);
-        let _prepared = prepare(&spec, registry, dir.path(), &run_ctx, None, None, None)
-            .await
-            .unwrap();
+        let _prepared = prepare(
+            &spec,
+            registry,
+            dir.path(),
+            &run_ctx,
+            PrepareOptions {
+                max_concurrency: None,
+                shared_pool: None,
+                working_dir_override: None,
+                exec_limits: ExecLimits::default(),
+            },
+        )
+        .await
+        .unwrap();
 
         // Resume should NOT overwrite workflow.lua
         let content = std::fs::read_to_string(run_dir.join("workflow.lua")).unwrap();

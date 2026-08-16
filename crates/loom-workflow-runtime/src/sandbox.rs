@@ -33,7 +33,7 @@
 use crate::error::{ExecLimits, ScriptError};
 use crate::sdk::convert::serde_json_to_lua;
 use crate::sdk::SdkContext;
-use crate::{pipeline, sdk};
+use crate::{converge, pipeline, sdk};
 use loom_workflow_core::contract::backend::RunContext;
 use loom_workflow_core::contract::event::{AgentEvent, PlanPhase};
 use loom_workflow_core::journal::JournalStore;
@@ -201,7 +201,7 @@ fn register_sdk(lua: &Lua, cx: &SdkContext) -> mlua::Result<()> {
     sdk::control::register_control_sdk(lua, cx)?;
     sdk::report::register_report_sdk(lua, cx)?;
     pipeline::register_pipeline_sdk(lua, cx)?;
-    // converge::register_converge_sdk(lua, cx)?; // temporarily disabled
+    converge::register_converge_sdk(lua, cx)?;
     Ok(())
 }
 

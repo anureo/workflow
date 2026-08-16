@@ -3,7 +3,6 @@ use std::time::Duration;
 
 /// Agent 类型枚举
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[allow(dead_code)]
 pub enum AgentType {
     /// Mock - LoomWorkflow 内建，无需检测
     Mock,
@@ -58,27 +57,20 @@ pub struct BridgeInstallResult {
     pub skills_count: usize,
 }
 
-/// 技能安装结果
-#[allow(dead_code)]
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct SkillInstallResult {
-    pub target_dir: PathBuf,
-    pub skills_count: usize,
-}
-
 /// Agent 检测结果
-#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct AgentDetectionResult {
     pub agent_type: AgentType,
     pub is_available: bool,
+    #[allow(dead_code)]
     pub skill_directory: PathBuf,
+    #[allow(dead_code)]
     pub supports_mcp: bool,
+    #[allow(dead_code)]
     pub detector_name: String,
 }
 
 /// MCP 配置结果
-#[allow(dead_code)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum McpConfigResult {
     Configured,
@@ -88,26 +80,30 @@ pub enum McpConfigResult {
 
 /// 安装错误类型
 #[derive(Debug, thiserror::Error)]
-#[allow(dead_code)]
 pub enum InstallError {
     #[error("未检测到任何外部 Agent")]
     NoExternalAgentsFound,
 
+    #[allow(dead_code)]
     #[error("Agent 检测失败: {0}")]
     AgentDetection(String),
 
+    #[allow(dead_code)]
     #[error("桥接安装失败: {0}")]
     BridgeInstallation(String),
 
+    #[allow(dead_code)]
     #[error("技能复制失败: {0}")]
     SkillCopy(String),
 
+    #[allow(dead_code)]
     #[error("MCP 配置失败: {0}")]
     McpConfiguration(String),
 
     #[error("无法找到用户主目录")]
     HomeDirNotFound,
 
+    #[allow(dead_code)]
     #[error("技能源目录不存在: {0}")]
     SkillSourceNotFound(PathBuf),
 
@@ -123,6 +119,7 @@ pub enum InstallError {
     #[error("JSON 错误: {0}")]
     Json(#[from] serde_json::Error),
 
+    #[allow(dead_code)]
     #[error("其他错误: {0}")]
     Other(String),
 }

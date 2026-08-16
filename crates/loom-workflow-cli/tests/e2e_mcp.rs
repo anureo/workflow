@@ -515,7 +515,6 @@ async fn e2e_execute_and_cancel() {
 
 #[tokio::test]
 #[serial]
-#[allow(clippy::zombie_processes)]
 async fn e2e_daemon_reconnect() {
     let mut fx = McpFixture::spawn("success").await;
     mcp_init(&mut fx.proxy, &fx.rx);
@@ -535,7 +534,7 @@ async fn e2e_daemon_reconnect() {
         ("LOOM_WORKFLOW_MOCK_BEHAVIOR", "success"),
         ("LOOM_WORKFLOW_DAEMON_PORT", &port_str),
     ];
-    let _new_daemon = Command::new(BINARY)
+    let mut new_daemon = Command::new(BINARY)
         .args(["daemon", "start", "--foreground", "--port", &port_str])
         .env_clear()
         .envs(env_keep())
@@ -567,4 +566,7 @@ async fn e2e_daemon_reconnect() {
         }
         std::thread::sleep(Duration::from_millis(500));
     }
+
+    let _ = new_daemon.kill();
+    let _ = new_daemon.wait();
 }

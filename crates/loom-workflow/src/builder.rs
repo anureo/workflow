@@ -1,5 +1,7 @@
 use crate::query::{ReportStatus, StatusOutput};
-use crate::run::{assign_dir_name, prepare, resolve_fresh, resolve_resume, RunSpec, ScriptSource};
+use crate::run::{
+    assign_dir_name, prepare, resolve_fresh, resolve_resume, PrepareOptions, RunSpec, ScriptSource,
+};
 use loom_workflow_core::contract::backend::AgentBackend;
 use loom_workflow_core::contract::event::AgentEvent;
 use loom_workflow_core::contract::ids::RunId;
@@ -235,6 +237,7 @@ impl LoomWorkflow {
         let registry = self.registry.clone();
         let base_dir = self.base_dir.clone();
         let concurrency = self.concurrency;
+        let exec_limits = self.exec_limits.clone();
         // Open the shared SQLite pool lazily (avoids runtime-in-runtime panics).
         let pool = match &self.pool {
             Some(p) => Some(p.clone()),
@@ -263,9 +266,12 @@ impl LoomWorkflow {
                     registry,
                     &base_dir,
                     &run_ctx,
-                    concurrency,
-                    pool.as_ref(),
-                    working_dir.as_deref(),
+                    PrepareOptions {
+                        max_concurrency: concurrency,
+                        shared_pool: pool.as_ref(),
+                        working_dir_override: working_dir.as_deref(),
+                        exec_limits,
+                    },
                 )
                 .await
                 .map_err(LoomWorkflowError::Other)?;
