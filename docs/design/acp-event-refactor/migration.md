@@ -10,14 +10,14 @@
 | `adapters/result_collector.rs` | 适配 `take_snapshot` 签名 |
 | `adapters/lib.rs` | `mod update_mapper` → `mod session_state` |
 
-> **不改动**：`loom-workflow-core`（`AgentEvent`/`ProgressDelta`/`EventSender`）、`loom-workflow/run.rs`、`cli/.../run.rs`、`daemon/run_session.rs`、`loom-workflow/builder.rs`。
+> **不改动**：`anureo-workflow-core`（`AgentEvent`/`ProgressDelta`/`EventSender`）、`anureo-workflow/run.rs`、`cli/.../run.rs`、`daemon/run_session.rs`、`anureo-workflow/builder.rs`。
 
 ## 迁移步骤
 
 | 步骤 | 内容 | 影响 | 验证 |
 |------|------|------|------|
-| M1 | 新增 `session_state.rs`（`SessionState` + `SessionEffect` + `fold_update` typed）；单测断言 `(state, effects)` | 纯新增，不碰生产路径 | `cargo test -p loom-workflow-adapters session_state` |
-| M2 | `acp_adapter.rs`：`SessionContext` 拆分 + `dispatch`；`on_receive_notification` 改用 `ctx.dispatch` | 生产代码 | `cargo test -p loom-workflow-adapters` |
+| M1 | 新增 `session_state.rs`（`SessionState` + `SessionEffect` + `fold_update` typed）；单测断言 `(state, effects)` | 纯新增，不碰生产路径 | `cargo test -p anureo-workflow-adapters session_state` |
+| M2 | `acp_adapter.rs`：`SessionContext` 拆分 + `dispatch`；`on_receive_notification` 改用 `ctx.dispatch` | 生产代码 | `cargo test -p anureo-workflow-adapters` |
 | M3 | 删除 `update_mapper.rs`，清理 `#[allow(clippy::too_many_arguments)]` | 清理 | `cargo clippy --workspace --all-targets -- -D warnings` |
 | M4 | `result_collector.rs` 适配 `take_snapshot` | 收尾 | `cargo test --workspace` |
 

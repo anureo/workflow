@@ -3,7 +3,7 @@ import { endpoints } from './endpoints'
 import { apiConfig } from './config'
 import { mockApi } from './mock-client'
 import { mcpAdapter } from './mcp-adapter'
-import type { LoomWorkflowAPI } from './types-api'
+import type { AnureoWorkflowAPI } from './types-api'
 import type {
   RunsResponse, RunCheckpoint, AgentEvent, DashboardStats,
   WorkflowSummary, WorkflowDetail, BackendConfig, RunFilters,
@@ -31,7 +31,7 @@ function buildLogParams(req: RunLogsRequest): Record<string, string | number | u
   return params
 }
 
-export const apiClient: LoomWorkflowAPI = {
+export const apiClient: AnureoWorkflowAPI = {
   runs: {
     list(filters?: RunFilters): Promise<RunsResponse> {
       return httpClient.get<RunsResponse>(endpoints.runs.list, { params: buildParams(filters) })
@@ -121,6 +121,6 @@ export const apiClient: LoomWorkflowAPI = {
   },
 }
 
-export function getApi(): LoomWorkflowAPI {
+export function getApi(): AnureoWorkflowAPI {
   return apiConfig.mode === 'live' ? mcpAdapter : mockApi
 }

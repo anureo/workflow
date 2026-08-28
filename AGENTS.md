@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Guidance for AI agents working on the Loom Workflow codebase.
+Guidance for AI agents working on the Anureo Workflow codebase.
 
 ## Project Overview
 
-Loom Workflow is a Lua-based multi-agent orchestration runtime. Users define complex
+Anureo Workflow is a Lua-based multi-agent orchestration runtime. Users define complex
 multi-agent workflows as concise Lua scripts; the runtime handles scheduling,
 concurrency, checkpointing, and progress tracking automatically.
 
@@ -19,17 +19,17 @@ Key capabilities:
 
 | Crate | Description |
 |-------|-------------|
-| `loom-workflow-core` | Core contracts — `AgentBackend` trait, event types, skill model, scheduling, journaling, state management. **Contracts are frozen; breaking changes require a major version bump.** |
-| `loom-workflow-runtime` | Lua orchestration VM with sandboxed script execution and SDK primitives (`agent`, `parallel`, `pipeline`, `converge`). |
-| `loom-workflow-storage` | SQLite-based persistence for runs, events, and checkpoints. |
-| `loom-workflow-adapters` | Backend adapters (ACP/agent-client-protocol, mock implementations). |
-| `loom-workflow-planner` | Natural-language to Lua workflow planner via LLM. |
-| `loom-workflow-skills` | Compiled-in workflow authoring skill for Loom Workflow agents. |
-| `loom-workflow-service` | Unified API surface for CLI, MCP, and library consumers. |
-| `loom-workflow-mcp` | MCP server (stdio JSON-RPC) exposing workflow execution tools. |
-| `loom-workflow-daemon` | Background daemon with WebSocket server for persistent execution. |
-| `loom-workflow-cli` | The main `loom-workflow` CLI binary. |
-| `loom-workflow` | Main library facade providing easy-to-use API. |
+| `anureo-workflow-core` | Core contracts — `AgentBackend` trait, event types, skill model, scheduling, journaling, state management. **Contracts are frozen; breaking changes require a major version bump.** |
+| `anureo-workflow-runtime` | Lua orchestration VM with sandboxed script execution and SDK primitives (`agent`, `parallel`, `pipeline`, `converge`). |
+| `anureo-workflow-storage` | SQLite-based persistence for runs, events, and checkpoints. |
+| `anureo-workflow-adapters` | Backend adapters (ACP/agent-client-protocol, mock implementations). |
+| `anureo-workflow-planner` | Natural-language to Lua workflow planner via LLM. |
+| `anureo-workflow-skills` | Compiled-in workflow authoring skill for Anureo Workflow agents. |
+| `anureo-workflow-service` | Unified API surface for CLI, MCP, and library consumers. |
+| `anureo-workflow-mcp` | MCP server (stdio JSON-RPC) exposing workflow execution tools. |
+| `anureo-workflow-daemon` | Background daemon with WebSocket server for persistent execution. |
+| `anureo-workflow-cli` | The main `anureo-workflow` CLI binary. |
+| `anureo-workflow` | Main library facade providing easy-to-use API. |
 
 ## Build & Development Commands
 
@@ -47,7 +47,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt -- --check
 
 # Run CLI directly (dev)
-cargo run -p loom-workflow-cli -- <command>
+cargo run -p anureo-workflow-cli -- <command>
 ```
 
 ## Testing Conventions
@@ -55,10 +55,10 @@ cargo run -p loom-workflow-cli -- <command>
 - **Integration tests** live in `crates/<crate>/tests/*.rs`.
 - **Unit tests** are inline `#[cfg(test)] mod tests` blocks.
 - Test isolation: `tempfile` for filesystem, `serial_test` for sequential
-  execution, `LOOM_WORKFLOW_HOME=<tempdir>` for daemon PID-file isolation.
-- `MockBackend` (in `loom-workflow-core`, behind `testing` feature) provides
+  execution, `ANUREO_WORKFLOW_HOME=<tempdir>` for daemon PID-file isolation.
+- `MockBackend` (in `anureo-workflow-core`, behind `testing` feature) provides
   deterministic, hermetic test environments.
-- Use `LOOM_WORKFLOW_MOCK_BEHAVIOR=hang|error` to force specific mock behaviors.
+- Use `ANUREO_WORKFLOW_MOCK_BEHAVIOR=hang|error` to force specific mock behaviors.
 
 ## Project Conventions
 
@@ -69,10 +69,10 @@ cargo run -p loom-workflow-cli -- <command>
 ### Logging
 - Structured logging via `tracing` + `tracing-subscriber` (env-filter).
 - **Never use `eprintln!` or `println!` for diagnostics.**
-- Default log file: `~/.loom/logs/loom-workflow.log` (overridable via CLI `--log-file`
+- Default log file: `~/.anureo/logs/anureo-workflow.log` (overridable via CLI `--log-file`
   or config `[log].file`).
 - Daemon background mode (non-`--foreground`) redirects stdout/stderr to
-  `~/.loom/logs/daemon.log`.
+  `~/.anureo/logs/daemon.log`.
 - Logging architecture and troubleshooting: [`docs/dev/logging-and-observability.md`](docs/dev/logging-and-observability.md).
 - Keep these observability planes distinct:
   - `tracing`: program diagnostics, retry/error causes, lifecycle, and performance.
@@ -101,7 +101,7 @@ All I/O flows through Rust host functions exposed to the VM.
 ### Feature Flags
 - `testing` — exposes mock utilities for test consumers.
 - `unstable_end_turn_token_usage` — ACP per-turn token usage tracking, enabled by default
-  through `loom-workflow-adapters`.
+  through `anureo-workflow-adapters`.
 
 ## CI
 

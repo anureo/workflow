@@ -28,7 +28,7 @@
 | `core/contract/event.rs` | `AgentEvent`、`ProgressDelta`、`EventSender`（不变） | — | serde、tokio |
 | `adapters/session_state.rs` | `SessionState`、`SessionEffect`、`fold_update` | **纯** | agent_client_protocol schema（不碰 tokio） |
 | `adapters/acp_adapter.rs` | `SessionContext`、`dispatch`、`drive_connection` | **副作用层** | session_state + EventSender + tokio |
-| `loom-workflow/run.rs` | journal forwarder（不变） | 消费侧 | `subscribe()`(broadcast) |
+| `anureo-workflow/run.rs` | journal forwarder（不变） | 消费侧 | `subscribe()`(broadcast) |
 | `cli/.../run.rs` | renderer（不变） | 消费侧 | `subscribe()`(broadcast) |
 | `daemon/run_session.rs` | WS 转发（不变） | 消费侧 | `subscribe()`(broadcast) |
 

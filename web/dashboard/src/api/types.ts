@@ -1,8 +1,8 @@
 // ============================================================================
-// Loom Workflow Dashboard API — Protocol Type Definitions
+// Anureo Workflow Dashboard API — Protocol Type Definitions
 //
-// All types mirror the Rust serde serialization in the loom-workflow-daemon and
-// loom-workflow-core crates.  Tag names, casing and optionality are kept in sync
+// All types mirror the Rust serde serialization in the anureo-workflow-daemon and
+// anureo-workflow-core crates.  Tag names, casing and optionality are kept in sync
 // with the #[serde(...)] attributes on the Rust side.
 // ============================================================================
 
@@ -533,13 +533,13 @@ export interface ReadResourceResult {
 // Errors
 // ============================================================================
 
-export class LoomWorkflowWsError extends Error {
+export class AnureoWorkflowWsError extends Error {
   readonly code: string;
   readonly cause?: unknown;
 
   constructor(message: string, code: string, cause?: unknown) {
     super(message);
-    this.name = 'Loom WorkflowWsError';
+    this.name = 'Anureo WorkflowWsError';
     this.code = code;
     if (cause !== undefined) this.cause = cause;
   }

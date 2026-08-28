@@ -20,7 +20,7 @@ export function TopNav() {
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15">
             <span className="text-base font-bold text-primary font-display">L</span>
           </div>
-          <span className="hidden text-base font-semibold tracking-tight font-display sm:inline">Loom Workflow</span>
+          <span className="hidden text-base font-semibold tracking-tight font-display sm:inline">Anureo Workflow</span>
         </div>
         <nav className="hidden items-center gap-1 md:flex">
           {navItems.map(({ path, label, icon: Icon, end }) => (

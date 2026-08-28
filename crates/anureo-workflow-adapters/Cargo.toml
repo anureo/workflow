@@ -1,0 +1,30 @@
+[package]
+name = "anureo-workflow-adapters"
+version = { workspace = true }
+edition = "2021"
+description = "ACP backend adapter for AnureoWorkflow"
+license = "MIT"
+repository = "https://github.com/anureo/workflow"
+keywords = ["anureo-workflow", "agent", "orchestration", "acp"]
+categories = ["api-bindings", "asynchronous"]
+
+[features]
+default = ["unstable_end_turn_token_usage"]
+unstable_end_turn_token_usage = ["agent-client-protocol/unstable_end_turn_token_usage"]
+
+[dependencies]
+anureo-workflow-core = { path = "../anureo-workflow-core", version = "0.5" }
+anureo-workflow-skills = { path = "../anureo-workflow-skills", version = "0.5" }
+agent-client-protocol = { version = "0.14", features = ["unstable_auth_methods"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+tempfile = "3"
+
+

@@ -1,10 +1,10 @@
 --------------------------------------------
--- Goal: Analyze, modify, and verify Loom Workflow code for a user request
+-- Goal: Analyze, modify, and verify Anureo Workflow code for a user request
 -- Arch:
 --   plan ==> implement ==> verify ==> review ==> report
 -- Flow: request -> evidence-backed plan -> patch -> tests -> review
 --------------------------------------------
--- 按用户需求安全地分析、修改并验证 Loom Workflow 代码。
+-- 按用户需求安全地分析、修改并验证 Anureo Workflow 代码。
 --
 -- 参数：
 --   args.task         必填，代码修改需求
@@ -33,7 +33,7 @@ function main()
     local task = (args and args.task) or ""
     local scope = (args and args.scope) or "未指定；根据需求和源码判断最小范围"
     if task == "" then
-        report({ error = "args.task is required", usage = "loom-workflow run workflows/modify-code.lua --args '{\"task\":\"...\"}'" })
+        report({ error = "args.task is required", usage = "anureo-workflow run workflows/modify-code.lua --args '{\"task\":\"...\"}'" })
         return
     end
 
@@ -41,7 +41,7 @@ function main()
     local plan = agent({
         name = "code-change-plan",
         description = "分析代码修改需求并制定计划",
-        prompt = "你是 Loom Workflow 项目的高级 Rust 工程师。只读检查 C:\\Users\\heycj\\dev\\loom-workflow，不要修改文件。\n\n"
+        prompt = "你是 Anureo Workflow 项目的高级 Rust 工程师。只读检查 C:\\Users\\heycj\\dev\\anureo-workflow，不要修改文件。\n\n"
             .. "用户需求：\n" .. task .. "\n\n"
             .. "允许/优先范围：" .. scope .. "\n\n"
             .. "使用 rg、git status、git diff、Get-Content 和必要的 cargo metadata 定位真实实现。输出：\n"
@@ -61,7 +61,7 @@ function main()
     local implementation = agent({
         name = "code-change-implement",
         description = "实施代码修改",
-        prompt = "你是 Loom Workflow 项目的唯一实现 agent。请在 C:\\Users\\heycj\\dev\\loom-workflow 中实施下面的用户需求。\n\n"
+        prompt = "你是 Anureo Workflow 项目的唯一实现 agent。请在 C:\\Users\\heycj\\dev\\anureo-workflow 中实施下面的用户需求。\n\n"
             .. "用户需求：\n" .. task .. "\n\n"
             .. "修改范围：" .. scope .. "\n\n"
             .. "只读实施计划：\n" .. text_of(plan) .. "\n\n"
@@ -83,7 +83,7 @@ function main()
     local verification = agent({
         name = "code-change-verify",
         description = "验证代码修改并修复问题",
-        prompt = "请验证当前 C:\\Users\\heycj\\dev\\loom-workflow 中刚完成的代码修改。\n\n"
+        prompt = "请验证当前 C:\\Users\\heycj\\dev\\anureo-workflow 中刚完成的代码修改。\n\n"
             .. "用户需求：\n" .. task .. "\n\n"
             .. "实施摘要：\n" .. text_of(implementation) .. "\n\n"
             .. "先查看 git diff 和相关源码，再运行与改动匹配的最小测试（必要时 cargo fmt --check、cargo check、cargo test 或对应 CLI/Lua 校验）。检查错误处理、边界条件、异步/并发行为、兼容性和测试覆盖。发现明确问题时直接修复并重新验证；不要扩大需求范围，不要提交。最后输出测试命令、结果和剩余风险。",
@@ -93,7 +93,7 @@ function main()
     local review = agent({
         name = "code-change-review",
         description = "复查最终 diff 和交付结果",
-        prompt = "请作为最终 reviewer 检查 Loom Workflow 当前工作树。只做必要的小修复，不要提交。\n\n"
+        prompt = "请作为最终 reviewer 检查 Anureo Workflow 当前工作树。只做必要的小修复，不要提交。\n\n"
             .. "用户需求：\n" .. task .. "\n\n"
             .. "计划：\n" .. text_of(plan) .. "\n\n"
             .. "实现摘要：\n" .. text_of(implementation) .. "\n\n"

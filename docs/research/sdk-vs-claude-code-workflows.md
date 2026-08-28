@@ -1,13 +1,13 @@
-# Loom Workflow Lua SDK vs Claude Code Dynamic Workflows 对比
+# Anureo Workflow Lua SDK vs Claude Code Dynamic Workflows 对比
 
 > 整理日期：2026-06-08  
-> 参考来源：[Claude Code 官方文档](https://code.claude.com/docs/en/workflows)、[Loom Workflow SDK 参考](../sdk-reference.md)
+> 参考来源：[Claude Code 官方文档](https://code.claude.com/docs/en/workflows)、[Anureo Workflow SDK 参考](../sdk-reference.md)
 
 ---
 
 ## 基本信息
 
-| 维度 | Loom Workflow | Claude Code |
+| 维度 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 脚本语言 | Lua | JavaScript (ES2022+) |
 | 脚本来源 | 用户手写 | Claude 自动生成，也可手写 |
@@ -20,17 +20,17 @@
 
 ## 原语总览
 
-| 原语 | Loom Workflow | Claude Code | 备注 |
+| 原语 | Anureo Workflow | Claude Code | 备注 |
 |---|---|---|---|
 | `agent()` | ✅ | ✅ | 签名与返回值有差异 |
 | `parallel()` | ✅ | ✅ | API 形态不同 |
 | `pipeline()` | ✅ | ✅ | 返回值结构不同 |
-| `converge()` | ✅ | ❌ | Loom Workflow 独有 |
+| `converge()` | ✅ | ❌ | Anureo Workflow 独有 |
 | `workflow()` | ✅ | ✅ | 引用方式不同 |
-| `phase()` | ✅ | ✅ | Loom Workflow 多 `planned` 参数 |
-| `log()` | ✅ | ✅ | Loom Workflow 多 `level` 参数 |
+| `phase()` | ✅ | ✅ | Anureo Workflow 多 `planned` 参数 |
+| `log()` | ✅ | ✅ | Anureo Workflow 多 `level` 参数 |
 | `budget()` | ✅ 函数（设置限制） | ✅ 只读对象（查询 token） | 语义完全不同 |
-| `report()` | ✅ | ❌ | Loom Workflow 独有，用 `return` 替代 |
+| `report()` | ✅ | ❌ | Anureo Workflow 独有，用 `return` 替代 |
 | JSON 工具 | `json.encode/decode` | 原生 `JSON.stringify/parse` | — |
 
 ---
@@ -39,7 +39,7 @@
 
 ### `agent()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `agent({prompt, model, schema})` | `agent(prompt, {label, phase, schema, model, isolation, agentType})` |
 | 返回值 | `{status, output, tokens, findings}` | 文本字符串，或 schema 约束下的对象 |
@@ -49,13 +49,13 @@
 | worktree 隔离 | ❌ | ✅ `isolation: "worktree"` |
 | 自定义 agent 类型 | ❌ | ✅ `agentType: "Explore"` 等 |
 
-Loom Workflow 返回结构更丰富，便于在脚本内做细粒度的状态判断和 token 统计；Claude Code 更简洁，但增加了 worktree 隔离和自定义 agent 类型两个功能。
+Anureo Workflow 返回结构更丰富，便于在脚本内做细粒度的状态判断和 token 统计；Claude Code 更简洁，但增加了 worktree 隔离和自定义 agent 类型两个功能。
 
 ---
 
 ### `parallel()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `parallel(items, mapFn)` | `parallel(thunks[])` |
 | 调用形态 | items 数组 + 映射函数 | 零参函数（thunk）数组 |
@@ -63,7 +63,7 @@ Loom Workflow 返回结构更丰富，便于在脚本内做细粒度的状态判
 | 语义 | 栅栏同步（barrier） | 栅栏同步（barrier） |
 
 ```lua
--- Loom Workflow
+-- Anureo Workflow
 parallel(files, function(f) return {prompt = "审查 " .. f} end)
 ```
 
@@ -72,13 +72,13 @@ parallel(files, function(f) return {prompt = "审查 " .. f} end)
 parallel(files.map(f => () => agent(`审查 ${f}`)))
 ```
 
-Claude Code 的 thunk 设计更灵活，可在 thunk 内写任意逻辑；Loom Workflow 的 `mapFn` 写法更简洁。
+Claude Code 的 thunk 设计更灵活，可在 thunk 内写任意逻辑；Anureo Workflow 的 `mapFn` 写法更简洁。
 
 ---
 
 ### `pipeline()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `pipeline(items, stages[])` | `pipeline(items, stage1, stage2, ...)` |
 | 阶段定义 | `{name, handler}` table | 裸函数，可变参数 |
@@ -86,13 +86,13 @@ Claude Code 的 thunk 设计更灵活，可在 thunk 内写任意逻辑；Loom W
 | 返回值 | `{ok, failed, total_stages, total_elapsed_ms, items}` | `any[]` 每 item 最终结果 |
 | 阶段命名 | ✅ 必须有 `name` 字段 | ❌ 无，靠 `opts.phase` 分组 |
 
-Loom Workflow 返回聚合统计（ok/failed/elapsed），监控友好；Claude Code 的 handler 额外提供 `originalItem` 和 `index`，后置阶段引用原始数据时更方便。
+Anureo Workflow 返回聚合统计（ok/failed/elapsed），监控友好；Claude Code 的 handler 额外提供 `originalItem` 和 `index`，后置阶段引用原始数据时更方便。
 
 ---
 
-### `converge()` — Loom Workflow 独有
+### `converge()` — Anureo Workflow 独有
 
-Claude Code **没有**此原语。Loom Workflow 内置了完整的对抗性收敛验证循环：
+Claude Code **没有**此原语。Anureo Workflow 内置了完整的对抗性收敛验证循环：
 
 ```
 producers → findings → adversaries 投票 → surviving findings → 下一轮
@@ -117,7 +117,7 @@ producers → findings → adversaries 投票 → surviving findings → 下一�
 
 ### `workflow()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `workflow(path, args?)` | `workflow(nameOrRef, args?)` |
 | 引用方式 | 文件路径（`~/workflows/x.lua`） | 名称字符串或 `{scriptPath: "..."}` |
@@ -129,7 +129,7 @@ producers → findings → adversaries 投票 → surviving findings → 下一�
 
 ### `phase()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `phase(name, planned?)` | `phase(title)` |
 | `planned` 参数 | ✅ 预报 agent 数，UI 显示 "2/5" 进度 | ❌ 无 |
@@ -140,7 +140,7 @@ producers → findings → adversaries 投票 → surviving findings → 下一�
 
 ### `log()`
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 签名 | `log(msg, level?)` | `log(msg)` |
 | level 支持 | ✅ `"info"/"warn"/"error"` | ❌ 无 |
@@ -151,7 +151,7 @@ producers → findings → adversaries 投票 → surviving findings → 下一�
 
 两者语义**完全不同**：
 
-| 对比项 | Loom Workflow | Claude Code |
+| 对比项 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 类型 | 函数，**设置**时间/轮次上限 | 只读对象，**查询** token 用量 |
 | 签名 | `budget(time_ms?, rounds?)` | `budget.total` / `budget.spent()` / `budget.remaining()` |
@@ -159,7 +159,7 @@ producers → findings → adversaries 投票 → surviving findings → 下一�
 | 典型用途 | 防止 converge 无限运行 | 动态调整 agent 规模 |
 
 ```lua
--- Loom Workflow：限制最多 2 分钟或 5 轮
+-- Anureo Workflow：限制最多 2 分钟或 5 轮
 budget(120000, 5)
 ```
 
@@ -172,9 +172,9 @@ while (budget.total && budget.remaining() > 50_000) {
 
 ---
 
-### `report()` — Loom Workflow 独有
+### `report()` — Anureo Workflow 独有
 
-Loom Workflow 用 `report(value)` 显式设置工作流的最终输出，整个工作流只调用一次。
+Anureo Workflow 用 `report(value)` 显式设置工作流的最终输出，整个工作流只调用一次。
 
 Claude Code 没有此函数，等效方式是在脚本末尾使用 `return` 语句，或依赖最后一个 agent 的文本输出作为结果。
 
@@ -182,7 +182,7 @@ Claude Code 没有此函数，等效方式是在脚本末尾使用 `return` 语�
 
 ## 沙箱限制对比
 
-| 限制类型 | Loom Workflow | Claude Code |
+| 限制类型 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 文件系统 | ❌ `io` 被屏蔽 | ❌ 脚本本身不可访问，由 agent 代操作 |
 | 系统调用 | ❌ `os` 被屏蔽 | ❌ 同上 |
@@ -195,7 +195,7 @@ Claude Code 没有此函数，等效方式是在脚本末尾使用 `return` 语�
 
 ## 功能差异汇总
 
-| 能力 | Loom Workflow | Claude Code |
+| 能力 | Anureo Workflow | Claude Code |
 |---|---|---|
 | 对抗性收敛（`converge`） | ✅ 内置原语 | ❌ 需手写 |
 | agent 返回 status/tokens/findings | ✅ | ❌ |
@@ -209,6 +209,6 @@ Claude Code 没有此函数，等效方式是在脚本末尾使用 `return` 语�
 | pipeline handler 拿到 originalItem/index | ❌ | ✅ |
 | 脚本语言表达力 | Lua（轻量，沙箱友好） | JS（表达力强，生态广） |
 
-**Loom Workflow 的优势**：监控粒度更细（tokens/status/planned/log level）、内置 `converge` 原语省去手写对抗验证循环、`budget` 直接限制时间和轮次。
+**Anureo Workflow 的优势**：监控粒度更细（tokens/status/planned/log level）、内置 `converge` 原语省去手写对抗验证循环、`budget` 直接限制时间和轮次。
 
 **Claude Code 的优势**：worktree 隔离保证并行写文件无冲突、agentType 复用专用 agent、token-aware 动态决策工作量、JS 的表达能力更适合复杂控制流。

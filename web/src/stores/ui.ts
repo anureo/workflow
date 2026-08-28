@@ -21,7 +21,7 @@ interface UIState {
 
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'dark'
-  const saved = window.localStorage.getItem('loom-workflow-theme') ?? window.localStorage.getItem('maestro-theme')
+  const saved = window.localStorage.getItem('anureo-workflow-theme') ?? window.localStorage.getItem('maestro-theme')
   if (saved === 'light' || saved === 'dark') return saved
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
@@ -56,13 +56,13 @@ export const useUIStore = create<UIState>((set) => ({
   setRunDetailShowMetrics: (show) => set({ runDetailShowMetrics: show }),
   setTheme: (theme) => {
     applyTheme(theme)
-    window.localStorage.setItem('loom-workflow-theme', theme)
+    window.localStorage.setItem('anureo-workflow-theme', theme)
     set({ theme })
   },
   toggleTheme: () => set((state) => {
     const theme = state.theme === 'dark' ? 'light' : 'dark'
     applyTheme(theme)
-    window.localStorage.setItem('loom-workflow-theme', theme)
+    window.localStorage.setItem('anureo-workflow-theme', theme)
     return { theme }
   }),
 }))

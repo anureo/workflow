@@ -1,0 +1,16 @@
+[package]
+name = "anureo-workflow-skills"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+keywords = ["anureo-workflow", "agent", "orchestration", "skill"]
+categories = ["asynchronous"]
+description = "Compiled-in workflow authoring skill for AnureoWorkflow agents"
+
+[dependencies]
+anureo-workflow-core = { path = "../anureo-workflow-core", version = "0.5" }
+const_format = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

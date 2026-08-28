@@ -1,12 +1,12 @@
 # Checkpoint 状态持久化与恢复
 
-> RunCheckpoint 是 Loom Workflow 工作流运行时的**全量状态快照**，持久化到磁盘 checkpoint.json。它是 --resume 的唯一数据源，同时也是终态 run 的快速查询路径。
+> RunCheckpoint 是 Anureo Workflow 工作流运行时的**全量状态快照**，持久化到磁盘 checkpoint.json。它是 --resume 的唯一数据源，同时也是终态 run 的快速查询路径。
 
-源码: crates/loom-workflow-core/src/state.rs | crates/loom-workflow-core/src/journal.rs | crates/loom-workflow-service/src/run.rs | crates/loom-workflow-service/src/query.rs
+源码: crates/anureo-workflow-core/src/state.rs | crates/anureo-workflow-core/src/journal.rs | crates/anureo-workflow-service/src/run.rs | crates/anureo-workflow-service/src/query.rs
 
 ## 1. 磁盘布局
 
-每个 run 在 .loom/runs/<run_dir_name>/ 下维护三个文件:
+每个 run 在 .anureo/runs/<run_dir_name>/ 下维护三个文件:
 
 - checkpoint.json - 全量状态快照 (JSON pretty-print), 每次 agent 事件到达 RunStore 时增量更新并原子写入 (temp + rename)
 - events.jsonl - AgentEvent 追加写日志, 只追加不覆写; resume 时新事件继续追加到同一文件
@@ -206,7 +206,7 @@ save_checkpoint(checkpoint)
 
 ### 3.6 路径 ⑤: 取消写入 (cancel)
 
-**触发**: 用户调用 `loom-workflow cancel` 或 MCP server 调用 `cancel_run()`
+**触发**: 用户调用 `anureo-workflow cancel` 或 MCP server 调用 `cancel_run()`
 
 **流程** (state.rs:525):
 ```
@@ -227,7 +227,7 @@ cancel()
   └─ 7. fs::write("checkpoint.json", content)   ← 直接写入, 非原子!
 ```
 
-**跨进程安全**: 当 MCP server 进程调用 `cancel()` 时, 内存缓存为空 (因为 `init_run` 在 `loom-workflow run` 进程中执行)。`cancel()` 会从磁盘加载 checkpoint, 修改 status, 再写回。
+**跨进程安全**: 当 MCP server 进程调用 `cancel()` 时, 内存缓存为空 (因为 `init_run` 在 `anureo-workflow run` 进程中执行)。`cancel()` 会从磁盘加载 checkpoint, 修改 status, 再写回。
 
 **非原子写入**: 与 `upsert_agent_result` 相同, 使用 `fs::write` 直接覆写。
 
@@ -373,7 +373,7 @@ JournalStore 实现 JournalCallback trait, scheduler 在每个 agent 完成后�
 
 ### 6.1 概览
 
-loom-workflow run --resume <run_dir_name> 的完整路径:
+anureo-workflow run --resume <run_dir_name> 的完整路径:
 1. check_resumable(dir_name, base_dir) - 只读 status 字段, 返回 CanResume/NotFound/NotResumable
 2. resolve_resume(dir_name, base_dir) - 读 checkpoint.json + workflow.lua, 返回 RunSpec
 3. prepare(spec, ...) - 构建运行时: JournalStore::open(run_id), 注入 completed_spans, 启动事件转发器
@@ -444,7 +444,7 @@ resume 时注入已完成的 phase spans: 从 checkpoint.completed_spans 提取 
 | get_events(dir, base) | 磁盘 | 回放 events.jsonl |
 | get_logs(dir, base, limit) | 磁盘 | get_events() + JSON 序列化, 可限条数 |
 
-跨进程安全: 所有查询函数直接读磁盘 checkpoint.json, 不依赖 RunStore 内存缓存。这使得 MCP server 可以查询由 loom-workflow run 创建的 run, 反之亦然。
+跨进程安全: 所有查询函数直接读磁盘 checkpoint.json, 不依赖 RunStore 内存缓存。这使得 MCP server 可以查询由 anureo-workflow run 创建的 run, 反之亦然。
 
 ## 8. 垃圾回收
 

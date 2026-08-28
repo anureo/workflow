@@ -1,7 +1,7 @@
 {
-  "name": "@loom-workflow/dashboard-api",
+  "name": "@anureo-workflow/dashboard-api",
   "version": "0.4.6",
-  "description": "WebSocket client and API infrastructure for the Loom Workflow Web Dashboard",
+  "description": "WebSocket client and API infrastructure for the Anureo Workflow Web Dashboard",
   "type": "module",
   "main": "src/api/index.ts",
   "types": "src/api/index.ts",

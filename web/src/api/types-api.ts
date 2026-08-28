@@ -54,7 +54,7 @@ export interface BackendAPI {
   delete(id: string): Promise<DeleteBackendResponse>
 }
 
-export interface LoomWorkflowAPI {
+export interface AnureoWorkflowAPI {
   runs: RunAPI
   stats: StatsAPI
   system: SystemAPI

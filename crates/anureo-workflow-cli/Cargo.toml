@@ -1,0 +1,61 @@
+[package]
+name = "anureo-workflow-cli"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+keywords = ["anureo-workflow", "agent", "orchestration", "cli", "lua"]
+categories = ["command-line-utilities", "asynchronous"]
+description = "AnureoWorkflow CLI — multi-agent orchestration runtime"
+
+[[bin]]
+name = "anureo-workflow"
+path = "src/main.rs"
+
+[[bin]]
+name = "fake_acp"
+path = "src/bin/fake_acp.rs"
+
+[features]
+testing = ["anureo-workflow/testing"]
+unstable_end_turn_token_usage = ["anureo-workflow/unstable_end_turn_token_usage"]
+
+[dependencies]
+anureo-workflow = { path = "../anureo-workflow", version = "0.5", features = ["testing"] }
+anureo-workflow-core = { path = "../anureo-workflow-core", version = "0.5" }
+anureo-workflow-mcp = { path = "../anureo-workflow-mcp", version = "0.5" }
+anureo-workflow-daemon = { path = "../anureo-workflow-daemon", version = "0.5" }
+anureo-workflow-skills = { path = "../anureo-workflow-skills", version = "0.5" }
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+indicatif = "0.17"
+console = "0.15"
+dirs = "5"
+toml = "0.8"
+uuid = { version = "1", features = ["v7", "serde"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+agent-client-protocol = { version = "0.14", features = ["unstable_end_turn_token_usage"] }
+jsonschema = "0.18"
+rmcp = { version = "0.6", features = ["server", "macros", "transport-io"] }
+schemars = "0.8"
+async-trait = "0.1"
+blake3 = "1"
+futures = "0.3"
+dashmap = "6"
+mlua = { version = "0.10", features = ["lua54", "vendored", "async", "serialize", "send"] }
+thiserror = "1"
+which = "6"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+serial_test = "3"
+

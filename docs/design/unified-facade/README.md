@@ -1,9 +1,9 @@
-# 统一 Facade 层：loom-workflow-cli / loom-workflow-mcp / Loom
+# 统一 Facade 层：anureo-workflow-cli / anureo-workflow-mcp / Loom
 
 > **状态**: 设计稿（v2 — 修正依赖倒置）
-> **目标**: 修复 `loom-workflow → loom-workflow-service` 依赖倒置，将 `WorkflowServiceImpl` 归入 `loom-workflow-service`，让 CLI、MCP、Loom 共用同一个 Service facade。
+> **目标**: 修复 `anureo-workflow → anureo-workflow-service` 依赖倒置，将 `WorkflowServiceImpl` 归入 `anureo-workflow-service`，让 CLI、MCP、Loom 共用同一个 Service facade。
 
-**概述**：当前 `loom-workflow`（引擎）反向依赖 `loom-workflow-service`（应为上层），根因是 `query.rs` / `params.rs` / `phases.rs` / `json_to_lua.rs` / `run.rs` 这些本属底层的模块被放在了 `loom-workflow-service` 中。本方案将这些模块下沉到 `loom-workflow-core` / `loom-workflow`，消除依赖倒置。此后 `loom-workflow-service` 可以正常依赖 `loom-workflow`，`WorkflowServiceImpl` 归入 `loom-workflow-service`，三个调用者（CLI / MCP / Loom）通过 `WorkflowService` trait 统一调用。涉及两个仓库（loom-workflow + loom），分 14 步实施。
+**概述**：当前 `anureo-workflow`（引擎）反向依赖 `anureo-workflow-service`（应为上层），根因是 `query.rs` / `params.rs` / `phases.rs` / `json_to_lua.rs` / `run.rs` 这些本属底层的模块被放在了 `anureo-workflow-service` 中。本方案将这些模块下沉到 `anureo-workflow-core` / `anureo-workflow`，消除依赖倒置。此后 `anureo-workflow-service` 可以正常依赖 `anureo-workflow`，`WorkflowServiceImpl` 归入 `anureo-workflow-service`，三个调用者（CLI / MCP / Loom）通过 `WorkflowService` trait 统一调用。涉及两个仓库（anureo-workflow + loom），分 14 步实施。
 
 ## 目录
 

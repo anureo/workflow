@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Loom Workflow Web E2E Test Runner
+# Anureo Workflow Web E2E Test Runner
 #   Builds the daemon (if needed), starts it + Vite, runs Playwright tests,
 #   and cleans up on exit.
 #   Usage: bash scripts/e2e-setup.sh [grep_filter]
@@ -13,7 +13,7 @@ WEB_DIR="$ROOT_DIR/web"
 
 DAEMON_PORT=7878
 DAEMON_URL="http://127.0.0.1:$DAEMON_PORT"
-DAEMON_BIN="target/debug/loom-workflow"
+DAEMON_BIN="target/debug/anureo-workflow"
 
 VITE_PORT=5173
 VITE_URL="http://127.0.0.1:$VITE_PORT"
@@ -58,7 +58,7 @@ cleanup() {
         fi
     fi
 
-    # Also try `loom-workflow daemon stop` as a belt-and-suspenders measure
+    # Also try `anureo-workflow daemon stop` as a belt-and-suspenders measure
     "$ROOT_DIR/$DAEMON_BIN" daemon stop 2>/dev/null || true
 
     info "Cleanup complete."
@@ -72,7 +72,7 @@ if [ -x "$ROOT_DIR/$DAEMON_BIN" ]; then
     ok "Daemon binary already exists at $DAEMON_BIN"
 else
     info "Building daemon binary..."
-    (cd "$ROOT_DIR" && cargo build --bin loom-workflow)
+    (cd "$ROOT_DIR" && cargo build --bin anureo-workflow)
     ok "Daemon binary built at $DAEMON_BIN"
 fi
 

@@ -1,14 +1,14 @@
 # Logging and Observability Architecture
 
 > **Status**: Draft — architecture reference and troubleshooting guide
-> **Related code**: `crates/loom-workflow-cli/src/logging.rs`, `crates/loom-workflow-adapters/src/acp_adapter.rs`, `crates/loom-workflow-adapters/src/update_mapper.rs`, `crates/loom-workflow-storage/src/writer.rs`
+> **Related code**: `crates/anureo-workflow-cli/src/logging.rs`, `crates/anureo-workflow-adapters/src/acp_adapter.rs`, `crates/anureo-workflow-adapters/src/update_mapper.rs`, `crates/anureo-workflow-storage/src/writer.rs`
 > **Cross references**: [program-logging.md](../design/program-logging.md), [daemon-architecture.md](../design/daemon-architecture.md), [backend-command.md](../design/backend-command.md), [architecture.md](../architecture.md)
 
 ---
 
 ## 1. Background and Problem
 
-Loom Workflow handles four different kinds of operational data: program diagnostics, workflow lifecycle events, persisted state, and raw ACP protocol messages. They may all be called “logs,” but they have different purposes and reliability boundaries.
+Anureo Workflow handles four different kinds of operational data: program diagnostics, workflow lifecycle events, persisted state, and raw ACP protocol messages. They may all be called “logs,” but they have different purposes and reliability boundaries.
 
 Without this distinction, several misleading conclusions are easy to draw:
 
@@ -79,18 +79,18 @@ ACP observe   = What did the external agent send over the protocol?
 
 ### 4.2 Outputs and Levels
 
-The CLI subscriber is implemented in `crates/loom-workflow-cli/src/logging.rs`.
+The CLI subscriber is implemented in `crates/anureo-workflow-cli/src/logging.rs`.
 
 Default program log:
 
 ```text
-~/.loom/logs/loom-workflow.log
+~/.anureo/logs/anureo-workflow.log
 ```
 
 Background daemon log:
 
 ```text
-~/.loom/logs/daemon.log
+~/.anureo/logs/daemon.log
 ```
 
 Log-level precedence:
@@ -132,7 +132,7 @@ ACP sessions run on a separate blocking/current-thread runtime. Tracing span con
 
 ## 5. Workflow Events: `AgentEvent`
 
-Events are defined in `crates/loom-workflow-core/src/contract/event.rs` and distributed through `tokio::sync::broadcast`.
+Events are defined in `crates/anureo-workflow-core/src/contract/event.rs` and distributed through `tokio::sync::broadcast`.
 
 | Category | Events | Purpose |
 |------|------|------|
@@ -198,7 +198,7 @@ This is an intentional performance and sensitive-data boundary, but it means ACP
 
 ### 7.1 Request Direction
 
-`AcpRequest` represents requests sent from Loom Workflow to the ACP backend:
+`AcpRequest` represents requests sent from Anureo Workflow to the ACP backend:
 
 ```text
 initialize
@@ -300,14 +300,14 @@ This is the authoritative source for per-turn input/output usage. If the backend
 Temporary PowerShell configuration:
 
 ```powershell
-$env:RUST_LOG = "loom_workflow_adapters=debug,loom_workflow_core=debug,loom_workflow_service=debug"
-loom-workflow mcp serve
+$env:RUST_LOG = "anureo_workflow_adapters=debug,anureo_workflow_core=debug,anureo_workflow_service=debug"
+anureo-workflow mcp serve
 ```
 
 To inspect every `session/update` type:
 
 ```powershell
-$env:RUST_LOG = "loom_workflow_adapters=trace"
+$env:RUST_LOG = "anureo_workflow_adapters=trace"
 ```
 
 The current trace output primarily records update kinds. To verify the complete `PromptResponse.usage`, add a structured `usage=?pr.usage` log or introduce an `AcpResponse` event.
@@ -370,11 +370,11 @@ MCP and Web query structured state; they should not parse text logs. Text logs a
 
 | File | Responsibility |
 |------|------|
-| `crates/loom-workflow-cli/src/logging.rs` | Tracing subscriber and log files |
-| `crates/loom-workflow-cli/src/main.rs` | Log flags and initialization entry point |
-| `crates/loom-workflow-adapters/src/acp_adapter.rs` | ACP session lifecycle, requests, and final response |
-| `crates/loom-workflow-adapters/src/update_mapper.rs` | Projection from ACP `session/update` to structured events |
-| `crates/loom-workflow-core/src/contract/event.rs` | `AgentEvent` and `ProgressDelta` contracts |
-| `crates/loom-workflow-storage/src/writer.rs` | Event-to-SQLite persistence projection |
-| `crates/loom-workflow-service/src/service.rs` | Status/event queries and phase aggregation |
-| `crates/loom-workflow-daemon/src/autostart.rs` | Background daemon log redirection |
+| `crates/anureo-workflow-cli/src/logging.rs` | Tracing subscriber and log files |
+| `crates/anureo-workflow-cli/src/main.rs` | Log flags and initialization entry point |
+| `crates/anureo-workflow-adapters/src/acp_adapter.rs` | ACP session lifecycle, requests, and final response |
+| `crates/anureo-workflow-adapters/src/update_mapper.rs` | Projection from ACP `session/update` to structured events |
+| `crates/anureo-workflow-core/src/contract/event.rs` | `AgentEvent` and `ProgressDelta` contracts |
+| `crates/anureo-workflow-storage/src/writer.rs` | Event-to-SQLite persistence projection |
+| `crates/anureo-workflow-service/src/service.rs` | Status/event queries and phase aggregation |
+| `crates/anureo-workflow-daemon/src/autostart.rs` | Background daemon log redirection |

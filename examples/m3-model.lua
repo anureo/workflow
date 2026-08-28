@@ -1,5 +1,5 @@
 -- m3-model.lua - agent primitive with model = "MiniMax-M3" (minimal example)
--- cargo run --bin loom-workflow -- run --workflow examples/m3-model.lua --backend mock
+-- cargo run --bin anureo-workflow -- run --workflow examples/m3-model.lua --backend mock
 
 meta = {
     reasoning = "Demonstrates agent({ model = ... }) field; mock backend so no real LLM call is needed.",

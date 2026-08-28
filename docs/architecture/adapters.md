@@ -1,6 +1,6 @@
 # adapters 模块架构
 
-> **OpenCode ACP 后端（P0-A）。** 把 `opencode acp` 子进程驱动为一个 `AgentBackend`：作为 ACP **客户端**完成一次性会话，将流式更新映射成 Loom Workflow 进度事件，最后收集结构化结果。
+> **OpenCode ACP 后端（P0-A）。** 把 `opencode acp` 子进程驱动为一个 `AgentBackend`：作为 ACP **客户端**完成一次性会话，将流式更新映射成 Anureo Workflow 进度事件，最后收集结构化结果。
 
 源码：[`src/adapters/`](../../src/adapters/) ｜ 公开 API：[`src/adapters/mod.rs`](../../src/adapters/mod.rs)
 
@@ -8,7 +8,7 @@
 
 ## 1. 职责与边界
 
-`adapters` 是 `core` 的 `AgentBackend` trait 的**真实实现**（与之相对的是 core 里的 `MockBackend` 测试实现）。它把 Loom Workflow 的 `AgentTask` 翻译成一次完整的 [ACP](https://agentclientprotocol.com)（Agent Client Protocol）会话，再把会话结果翻译回 `AgentResult`。
+`adapters` 是 `core` 的 `AgentBackend` trait 的**真实实现**（与之相对的是 core 里的 `MockBackend` 测试实现）。它把 Anureo Workflow 的 `AgentTask` 翻译成一次完整的 [ACP](https://agentclientprotocol.com)（Agent Client Protocol）会话，再把会话结果翻译回 `AgentResult`。
 
 ```
    Scheduler ──run(task, ctx)──► AcpAdapter ──spawn──► `opencode acp` 子进程
@@ -31,7 +31,7 @@
 | 文件 | 职责 |
 |------|------|
 | [`acp_adapter.rs`](../../src/adapters/acp_adapter.rs) | `AcpConfig` + `AcpAdapter`；一次性会话生命周期 `run_acp_session` |
-| [`update_mapper.rs`](../../src/adapters/update_mapper.rs) | ACP `SessionUpdate` → Loom Workflow `ProgressDelta`；累积 message 文本与 token |
+| [`update_mapper.rs`](../../src/adapters/update_mapper.rs) | ACP `SessionUpdate` → Anureo Workflow `ProgressDelta`；累积 message 文本与 token |
 | [`permission.rs`](../../src/adapters/permission.rs) | 非交互 `request_permission` 自动决策（纯逻辑 + 单测） |
 | [`result_collector.rs`](../../src/adapters/result_collector.rs) | stop_reason + message → `AgentResult`（findings 文本回退解析） |
 
@@ -141,9 +141,9 @@ output = findings 非空 ? findings 的 JSON : { "text": message }
 ## 7. 当前状态与局限（v0.1）
 
 - `AcpAdapter` 本身是协议无关的 ACP **client**：`opencode`、`loom-acp`、`claude-acp` 三个 backend id 共享同一套 `run_acp_session`，区别只在 `AcpConfig`（binary/args/env_passthrough）。
-- `claude-acp` 包装官方 [`@zed-industries/claude-code-acp`](https://github.com/zed-industries/claude-code-acp)（Claude Agent SDK 的 ACP agent 实现，与 loom-workflow 的 client 角色相反）。它只支持 `ANTHROPIC_API_KEY` 鉴权——其终端 OAuth 登录流程需要真实 TTY，而 loom-workflow 的子进程 stdin/stdout 被 JSON-RPC 占满、stderr 直接 `/dev/null`，走不通。因此 `claude-acp` 的 `env_passthrough` 相对默认列表多带了 `ANTHROPIC_API_KEY`，是刻意的、限定于该 backend 的例外（见 `AcpConfig::env_passthrough` 上的说明）。
+- `claude-acp` 包装官方 [`@zed-industries/claude-code-acp`](https://github.com/zed-industries/claude-code-acp)（Claude Agent SDK 的 ACP agent 实现，与 anureo-workflow 的 client 角色相反）。它只支持 `ANTHROPIC_API_KEY` 鉴权——其终端 OAuth 登录流程需要真实 TTY，而 anureo-workflow 的子进程 stdin/stdout 被 JSON-RPC 占满、stderr 直接 `/dev/null`，走不通。因此 `claude-acp` 的 `env_passthrough` 相对默认列表多带了 `ANTHROPIC_API_KEY`，是刻意的、限定于该 backend 的例外（见 `AcpConfig::env_passthrough` 上的说明）。
 - Model 选择（`--model`）依赖对端在 `session/new` 的 `config_options` 里广播一个 `category: "model"` 的 ungrouped select；`opencode` 和 `claude-code-acp` 都满足这个形状，`validate_and_set_model` 据此发 `session/set_config_option`。不满足则静默跳过，回退到 agent 默认模型。
-- `mcp_injection=false`：agent 当前**不连**到 Loom Workflow 的 MCP 数据面（见 [mcp.md](./mcp.md)），findings 只能从文本回退解析。
+- `mcp_injection=false`：agent 当前**不连**到 Anureo Workflow 的 MCP 数据面（见 [mcp.md](./mcp.md)），findings 只能从文本回退解析。
 - `extract_inputs` 的 `mcp_tool` 恒为 `None`——MCP 工具维度的权限尚未接线。
 - token 用量依赖 opencode 在 update 里上报 `usage`；若后端不报则为 0。
 

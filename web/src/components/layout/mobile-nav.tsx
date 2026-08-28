@@ -28,7 +28,7 @@ export function MobileNav() {
               <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15">
                 <span className="text-base font-bold text-primary font-display">L</span>
               </div>
-              Loom Workflow
+              Anureo Workflow
             </SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 p-3">

@@ -1,6 +1,6 @@
 # GitHub CI Documentation
 
-This document describes the GitHub CI/CD setup for the Loom Workflow project, which automates building, testing, and releasing binary artifacts across multiple platforms.
+This document describes the GitHub CI/CD setup for the Anureo Workflow project, which automates building, testing, and releasing binary artifacts across multiple platforms.
 
 ## Workflows Overview
 
@@ -98,22 +98,22 @@ git push origin v0.3.3
 
 Release binaries are automatically uploaded to GitHub Releases under the specific release version. Available formats:
 
-- **Linux**: `loom-workflow-x86_64-linux-gnu.gz` and `loom-workflow-x86_64-linux-musl.gz`
-- **Windows**: `loom-workflow-x86_64-windows-msvc.exe.zip`
-- **macOS**: `loom-workflow-x86_64-apple-darwin.gz` and `loom-workflow-aarch64-apple-darwin.gz`
+- **Linux**: `anureo-workflow-x86_64-linux-gnu.gz` and `anureo-workflow-x86_64-linux-musl.gz`
+- **Windows**: `anureo-workflow-x86_64-windows-msvc.exe.zip`
+- **macOS**: `anureo-workflow-x86_64-apple-darwin.gz` and `anureo-workflow-aarch64-apple-darwin.gz`
 
 ### Installation
 
 After downloading and extracting:
 ```bash
 # Linux/macOS
-gunzip loom-workflow-x86_64-linux-gnu.gz
-chmod +x loom-workflow-x86_64-linux-gnu
-./loom-workflow-x86_64-linux-gnu --version
+gunzip anureo-workflow-x86_64-linux-gnu.gz
+chmod +x anureo-workflow-x86_64-linux-gnu
+./anureo-workflow-x86_64-linux-gnu --version
 
 # Windows
-unzip loom-workflow-x86_64-windows-msvc.exe.zip
-loom-workflow-x86_64-windows-msvc.exe --version
+unzip anureo-workflow-x86_64-windows-msvc.exe.zip
+anureo-workflow-x86_64-windows-msvc.exe --version
 ```
 
 ## Build Optimization
@@ -152,7 +152,7 @@ loom-workflow-x86_64-windows-msvc.exe --version
 
 ## Contributing
 
-When contributing to the Loom Workflow project:
+When contributing to the Anureo Workflow project:
 
 1. Ensure all CI checks pass before creating PR
 2. Follow semantic versioning for release tags

@@ -139,6 +139,242 @@ dependencies = [
 ]
 
 [[package]]
+name = "anureo-workflow"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow-adapters",
+ "anureo-workflow-core",
+ "anureo-workflow-planner",
+ "anureo-workflow-runtime",
+ "anureo-workflow-storage",
+ "anyhow",
+ "chrono",
+ "dirs",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-adapters"
+version = "0.5.1"
+dependencies = [
+ "agent-client-protocol",
+ "anureo-workflow-core",
+ "anureo-workflow-skills",
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-cli"
+version = "0.5.1"
+dependencies = [
+ "agent-client-protocol",
+ "anureo-workflow",
+ "anureo-workflow-core",
+ "anureo-workflow-daemon",
+ "anureo-workflow-mcp",
+ "anureo-workflow-skills",
+ "anyhow",
+ "async-trait",
+ "blake3",
+ "chrono",
+ "clap",
+ "console",
+ "dashmap",
+ "dirs",
+ "futures",
+ "indicatif",
+ "jsonschema",
+ "libc",
+ "mlua",
+ "rmcp",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "which 6.0.3",
+]
+
+[[package]]
+name = "anureo-workflow-core"
+version = "0.5.1"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "blake3",
+ "chrono",
+ "dashmap",
+ "futures",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-daemon"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow",
+ "anureo-workflow-core",
+ "anureo-workflow-mcp",
+ "anureo-workflow-service",
+ "anyhow",
+ "chrono",
+ "futures",
+ "libc",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "anureo-workflow-mcp"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow",
+ "anureo-workflow-core",
+ "anureo-workflow-planner",
+ "anureo-workflow-runtime",
+ "anureo-workflow-service",
+ "anureo-workflow-skills",
+ "anyhow",
+ "chrono",
+ "futures",
+ "rmcp",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-planner"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow-core",
+ "anureo-workflow-runtime",
+ "anureo-workflow-skills",
+ "anyhow",
+ "mlua",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-runtime"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow-core",
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "dashmap",
+ "futures",
+ "mlua",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-service"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow",
+ "anureo-workflow-core",
+ "anureo-workflow-planner",
+ "anureo-workflow-runtime",
+ "anureo-workflow-storage",
+ "anyhow",
+ "chrono",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "anureo-workflow-skills"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow-core",
+ "const_format",
+ "tempfile",
+]
+
+[[package]]
+name = "anureo-workflow-storage"
+version = "0.5.1"
+dependencies = [
+ "anureo-workflow-core",
+ "anyhow",
+ "chrono",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.104"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1692,242 +1928,6 @@ name = "log"
 version = "0.4.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad"
-
-[[package]]
-name = "loom-workflow"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "chrono",
- "dirs",
- "loom-workflow-adapters",
- "loom-workflow-core",
- "loom-workflow-planner",
- "loom-workflow-runtime",
- "loom-workflow-storage",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-adapters"
-version = "0.5.1"
-dependencies = [
- "agent-client-protocol",
- "anyhow",
- "async-trait",
- "chrono",
- "loom-workflow-core",
- "loom-workflow-skills",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-cli"
-version = "0.5.1"
-dependencies = [
- "agent-client-protocol",
- "anyhow",
- "async-trait",
- "blake3",
- "chrono",
- "clap",
- "console",
- "dashmap",
- "dirs",
- "futures",
- "indicatif",
- "jsonschema",
- "libc",
- "loom-workflow",
- "loom-workflow-core",
- "loom-workflow-daemon",
- "loom-workflow-mcp",
- "loom-workflow-skills",
- "mlua",
- "rmcp",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "serial_test",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
- "uuid",
- "which 6.0.3",
-]
-
-[[package]]
-name = "loom-workflow-core"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "blake3",
- "chrono",
- "dashmap",
- "futures",
- "jsonschema",
- "serde",
- "serde_json",
- "serial_test",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
- "tracing",
- "unicode-normalization",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-daemon"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "chrono",
- "futures",
- "libc",
- "loom-workflow",
- "loom-workflow-core",
- "loom-workflow-mcp",
- "loom-workflow-service",
- "rmcp",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "loom-workflow-mcp"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "chrono",
- "futures",
- "loom-workflow",
- "loom-workflow-core",
- "loom-workflow-planner",
- "loom-workflow-runtime",
- "loom-workflow-service",
- "loom-workflow-skills",
- "rmcp",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-planner"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "loom-workflow-core",
- "loom-workflow-runtime",
- "loom-workflow-skills",
- "mlua",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-runtime"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "dashmap",
- "futures",
- "loom-workflow-core",
- "mlua",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-service"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "chrono",
- "loom-workflow",
- "loom-workflow-core",
- "loom-workflow-planner",
- "loom-workflow-runtime",
- "loom-workflow-storage",
- "rmcp",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loom-workflow-skills"
-version = "0.5.1"
-dependencies = [
- "const_format",
- "loom-workflow-core",
- "tempfile",
-]
-
-[[package]]
-name = "loom-workflow-storage"
-version = "0.5.1"
-dependencies = [
- "anyhow",
- "chrono",
- "loom-workflow-core",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "uuid",
-]
 
 [[package]]
 name = "lua-src"

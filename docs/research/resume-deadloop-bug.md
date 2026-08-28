@@ -1,7 +1,7 @@
 # Resume 死循环：PhaseDone 未发射 + 失败 agent 无缓存
 
 > **状态**：已定位，待修复
-> **发现来源**：`loom-workflow-workflow_1785042726` 实例（61 endpoint × 306 agent conformance audit）
+> **发现来源**：`anureo-workflow-workflow_1785042726` 实例（61 endpoint × 306 agent conformance audit）
 > **影响范围**：所有使用 `--resume` 的多 phase 工作流
 > **交叉参考**：[../architecture/runtime.md](../architecture/runtime.md) §4 SDK 原语、[../architecture/core.md](../architecture/core.md) §4 state 持久化
 
@@ -40,7 +40,7 @@ checkpoint 中 4 个 error agent 的 `phase_id` 均为 `0`（实际属于 phase 
 
 ### 2.1 Bug 1（主因）：`PhaseDone` 事件从未被发射
 
-**位置**：`crates/loom-workflow-runtime/src/sdk/control.rs:84`
+**位置**：`crates/anureo-workflow-runtime/src/sdk/control.rs:84`
 
 `phase()` Lua 原语只发射 `PhaseStarted`，整个 runtime 中没有任何代码路径发射 `PhaseDone`：
 
@@ -66,7 +66,7 @@ PhaseDone 从未发射
 
 ### 2.2 Bug 2：`AgentStarted` 丢弃 `phase_id`，`AgentDone` 不携带它
 
-**位置**：`crates/loom-workflow-core/src/state.rs:310` + `crates/loom-workflow-core/src/contract/event.rs:72-92`
+**位置**：`crates/anureo-workflow-core/src/state.rs:310` + `crates/anureo-workflow-core/src/contract/event.rs:72-92`
 
 `AgentStarted` 事件**包含** `phase_id` 字段（event.rs:38），但 `update_from_event` handler 用 `..` 将其忽略：
 
@@ -92,7 +92,7 @@ phase_id: existing.map(|c| c.phase_id).unwrap_or(0),  // 新 agent → 0
 
 ### 2.3 Bug 3：失败 agent 不被缓存
 
-**位置**：`crates/loom-workflow-runtime/src/sdk/agent/parallel.rs:81-94`
+**位置**：`crates/anureo-workflow-runtime/src/sdk/agent/parallel.rs:81-94`
 
 `parallel()` 中 `record()` 只在成功路径调用：
 
@@ -114,7 +114,7 @@ Err(e) => {
 
 ### 2.4 Bug 4：`completed_phases` 从不被更新
 
-**位置**：`crates/loom-workflow-core/src/state.rs:315-318`
+**位置**：`crates/anureo-workflow-core/src/state.rs:315-318`
 
 即使 `PhaseDone` 被发射，handler 也只更新 `current_phase`，不向 `completed_phases` 推送：
 
@@ -232,7 +232,7 @@ AgentEvent::PhaseDone { phase_id, .. } => {
 
 **方案**：在 `phase()` 函数中，当检测到前一个 phase 存在时，先发射前一个 phase 的 `PhaseDone`。
 
-**文件**：`crates/loom-workflow-runtime/src/sdk/control.rs`
+**文件**：`crates/anureo-workflow-runtime/src/sdk/control.rs`
 
 ```rust
 // phase() 函数内，在发射 PhaseStarted 之前：
@@ -258,7 +258,7 @@ if prev_phase_id > 0 {
 
 **方案 A（推荐）**：在 `AgentStarted` handler 中记录 `phase_id`。
 
-**文件**：`crates/loom-workflow-core/src/state.rs:310`
+**文件**：`crates/anureo-workflow-core/src/state.rs:310`
 
 ```rust
 AgentEvent::AgentStarted { agent_id, phase_id, .. } => {
@@ -287,7 +287,7 @@ AgentEvent::AgentStarted { agent_id, phase_id, .. } => {
 
 **方案**：在 `parallel()` 的 `Err` 分支中也调用 `record()`，但用 error 结果。
 
-**文件**：`crates/loom-workflow-runtime/src/sdk/agent/parallel.rs:88-92`
+**文件**：`crates/anureo-workflow-runtime/src/sdk/agent/parallel.rs:88-92`
 
 ```rust
 Err(e) => {
@@ -312,7 +312,7 @@ Err(e) => {
 
 ### 5.4 Bug 4 修复：更新 completed_phases
 
-**文件**：`crates/loom-workflow-core/src/state.rs:315-318`
+**文件**：`crates/anureo-workflow-core/src/state.rs:315-318`
 
 ```rust
 AgentEvent::PhaseDone { phase_id, ok, failed, .. } => {
@@ -334,11 +334,11 @@ AgentEvent::PhaseDone { phase_id, ok, failed, .. } => {
 
 | 文件 | 改动类型 | Bug | 说明 |
 |------|----------|-----|------|
-| `crates/loom-workflow-runtime/src/sdk/control.rs` | 修改 | 1 | `phase()` 发射前一个 phase 的 `PhaseDone` |
-| `crates/loom-workflow-runtime/src/sandbox.rs` | 修改 | 1 | `execute()` 结束时发射最后一个 phase 的 `PhaseDone` |
-| `crates/loom-workflow-core/src/state.rs` | 修改 | 2, 4 | `AgentStarted` 记录 `phase_id`；`PhaseDone` 更新 `completed_phases` |
-| `crates/loom-workflow-runtime/src/sdk/agent/parallel.rs` | 修改 | 3 | `Err` 分支调用 `record()` 缓存失败结果 |
-| `crates/loom-workflow-runtime/src/sdk/agent/single.rs` | 修改 | 3 | 同上（`agent()` 单 agent 路径） |
+| `crates/anureo-workflow-runtime/src/sdk/control.rs` | 修改 | 1 | `phase()` 发射前一个 phase 的 `PhaseDone` |
+| `crates/anureo-workflow-runtime/src/sandbox.rs` | 修改 | 1 | `execute()` 结束时发射最后一个 phase 的 `PhaseDone` |
+| `crates/anureo-workflow-core/src/state.rs` | 修改 | 2, 4 | `AgentStarted` 记录 `phase_id`；`PhaseDone` 更新 `completed_phases` |
+| `crates/anureo-workflow-runtime/src/sdk/agent/parallel.rs` | 修改 | 3 | `Err` 分支调用 `record()` 缓存失败结果 |
+| `crates/anureo-workflow-runtime/src/sdk/agent/single.rs` | 修改 | 3 | 同上（`agent()` 单 agent 路径） |
 
 ---
 

@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# Build Loom Workflow in release mode and install the binary for the current user.
+# Build Anureo Workflow in release mode and install the binary for the current user.
 #
 # Steps:
 #   1. cargo build --release
-#   2. Copy binary to ~/.loom/bin/loom-workflow
+#   2. Copy binary to ~/.anureo/bin/anureo-workflow
 #   3. Verify with --version
-#   4. Run `loom-workflow install` (skill bridges + MCP config)
+#   4. Run `anureo-workflow install` (skill bridges + MCP config)
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-RELEASE_BINARY="$REPO_ROOT/target/release/loom-workflow"
-INSTALL_DIR="$HOME/.loom/bin"
-INSTALLED_BINARY="$INSTALL_DIR/loom-workflow"
+RELEASE_BINARY="$REPO_ROOT/target/release/anureo-workflow"
+INSTALL_DIR="$HOME/.anureo/bin"
+INSTALLED_BINARY="$INSTALL_DIR/anureo-workflow"
 
-echo "==> Building Loom Workflow (release)"
+echo "==> Building Anureo Workflow (release)"
 (cd "$REPO_ROOT" && cargo build --release)
 
 if [[ ! -f "$RELEASE_BINARY" ]]; then
@@ -37,8 +37,8 @@ esac
 echo "==> Verifying installed binary"
 "$INSTALLED_BINARY" --version
 
-echo "==> Running loom-workflow install"
+echo "==> Running anureo-workflow install"
 "$INSTALLED_BINARY" install
 
 echo ""
-echo "==> Loom Workflow installed successfully: $INSTALLED_BINARY"
+echo "==> Anureo Workflow installed successfully: $INSTALLED_BINARY"

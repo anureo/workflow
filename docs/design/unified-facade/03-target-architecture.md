@@ -6,8 +6,8 @@
 +---------------------------------------------------------------+
 |  Presentation Layer                                           |
 |                                                               |
-|  loom-workflow-cli               loom-workflow-mcp               Loom            |
-|  (apps/cli)             (crates/loom-workflow-mcp)      (agent/tool-    |
+|  anureo-workflow-cli               anureo-workflow-mcp               Loom            |
+|  (apps/cli)             (crates/anureo-workflow-mcp)      (agent/tool-    |
 |                                               tool-workflow)  |
 |                                                               |
 |  ┌─────────────┐       ┌─────────────┐       ┌─────────────┐  |
@@ -27,7 +27,7 @@
                                 │  Arc<dyn WorkflowService>
                                 v
 +---------------------------------------------------------------+
-|  Service Layer  [loom-workflow-service crate]                          |
+|  Service Layer  [anureo-workflow-service crate]                          |
 |                                                               |
 |  ┌─────────────────────────────────────────────────────────┐  |
 |  │ WorkflowService trait          [service.rs]             │  |
@@ -48,8 +48,8 @@
 |  ┌────────────────────────v────────────────────────────────┐  |
 |  │ WorkflowServiceImpl           [service_impl.rs]         │  |
 |  │                                                         │  |
-|  │   pub fn new(loom-workflow, search_dirs) -> Self                 │  |
-|  │   pub fn loom-workflow(&self) -> &Loom Workflow                           │  |
+|  │   pub fn new(anureo-workflow, search_dirs) -> Self                 │  |
+|  │   pub fn anureo-workflow(&self) -> &AnureoWorkflow                           │  |
 |  │                                                         │  |
 |  │   私有 helpers:                                         │  |
 |  │     resolve_script_source                               │  |
@@ -59,26 +59,26 @@
 |  │     filter_events_since / is_terminal_status            │  |
 |  └────────────────────────┬────────────────────────────────┘  |
 +-------------------------------|-------------------------------+
-                                │  &Loom Workflow
+                                │  &AnureoWorkflow
                                 v
 +---------------------------------------------------------------+
 |  Engine Layer                                                 |
 |                                                               |
 |  ┌─────────────────────────────────────────────────────────┐  |
-|  │ Loom Workflow                        [loom-workflow/builder.rs]           │  |
+|  │ Anureo Workflow                        [anureo-workflow/builder.rs]           │  |
 |  │   +- start_script / start_resume                         │  |
 |  │   +- status / list / events / report / cancel            │  |
 |  │   +- with_concurrency                                     │  |
-|  │   +- run.rs (从 loom-workflow-service 合并)                       │  |
+|  │   +- run.rs (从 anureo-workflow-service 合并)                       │  |
 |  │     resolve_fresh / prepare / execute                     │  |
 |  └────────────────────────┬────────────────────────────────┘  |
 |                           │                                   |
 |  ┌────────────────────────v────────────────────────────────┐  |
-|  │ loom-workflow-core       [contract / journal / scheduler]        │  |
-|  │                 [query / params / phases / json_to_lua] │  │  <- 从 loom-workflow-service 下沉
-|  │ loom-workflow-runtime    [sandbox / validate_workflow]           │  |
-|  │ loom-workflow-storage    [checkpoint / event store]              │  |
-|  │ loom-workflow-planner    [NL -> Lua planning]                    │  |
+|  │ anureo-workflow-core       [contract / journal / scheduler]        │  |
+|  │                 [query / params / phases / json_to_lua] │  │  <- 从 anureo-workflow-service 下沉
+|  │ anureo-workflow-runtime    [sandbox / validate_workflow]           │  |
+|  │ anureo-workflow-storage    [checkpoint / event store]              │  |
+|  │ anureo-workflow-planner    [NL -> Lua planning]                    │  |
 |  └─────────────────────────────────────────────────────────┘  |
 +---------------------------------------------------------------+
 ```
@@ -87,31 +87,31 @@
 
 ```
 正常依赖方向（修复后）:
-  loom-workflow-cli  ─────┐
-  loom-workflow-mcp  ─────┼──> loom-workflow-service ──> loom-workflow ──> loom-workflow-core
-  loom      ─────┘                  │       ├──> loom-workflow-runtime
-                                    │       ├──> loom-workflow-storage
-                                    │       └──> loom-workflow-planner
-                                    └──> loom-workflow-core
+  anureo-workflow-cli  ─────┐
+  anureo-workflow-mcp  ─────┼──> anureo-workflow-service ──> anureo-workflow ──> anureo-workflow-core
+  loom      ─────┘                  │       ├──> anureo-workflow-runtime
+                                    │       ├──> anureo-workflow-storage
+                                    │       └──> anureo-workflow-planner
+                                    └──> anureo-workflow-core
 ```
 
 | Crate | 层 | 职责 |
 |-------|----|------|
-| `loom-workflow-core` | Engine | 契约类型、journal、scheduler、**query/params/phases/json_to_lua**（从 loom-workflow-service 下沉） |
-| `loom-workflow-runtime` | Engine | Lua 沙箱、workflow 校验 |
-| `loom-workflow-storage` | Engine | checkpoint、event store |
-| `loom-workflow-planner` | Engine | NL -> Lua 规划 |
-| `loom-workflow` | Engine | `Loom Workflow` 引擎（编排器）+ **run.rs**（从 loom-workflow-service 合并） |
-| `loom-workflow-service` | Service | `WorkflowService` trait + `WorkflowServiceImpl` + Request/Response/Error 类型 |
-| `loom-workflow-mcp` | Presentation | rmcp Facade，持有 `Arc<dyn WorkflowService>` |
-| `loom-workflow-cli` | Presentation | CLI args + 交互 + TUI，持有 `Arc<dyn WorkflowService>` |
+| `anureo-workflow-core` | Engine | 契约类型、journal、scheduler、**query/params/phases/json_to_lua**（从 anureo-workflow-service 下沉） |
+| `anureo-workflow-runtime` | Engine | Lua 沙箱、workflow 校验 |
+| `anureo-workflow-storage` | Engine | checkpoint、event store |
+| `anureo-workflow-planner` | Engine | NL -> Lua 规划 |
+| `anureo-workflow` | Engine | `Anureo Workflow` 引擎（编排器）+ **run.rs**（从 anureo-workflow-service 合并） |
+| `anureo-workflow-service` | Service | `WorkflowService` trait + `WorkflowServiceImpl` + Request/Response/Error 类型 |
+| `anureo-workflow-mcp` | Presentation | rmcp Facade，持有 `Arc<dyn WorkflowService>` |
+| `anureo-workflow-cli` | Presentation | CLI args + 交互 + TUI，持有 `Arc<dyn WorkflowService>` |
 | `loom/tool-workflow` | Presentation | Loom Tool trait 适配，持有 `Arc<dyn WorkflowService>` |
 
 ## 3.3 接口契约
 
 ### Presentation -> Service（通过 `WorkflowService` trait）
 
-依赖倒置修复后，`loom-workflow-service` 可以依赖 `loom-workflow`，`RunHandle` 类型可用于 trait 签名。`start_workflow` 进入 trait，无需区分 trait / 非 trait 方法。
+依赖倒置修复后，`anureo-workflow-service` 可以依赖 `anureo-workflow`，`RunHandle` 类型可用于 trait 签名。`start_workflow` 进入 trait，无需区分 trait / 非 trait 方法。
 
 | 方法 | 入参 | 出参 | 同步/异步 | 说明 |
 |------|------|------|----------|------|
@@ -122,9 +122,9 @@
 | `get_run_events` | `GetRunEventsRequest` | `RunEventsResponse` | sync | |
 | `cancel_run` | `CancelRunRequest` | `CancelRunResponse` | sync | |
 
-三个调用者持有 `Arc<dyn WorkflowService>`（trait object），通过 trait dispatch 调用。需要直接访问引擎时（CLI 事件订阅、findings），通过 `WorkflowServiceImpl::loom-workflow()` 访问器（downcast 或具体类型持有）。
+三个调用者持有 `Arc<dyn WorkflowService>`（trait object），通过 trait dispatch 调用。需要直接访问引擎时（CLI 事件订阅、findings），通过 `WorkflowServiceImpl::anureo-workflow()` 访问器（downcast 或具体类型持有）。
 
-### Service -> Engine（通过 `Loom Workflow` pub 方法）
+### Service -> Engine（通过 `Anureo Workflow` pub 方法）
 
 | 方法 | 入参 | 出参 |
 |------|------|------|
@@ -135,20 +135,20 @@
 | `events` | `run_dir: &str` | `Vec<AgentEvent>` |
 | `report` | `run_dir: &str` | `ReportStatus` |
 | `cancel` | `run_dir: &str` | `()` |
-| `with_concurrency` | `n: usize` | `Loom Workflow` |
+| `with_concurrency` | `n: usize` | `Anureo Workflow` |
 
 ## 3.4 调用序列
 
 ### MCP execute_workflow（fire-and-forget，丢弃 handle）
 
 ```
-Client ──JSON-RPC──> LoomWorkflowMcpServer #[tool]
+Client ──JSON-RPC──> AnureoWorkflowMcpServer #[tool]
   └─ Parameters<ExecuteWorkflowRequest> (rmcp 自动反序列化)
      └─ self.service.start_workflow(req)
         ├─ req.validate()
         ├─ resolve_script_source + inject_args_globals
         ├─ validate_workflow(&script)
-        ├─ LoomWorkflow::start_script(&script) -> RunHandle
+        ├─ AnureoWorkflow::start_script(&script) -> RunHandle
         ├─ tokio::spawn(write_instance_json)
         └─ return (Response, _handle)     // handle 丢弃
      └─ serde_json::to_string(&resp)
@@ -168,7 +168,7 @@ clap args ──> RunCommand
      └─ Presentation: artifact 输出
 ```
 
-### Loom workflow_start（fire-and-forget + 保留 handle）
+### Anureo workflow_start（fire-and-forget + 保留 handle）
 
 ```
 Agent LLM ──tool_call──> WorkflowStartTool::call(args)

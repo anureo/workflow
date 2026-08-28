@@ -31,13 +31,13 @@ jobs:
 
       # ── Build daemon ──────────────────────────────────────────────────────
       - name: Build daemon binary
-        run: cargo build --bin loom-workflow
+        run: cargo build --bin anureo-workflow
         timeout-minutes: 15
 
       # ── Start daemon (background) ─────────────────────────────────────────
       - name: Start daemon
         run: |
-          ./target/debug/loom-workflow daemon start --port 7878 --foreground &
+          ./target/debug/anureo-workflow daemon start --port 7878 --foreground &
           echo "DAEMON_PID=$!" >> "$GITHUB_ENV"
         timeout-minutes: 1
 
@@ -102,7 +102,7 @@ jobs:
       # Exercise the same stdio entrypoint used by external MCP clients.
       # The browser E2E above only covers the dashboard and daemon HTTP API.
       - name: Run MCP stdio E2E
-        run: cargo test -p loom-workflow-cli --test e2e_mcp -- --nocapture
+        run: cargo test -p anureo-workflow-cli --test e2e_mcp -- --nocapture
         timeout-minutes: 10
 
       # ── Upload test report on failure ─────────────────────────────────────
@@ -118,6 +118,6 @@ jobs:
       # ── Stop daemon ───────────────────────────────────────────────────────
       - name: Stop daemon
         if: always()
-        run: ./target/debug/loom-workflow daemon stop
+        run: ./target/debug/anureo-workflow daemon stop
         timeout-minutes: 1
         continue-on-error: true

@@ -1,17 +1,17 @@
 // ============================================================================
-// MCP Adapter — Loom WorkflowAPI implementation backed by the MCP WebSocket + HTTP REST.
+// MCP Adapter — Anureo WorkflowAPI implementation backed by the MCP WebSocket + HTTP REST.
 //
-// Uses the @loom-workflow/dashboard-api package (Loom WorkflowClient, McpClient, RunClient) for
+// Uses the @anureo-workflow/dashboard-api package (Anureo WorkflowClient, McpClient, RunClient) for
 // MCP operations and the existing httpClient for HTTP GET endpoints.
-// Connects lazily (on first use) and auto-reconnects via Loom WorkflowClient.
+// Connects lazily (on first use) and auto-reconnects via Anureo WorkflowClient.
 // ============================================================================
 
 import { httpClient } from './http-client'
 import { endpoints } from './endpoints'
 import type {
   RunStatusResponse,
-} from '@loom-workflow/dashboard-api'
-import type { LoomWorkflowAPI } from './types-api'
+} from '@anureo-workflow/dashboard-api'
+import type { AnureoWorkflowAPI } from './types-api'
 import type {
   RunsResponse,
   RunCheckpoint,
@@ -195,7 +195,7 @@ function buildRunFilters(filters?: RunFilters): Record<string, string | undefine
   return params
 }
 
-export const mcpAdapter: LoomWorkflowAPI = {
+export const mcpAdapter: AnureoWorkflowAPI = {
   // ── Runs ────────────────────────────────────────────────────────────────
 
   runs: {

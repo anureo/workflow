@@ -17,7 +17,7 @@ export { apiClient, getApi } from './api-client'
 export { mcpAdapter, resetMcpClient } from './mcp-adapter'
 export { mockApi } from './mock-client'
 export type {
-  LoomWorkflowAPI,
+  AnureoWorkflowAPI,
   RunAPI,
   StatsAPI,
   SystemAPI,

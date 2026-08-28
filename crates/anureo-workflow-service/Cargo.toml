@@ -1,0 +1,29 @@
+[package]
+name = "anureo-workflow-service"
+version = { workspace = true }
+edition = "2021"
+description = "Presentation-free run/query API for AnureoWorkflow"
+license = "MIT"
+repository = "https://github.com/anureo/workflow"
+keywords = ["anureo-workflow", "agent", "orchestration", "service"]
+categories = ["asynchronous"]
+
+[dependencies]
+anureo-workflow = { path = "../anureo-workflow", version = "0.5" }
+anureo-workflow-core   = { path = "../anureo-workflow-core", version = "0.5" }
+anureo-workflow-runtime = { path = "../anureo-workflow-runtime", version = "0.5" }
+anureo-workflow-storage = { path = "../anureo-workflow-storage", version = "0.5" }
+anureo-workflow-planner = { path = "../anureo-workflow-planner", version = "0.5" }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+rmcp = { version = "0.6", features = ["server", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+tracing = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+anureo-workflow-core = { path = "../anureo-workflow-core", version = "0.5", features = ["testing"] }

@@ -3,26 +3,26 @@
 ## 1.1 三个调用者，三套独立集成层
 
 ```
-loom-workflow-cli                    loom-workflow-mcp                    loom/tool-workflow
+anureo-workflow-cli                    anureo-workflow-mcp                    loom/tool-workflow
   |                           |                           |
-  | loom-workflow::service::run::*     | WorkflowServiceImpl       | service.rs (自写)
-  | loom-workflow::service::query::*   |   (impl WorkflowService)  |   LoomWorkflowBuilder 直接调
-  |   直接调底层函数          |   -> LoomWorkflow::*               |   start_script / resume
+  | anureo_workflow::service::run::*     | WorkflowServiceImpl       | service.rs (自写)
+  | anureo_workflow::service::query::*   |   (impl WorkflowService)  |   AnureoWorkflowBuilder 直接调
+  |   直接调底层函数          |   -> AnureoWorkflow::*               |   start_script / resume
   v                           v                           |   RunHandle 管理
-  +------------- Loom Workflow 引擎 ---------------------------------+
+  +------------- Anureo Workflow 引擎 ---------------------------------+
 ```
 
 | 调用者 | Service 层 | 校验逻辑 | 额外职责 |
 |--------|-----------|---------|---------|
-| `loom-workflow-cli` | 绕过，直接调 `run::*` / `query::*` | 各 command 自行实现 | 交互提示、auto-fix retry、TUI 渲染、artifact 输出 |
-| `loom-workflow-mcp` | `WorkflowServiceImpl` -> `WorkflowService` trait | Service 层统一校验 | rmcp 序列化 |
-| Loom `tool-workflow` | 自写 `service.rs`，直接调 `LoomWorkflowBuilder` | 自行实现 | 7 个 Tool trait 实现、`WorkflowRuntime` 状态管理、事件桥接 |
+| `anureo-workflow-cli` | 绕过，直接调 `run::*` / `query::*` | 各 command 自行实现 | 交互提示、auto-fix retry、TUI 渲染、artifact 输出 |
+| `anureo-workflow-mcp` | `WorkflowServiceImpl` -> `WorkflowService` trait | Service 层统一校验 | rmcp 序列化 |
+| Loom `tool-workflow` | 自写 `service.rs`，直接调 `AnureoWorkflowBuilder` | 自行实现 | 7 个 Tool trait 实现、`WorkflowRuntime` 状态管理、事件桥接 |
 
 ## 1.2 Loom `tool-workflow` 现有架构
 
 **位置**: `C:\Users\heycj\dev\loom\agent\tool\tool-workflow\`
 
-**依赖方式**: Loom 的 workspace `Cargo.toml` 通过 `[patch.crates-io]` 将 `loom-workflow` 系列 crate 指向本地路径 `../loom-workflow/crates/*`。
+**依赖方式**: Loom 的 workspace `Cargo.toml` 通过 `[patch.crates-io]` 将 `anureo-workflow` 系列 crate 指向本地路径 `../anureo-workflow/crates/*`。
 
 **7 个 Tool**:
 
@@ -37,23 +37,23 @@ loom-workflow-cli                    loom-workflow-mcp                    loom/t
 | `workflow_files` | `tool_files.rs` | `list_workflow_files()` | `list_files()` |
 
 **`service.rs` 核心逻辑**:
-- `LoomWorkflowBuilder::new()` + `.backend()` + `.base_dir()` + `.concurrency()` + `.build()`
-- `loom-workflow.start_script()` / `loom-workflow.start_resume()` - 启动工作流
+- `AnureoWorkflowBuilder::new()` + `.backend()` + `.base_dir()` + `.concurrency()` + `.build()`
+- `anureo_workflow.start_script()` / `anureo_workflow.start_resume()` - 启动工作流
 - `RunHandle` 管理: `.subscribe()` 事件流、`.cancel()` 取消、`.join()` 等待完成、`.run_dir_name()` 获取 ID
-- `WorkflowRuntime` struct 持有 `Loom Workflow` 实例 + run 句柄注册表 + cancel tokens
-- `event_bridge.rs` - Loom Workflow `AgentEvent` -> Loom JSON 事件格式转换
+- `WorkflowRuntime` struct 持有 `Anureo Workflow` 实例 + run 句柄注册表 + cancel tokens
+- `event_bridge.rs` - Anureo Workflow `AgentEvent` -> Loom JSON 事件格式转换
 
 **完全不使用 `WorkflowService` trait** - 自行封装了全部逻辑。
 
 ## 1.3 重复逻辑一览
 
-| 逻辑 | loom-workflow-cli | loom-workflow-mcp | loom/tool-workflow |
+| 逻辑 | anureo-workflow-cli | anureo-workflow-mcp | loom/tool-workflow |
 |------|---------|---------|-------------------|
 | script 解析 | 自写 | `resolve_script_source` | `service.rs` 自写 |
-| concurrency 校验 | 自写 | `ExecuteWorkflowRequest::validate()` | `LoomWorkflowBuilder.concurrency()` |
+| concurrency 校验 | 自写 | `ExecuteWorkflowRequest::validate()` | `AnureoWorkflowBuilder.concurrency()` |
 | args injection | 无 | `params::inject_args_globals` | `params::inject_args_globals` |
 | workflow 校验 | `validate_workflow` | `validate_workflow` | 无（直接执行） |
-| 状态推导 | `loom-workflow-service::phases` | `derive_phases` | 直接读 `RunHandle` |
+| 状态推导 | `anureo-workflow-service::phases` | `derive_phases` | 直接读 `RunHandle` |
 | 事件过滤 | 自写 | `filter_events_since` | 自写 |
 | 分页 | 自写 | `request.rs` 方法 | 自写 |
 | instance.json 写入 | 无 | `write_instance_json` | 无 |
@@ -61,6 +61,6 @@ loom-workflow-cli                    loom-workflow-mcp                    loom/t
 ## 1.4 问题
 
 1. **三套校验各不相同** - CLI 有交互确认 + auto-fix retry；MCP 有 `validate()`；Loom 直接执行不校验。
-2. **rich status 推导只在 MCP** - `derive_phases` / `derive_report_and_error` / `filter_events_since` 全在 `WorkflowServiceImpl` 里，CLI 用 `loom-workflow-service::phases` 另一套，Loom 直接读 `RunHandle`。
+2. **rich status 推导只在 MCP** - `derive_phases` / `derive_report_and_error` / `filter_events_since` 全在 `WorkflowServiceImpl` 里，CLI 用 `anureo-workflow-service::phases` 另一套，Loom 直接读 `RunHandle`。
 3. **Loom 已有完整集成层但不复用** - `tool-workflow/service.rs` 是和 `WorkflowServiceImpl` 平行的实现，逻辑重复但接口不同。
-4. **依赖倒置（根因）** - `loom-workflow`（引擎）反向依赖 `loom-workflow-service`（应为上层），因为 `query.rs` / `params.rs` / `phases.rs` / `json_to_lua.rs` / `run.rs` 这些本属底层的模块被放在了 `loom-workflow-service` 中。这导致 `WorkflowServiceImpl` 无法归入 `loom-workflow-service`（循环依赖），只能放在 `loom-workflow-mcp`，Loom 无法复用。
+4. **依赖倒置（根因）** - `anureo-workflow`（引擎）反向依赖 `anureo-workflow-service`（应为上层），因为 `query.rs` / `params.rs` / `phases.rs` / `json_to_lua.rs` / `run.rs` 这些本属底层的模块被放在了 `anureo-workflow-service` 中。这导致 `WorkflowServiceImpl` 无法归入 `anureo-workflow-service`（循环依赖），只能放在 `anureo-workflow-mcp`，Loom 无法复用。

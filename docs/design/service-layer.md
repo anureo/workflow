@@ -1,9 +1,9 @@
-# loom-workflow-service 领域服务层
+# anureo-workflow-service 领域服务层
 
 > **状态**: 设计稿
-> **目标**: 将 `loom-workflow-mcp` 的业务逻辑下沉为纯 Rust 类型的领域 Service，MCP 层退化为薄 Facade。
+> **目标**: 将 `anureo-workflow-mcp` 的业务逻辑下沉为纯 Rust 类型的领域 Service，MCP 层退化为薄 Facade。
 >
-> **前提**: `loom-workflow-service` 当前因 `loom-workflow-planner` 的 `PlanMeta` / `PlannerConfig` 在 working tree 中被删除而编译不过（预存在问题）。实施前需先恢复 `loom-workflow-planner` 或修复 `run.rs` / `phases.rs` 中的引用。
+> **前提**: `anureo-workflow-service` 当前因 `anureo-workflow-planner` 的 `PlanMeta` / `PlannerConfig` 在 working tree 中被删除而编译不过（预存在问题）。实施前需先恢复 `anureo-workflow-planner` 或修复 `run.rs` / `phases.rs` 中的引用。
 
 ---
 
@@ -13,8 +13,8 @@
 
 ```
 rmcp stdio transport
-  → LoomWorkflowMcpServer #[tool_router]      ← 参数解析 + 校验 + 业务逻辑 + JSON 格式化
-    → self.loom.*                     ← Loom Workflow 核心编排器（底层）
+  → AnureoWorkflowMcpServer #[tool_router]      ← 参数解析 + 校验 + 业务逻辑 + JSON 格式化
+    → self.anureo.*                     ← Anureo Workflow 核心编排器（底层）
 ```
 
 `server_rmcp.rs` 同时承担了三个职责：
@@ -22,13 +22,13 @@ rmcp stdio transport
 2. **参数组装 / 校验** — `parse_concurrency`、`resolve_script_source`、`parse_status_filter` 等
 3. **业务逻辑** — `derive_phases`、`derive_report_and_error`、`build_rich_status`、validation、args injection、resume 判断
 
-`loom-workflow-service` crate 已有零散的模块（`query.rs`、`run.rs`、`phases.rs`、`params.rs`、`json_to_lua.rs`），但它们是散落的函数集合，没有组织成领域 Service。
+`anureo-workflow-service` crate 已有零散的模块（`query.rs`、`run.rs`、`phases.rs`、`params.rs`、`json_to_lua.rs`），但它们是散落的函数集合，没有组织成领域 Service。
 
 ### 1.2 核心问题
 
 - **MCP 层过厚** — 600+ 行的 `server_rmcp.rs` 混合了三层逻辑，任何业务变更都要改 transport 层
 - **不可复用** — 如果未来加 HTTP API、CLI 子命令、或 gRPC 入口，这些业务逻辑需要重新实现
-- **参数解析重复** — `server_rmcp.rs` 中有一套 `parse_concurrency` / `parse_list_runs_limit` / `parse_status_filter`，`loom-workflow-service/src/params.rs` 中有另一套（签名不同但逻辑相同）
+- **参数解析重复** — `server_rmcp.rs` 中有一套 `parse_concurrency` / `parse_list_runs_limit` / `parse_status_filter`，`anureo-workflow-service/src/params.rs` 中有另一套（签名不同但逻辑相同）
 - **返回类型无约束** — tool 方法返回 `Result<String, String>`（序列化后的 JSON 字符串），没有类型化的 Response
 
 ---
@@ -45,7 +45,7 @@ rmcp stdio transport
 │  WorkflowService trait + impl                       │
 │  纯 Rust 类型入参/出参, 不依赖任何 transport         │
 ├─────────────────────────────────────────────────────┤
-│ Layer 3: Loom Workflow Core (编排引擎)                       │
+│ Layer 3: Anureo Workflow Core (编排引擎)                       │
 │  start_script / status / events / cancel / list     │
 │  保持不动                                            │
 └─────────────────────────────────────────────────────┘
@@ -59,18 +59,18 @@ rmcp stdio transport
 | Request 可被 serde 反序列化 | `#[derive(Deserialize, JsonSchema)]`，rmcp `Parameters<T>` 直接复用，无需手写 assembler |
 | Service 不感知 transport | 不引用 `rmcp`、不引用 `axum`、不引用 `clap` |
 | Facade 极薄 | Transport 层只做 3 件事：反序列化 Request → 调 Service → 序列化 Response |
-| Loom Workflow core 不动 | Service 层封装和组合 Loom Workflow，不替代它 |
+| Anureo Workflow core 不动 | Service 层封装和组合 Anureo Workflow，不替代它 |
 
 ---
 
 ## 3. 详细设计
 
-### 3.1 loom-workflow-service crate 新结构
+### 3.1 anureo-workflow-service crate 新结构
 
 ```
-loom-workflow-service/
+anureo-workflow-service/
 ├── lib.rs           # pub re-exports
-├── service.rs       # WorkflowService trait + WorkflowServiceImpl<Loom Workflow>
+├── service.rs       # WorkflowService trait + WorkflowServiceImpl<Anureo Workflow>
 ├── request.rs       # 领域请求类型
 ├── response.rs      # 领域响应类型
 ├── error.rs         # ServiceError enum
@@ -135,7 +135,7 @@ pub struct CancelRunRequest {
 }
 ```
 
-> **注意**: `ExecuteWorkflowRequest` 派生了 `schemars::JsonSchema`。已验证 rmcp 0.6 从 `rmcp::schemars` re-export `schemars` crate，`loom-workflow-service` 只需依赖 `rmcp`（features = `["macros"]`），不需要单独依赖 `schemars`。
+> **注意**: `ExecuteWorkflowRequest` 派生了 `schemars::JsonSchema`。已验证 rmcp 0.6 从 `rmcp::schemars` re-export `schemars` crate，`anureo-workflow-service` 只需依赖 `rmcp`（features = `["macros"]`），不需要单独依赖 `schemars`。
 
 ### 3.3 Response 类型 (`response.rs`)
 
@@ -313,12 +313,12 @@ pub trait WorkflowService: Send + Sync {
 
 ```rust
 pub struct WorkflowServiceImpl {
-    loom-workflow: Arc<Loom Workflow>,       // Arc<Loom Workflow> 而非 Loom Workflow，因为 Loom Workflow 不是 Clone
+    anureo-workflow: Arc<AnureoWorkflow>,       // Arc<AnureoWorkflow> 而非 Anureo Workflow，因为 Anureo Workflow 不是 Clone
     search_dirs: Vec<PathBuf>,
 }
 
 impl WorkflowServiceImpl {
-    pub fn new(loom-workflow: Loom Workflow, search_dirs: Vec<PathBuf>) -> Self { ... }
+    pub fn new(anureo-workflow: Anureo Workflow, search_dirs: Vec<PathBuf>) -> Self { ... }
 }
 
 impl WorkflowService for WorkflowServiceImpl {
@@ -326,12 +326,12 @@ impl WorkflowService for WorkflowServiceImpl {
         req.validate()?;
         // — resume 分支 —
         if let Some(id) = req.resume_from_id.as_deref().filter(|s| !s.is_empty()) {
-            let handle = self.loom.start_resume(id).await?;
+            let handle = self.anureo.start_resume(id).await?;
             // 后台异步等待 run 完成并写入 instance.json（终态缓存）
-            let loom-workflow = self.loom.clone();
+            let anureo_workflow = self.anureo.clone();
             tokio::spawn(async move {
                 let _ = handle.join().await;
-                write_instance_json(handle.run_dir_name(), loom-workflow.base_dir());
+                write_instance_json(handle.run_dir_name(), anureo_workflow.base_dir());
             });
             return Ok(ExecuteWorkflowResponse { run_id: ..., status: "running", resumed_from: Some(id) });
         }
@@ -342,19 +342,19 @@ impl WorkflowService for WorkflowServiceImpl {
         if !validation.is_valid() { return Err(ServiceError::InvalidParam(...)); }
 
         // — 并发覆盖 —
-        // with_concurrency 返回 owned Loom Workflow，需要局部变量保持生命周期。
+        // with_concurrency 返回 owned Anureo Workflow，需要局部变量保持生命周期。
         // 对于 async 方法，局部变量在 .await 期间存活，无问题。
         let scoped_workflow;
-        let loom-workflow: &Loom Workflow = match req.concurrency.and_then(validate_concurrency) {
-            Some(n) => { scoped_workflow = self.loom.with_concurrency(n); &scoped_workflow }
-            None => &*self.loom,
+        let anureo_workflow: &AnureoWorkflow = match req.concurrency.and_then(validate_concurrency) {
+            Some(n) => { scoped_workflow = self.anureo.with_concurrency(n); &scoped_workflow }
+            None => &*self.anureo,
         };
 
-        let handle = loom-workflow.start_script(&script).await?;
-        let loom-workflow = self.loom.clone();
+        let handle = anureo_workflow.start_script(&script).await?;
+        let anureo_workflow = self.anureo.clone();
         tokio::spawn(async move {
             let _ = handle.join().await;
-            write_instance_json(handle.run_dir_name(), loom-workflow.base_dir());
+            write_instance_json(handle.run_dir_name(), anureo_workflow.base_dir());
         });
         Ok(ExecuteWorkflowResponse { run_id: ..., status: "running", resumed_from: None })
     }
@@ -388,14 +388,14 @@ fn write_instance_json(run_dir: &str, base_dir: &Path) { ... }
 
 ```rust
 #[derive(Clone)]
-pub struct LoomWorkflowMcpServer {
+pub struct AnureoWorkflowMcpServer {
     service: Arc<dyn WorkflowService>,
     tool_router: ToolRouter<Self>,
     client_name: Arc<OnceLock<String>>,
 }
 
 #[tool_router]
-impl LoomWorkflowMcpServer {
+impl AnureoWorkflowMcpServer {
     #[tool(description = "...")]
     async fn execute_workflow(
         &self,
@@ -418,7 +418,7 @@ impl LoomWorkflowMcpServer {
 **瘦身后效果：**
 - `server_rmcp.rs` 从 ~600 行 → ~120 行
 - 所有参数解析、校验、业务逻辑、格式化全部消失
-- `LoomWorkflowMcpServer` 不再直接持有 `Loom Workflow`，改为持有 `Arc<dyn WorkflowService>`
+- `AnureoWorkflowMcpServer` 不再直接持有 `Anureo Workflow`，改为持有 `Arc<dyn WorkflowService>`
 - `ServerHandler` / resources impl 不变（那部分是 rmcp transport 逻辑）
 
 ---
@@ -427,16 +427,16 @@ impl LoomWorkflowMcpServer {
 
 | 步骤 | 内容 | 涉及文件 |
 |------|------|---------|
-| 0 | **前置**：修复 `loom-workflow-service` 编译（`loom-workflow-planner` 引用） | `loom-workflow-planner/src/lib.rs` 或 `loom-workflow-service/src/{run,phases}.rs` |
-| 1 | 新建 `error.rs` — `ServiceError` | `loom-workflow-service/src/error.rs` |
-| 2 | 新建 `request.rs` — 6 个 Request struct + `validate()` | `loom-workflow-service/src/request.rs` |
-| 3 | 新建 `response.rs` — 6 个 Response struct + 子类型 | `loom-workflow-service/src/response.rs` |
-| 4 | 新建 `service.rs` — `WorkflowService` trait + `WorkflowServiceImpl`，业务逻辑从 `server_rmcp.rs` 迁入 | `loom-workflow-service/src/service.rs` |
-| 5 | 更新 `loom-workflow-service/src/lib.rs` — 导出新模块 | `loom-workflow-service/src/lib.rs` |
-| 6 | 更新 `loom-workflow-service/Cargo.toml` — 加 `rmcp/schemars` + `loom-workflow-runtime` 依赖 | `loom-workflow-service/Cargo.toml` |
-| 7 | 瘦身 `server_rmcp.rs` — 替换为 Service facade | `loom-workflow-mcp/src/server_rmcp.rs` |
+| 0 | **前置**：修复 `anureo-workflow-service` 编译（`anureo-workflow-planner` 引用） | `anureo-workflow-planner/src/lib.rs` 或 `anureo-workflow-service/src/{run,phases}.rs` |
+| 1 | 新建 `error.rs` — `ServiceError` | `anureo-workflow-service/src/error.rs` |
+| 2 | 新建 `request.rs` — 6 个 Request struct + `validate()` | `anureo-workflow-service/src/request.rs` |
+| 3 | 新建 `response.rs` — 6 个 Response struct + 子类型 | `anureo-workflow-service/src/response.rs` |
+| 4 | 新建 `service.rs` — `WorkflowService` trait + `WorkflowServiceImpl`，业务逻辑从 `server_rmcp.rs` 迁入 | `anureo-workflow-service/src/service.rs` |
+| 5 | 更新 `anureo-workflow-service/src/lib.rs` — 导出新模块 | `anureo-workflow-service/src/lib.rs` |
+| 6 | 更新 `anureo-workflow-service/Cargo.toml` — 加 `rmcp/schemars` + `anureo-workflow-runtime` 依赖 | `anureo-workflow-service/Cargo.toml` |
+| 7 | 瘦身 `server_rmcp.rs` — 替换为 Service facade | `anureo-workflow-mcp/src/server_rmcp.rs` |
 | 8 | 迁移测试 — `server_rmcp.rs` 的测试拆分到 `service.rs`（业务逻辑）和 `server_rmcp.rs`（client identity） | 两处 |
-| 9 | 编译 + `cargo nextest run -p loom-workflow-mcp` | — |
+| 9 | 编译 + `cargo nextest run -p anureo-workflow-mcp` | — |
 
 ---
 
@@ -492,25 +492,25 @@ fn concurrency_rejects_zero() {
 
 | Crate | 变更 |
 |-------|------|
-| `loom-workflow-service` | 新增 4 文件，`lib.rs` 导出更新 |
-| `loom-workflow-mcp` | `server_rmcp.rs` 大幅瘦身，`lib.rs` 不变 |
-| `loom-workflow` (core) | **不动** |
-| `loom-workflow-cli` | 不需要改（CLI 直接用 `loom-workflow-service::query`，不经过 Service） |
+| `anureo-workflow-service` | 新增 4 文件，`lib.rs` 导出更新 |
+| `anureo-workflow-mcp` | `server_rmcp.rs` 大幅瘦身，`lib.rs` 不变 |
+| `anureo-workflow` (core) | **不动** |
+| `anureo-workflow-cli` | 不需要改（CLI 直接用 `anureo-workflow-service::query`，不经过 Service） |
 
 ### 6.1 依赖变更
 
-`loom-workflow-service/Cargo.toml` 新增：
+`anureo-workflow-service/Cargo.toml` 新增：
 ```toml
 rmcp = { version = "0.6", default-features = false, features = ["macros"] }   # re-exports schemars
-loom-workflow-runtime = { path = "../loom-workflow-runtime" }   # for validate_workflow
+anureo-workflow-runtime = { path = "../anureo-workflow-runtime" }   # for validate_workflow
 ```
 
 ---
 
 ## 7. 不做的事情
 
-- **不改 Loom Workflow core** — `WorkflowServiceImpl` 封装 `Loom Workflow`，不重构 `Loom Workflow` 本身
-- **不改 CLI** — `loom-workflow-cli` 直接用 `query.rs` 等底层模块，不需要走 Service
+- **不改 Anureo Workflow core** — `WorkflowServiceImpl` 封装 `Anureo Workflow`，不重构 `Anureo Workflow` 本身
+- **不改 CLI** — `anureo-workflow-cli` 直接用 `query.rs` 等底层模块，不需要走 Service
 - **不加 HTTP/gRPC transport** — 本次只做 MCP Facade，分层就绪后后续加新 transport 只需写新 Facade
 - **不做 async trait crate** — 使用 Rust 原生 `async fn in trait`（stable since 1.75）
 
@@ -522,9 +522,9 @@ loom-workflow-runtime = { path = "../loom-workflow-runtime" }   # for validate_w
 
 | # | 问题 | 修正 |
 |---|------|------|
-| P0 | `Loom Workflow` 不是 `Clone`，`WorkflowServiceImpl` 持有 `Loom Workflow` 会有所有权问题 | 改为 `Arc<Loom Workflow>`；Facade 持有 `Arc<dyn WorkflowService>`，`Arc::clone` 天然满足 rmcp `Clone` 需求 |
+| P0 | `Anureo Workflow` 不是 `Clone`，`WorkflowServiceImpl` 持有 `Anureo Workflow` 会有所有权问题 | 改为 `Arc<AnureoWorkflow>`；Facade 持有 `Arc<dyn WorkflowService>`，`Arc::clone` 天然满足 rmcp `Clone` 需求 |
 | P1 | `write_instance_json`（run 终态缓存写入）在迁移中丢失 | §3.6 恢复 `tokio::spawn` + `write_instance_json` 逻辑，明确为 Service 层 side-effect |
-| P2 | `LoomWorkflow::with_concurrency` 返回 owned `Loom Workflow`，async 方法中局部变量生命周期 | §3.6 伪码增加 `scoped_workflow` 局部变量说明 |
+| P2 | `AnureoWorkflow::with_concurrency` 返回 owned `Anureo Workflow`，async 方法中局部变量生命周期 | §3.6 伪码增加 `scoped_workflow` 局部变量说明 |
 | P3 | `RunStatusResponse` 遗漏了 `StatusOutput` 的 6 个字段 | §3.3 补全 `run_dir`、`current_phase`、`completed_phases`、`total_started`、`completed_agents`、`running_agents` |
-| P4 | `schemars` 依赖路径不确定 | 已验证 rmcp 0.6 re-exports `schemars`，`loom-workflow-service` 只需依赖 `rmcp` |
-| P5 | `loom-workflow-service` 预存在编译错误（`loom-workflow-planner` 引用） | §0 前置步骤 + 文档头部前提条件说明 |
+| P4 | `schemars` 依赖路径不确定 | 已验证 rmcp 0.6 re-exports `schemars`，`anureo-workflow-service` 只需依赖 `rmcp` |
+| P5 | `anureo-workflow-service` 预存在编译错误（`anureo-workflow-planner` 引用） | §0 前置步骤 + 文档头部前提条件说明 |

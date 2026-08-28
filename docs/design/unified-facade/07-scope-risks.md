@@ -12,18 +12,18 @@
 | 风险 | 缓解 |
 |------|------|
 | 模块下沉涉及大量导入路径更新 | 按步骤逐个迁移，每步编译验证；用 `sed`/`grep` 批量替换 |
-| `loom-workflow-core` 变重 | 可接受：query/params/phases 是纯查询/解析逻辑，与 contract 类型天然同层 |
-| `loom-workflow-planner` 成为 `loom-workflow-core` 的依赖 | `phases.rs` 用 `PlanMeta`；如不愿加重 `loom-workflow-core`，可将 `phases.rs` 留在 `loom-workflow-service` |
+| `anureo-workflow-core` 变重 | 可接受：query/params/phases 是纯查询/解析逻辑，与 contract 类型天然同层 |
+| `anureo-workflow-planner` 成为 `anureo-workflow-core` 的依赖 | `phases.rs` 用 `PlanMeta`；如不愿加重 `anureo-workflow-core`，可将 `phases.rs` 留在 `anureo-workflow-service` |
 | CLI 改造范围大（`run.rs` 有 800+ 行） | 渐进式：先改查询类 command，`run.rs` 最后改 |
-| Loom `tool-workflow` 改动跨仓库 | Loom 通过 `[patch.crates-io]` 依赖本地 loom-workflow，改动即时生效；先改 loom-workflow 侧，Loom 侧后续跟进 |
+| Loom `tool-workflow` 改动跨仓库 | Loom 通过 `[patch.crates-io]` 依赖本地 anureo-workflow，改动即时生效；先改 anureo-workflow 侧，Loom 侧后续跟进 |
 
 ## 7.3 与 v1 方案对比
 
 | 维度 | v1（原方案） | v2（本方案） |
 |------|-------------|-------------|
-| `WorkflowServiceImpl` 归属 | `loom-workflow` crate | `loom-workflow-service` crate |
-| 依赖方向 | 不修复倒置，利用 `loom-workflow → loom-workflow-service` 方向放 impl | 修复倒置，模块下沉到 `loom-workflow-core` / `loom-workflow` |
-| `start_workflow` 在 trait 上 | 否（`RunHandle` 是 loom-workflow 类型，放不进 trait） | **是**（loom-workflow-service 可依赖 loom-workflow） |
+| `WorkflowServiceImpl` 归属 | `anureo-workflow` crate | `anureo-workflow-service` crate |
+| 依赖方向 | 不修复倒置，利用 `anureo-workflow → anureo-workflow-service` 方向放 impl | 修复倒置，模块下沉到 `anureo-workflow-core` / `anureo-workflow` |
+| `start_workflow` 在 trait 上 | 否（`RunHandle` 是 anureo-workflow 类型，放不进 trait） | **是**（anureo-workflow-service 可依赖 anureo-workflow） |
 | 调用者持有类型 | `Arc<WorkflowServiceImpl>`（具体类型） | `Arc<dyn WorkflowService>`（trait object） |
 | 步骤数 | 10 | 14 |
 | 根因 | 绕过 | 修复 |

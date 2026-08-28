@@ -1,5 +1,5 @@
 -- web-redesign.lua
--- 多阶段工作流：重新设计 Loom Workflow Web Dashboard
+-- 多阶段工作流：重新设计 Anureo Workflow Web Dashboard
 --
 -- 架构：
 --   Phase 1: 审计当前代码库，识别所有 gap，生成详细实施计划
@@ -132,7 +132,7 @@ function main()
 
   local audit = safe_agent({
     prompt = [=[
-你是一个资深前端技术架构师。请对 /Users/apple/dev/loom-workflow/web 项目进行完整审计。
+你是一个资深前端技术架构师。请对 /Users/apple/dev/anureo-workflow/web 项目进行完整审计。
 
 项目目录结构：
 - web/src/App.tsx — 路由配置
@@ -169,7 +169,7 @@ function main()
 4. 缺少 Live 实时监控页面
 5. Workflow 页面缺少编辑/保存功能
 6. Backends 页面缺少 CRUD 操作
-7. 品牌显示 "maestro" 需要改为 "loom-workflow"
+7. 品牌显示 "maestro" 需要改为 "anureo-workflow"
 8. 需要在基础设施层增加 loading/empty/error/retry 四态处理
     ]=],
     schema = AUDIT_SCHEMA,
@@ -198,7 +198,7 @@ function main()
       name = "api-types",
       detail = "重写 types.ts，增加所有真实 API 类型定义",
       prompt = [=[
-重写 /Users/apple/dev/loom-workflow/web/src/api/types.ts 文件。
+重写 /Users/apple/dev/anureo-workflow/web/src/api/types.ts 文件。
 
 当前文件是 mock 类型，需要扩展为完整的真实 API 类型定义。
 
@@ -334,7 +334,7 @@ export const RUN_STATUS_ORDER: RunStatus[] = ['running', 'completed', 'failed', 
       name = "api-client",
       detail = "创建真实 API 客户端",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/api/client.ts 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/api/client.ts 文件。
 
 这是一个真实的 HTTP API 客户端，替代当前 mock-client.ts。
 
@@ -535,7 +535,7 @@ export type { ListRunsParams, ListWorkflowsParams, TrendParams }
       name = "ws-client",
       detail = "创建 WebSocket 客户端",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/api/ws.ts 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/api/ws.ts 文件。
 
 这是一个 WebSocket 客户端，用于实时接收 Run 事件流。
 
@@ -686,7 +686,7 @@ export type { WsCallback }
       name = "hooks-live",
       detail = "创建实时 hooks",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/hooks/useLiveRun.ts 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/hooks/useLiveRun.ts 文件。
 
 这是实时 WebSocket 驱动的 Hook，用于在 Run Detail 页面接收实时事件。
 
@@ -833,7 +833,7 @@ export function useLiveRun(runId: string | undefined) {
       name = "page-dashboard",
       detail = "重写 Dashboard 页面",
       prompt = [=[
-重写 /Users/apple/dev/loom-workflow/web/src/pages/dashboard.tsx 文件。
+重写 /Users/apple/dev/anureo-workflow/web/src/pages/dashboard.tsx 文件。
 
 当前文件需要从 mock 切换到真实 API，并增加统计卡片和趋势图。
 
@@ -874,7 +874,7 @@ import { Link } from 'react-router-dom'
       name = "page-live",
       detail = "创建 Live 实时监控页面",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/pages/live.tsx 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/pages/live.tsx 文件。
 
 这是新增的实时监控页面，展示所有正在运行的 Workflow。
 
@@ -919,7 +919,7 @@ import { useNavigate } from 'react-router-dom'
       name = "page-reports",
       detail = "创建 Reports 页面",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/pages/reports.tsx 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/pages/reports.tsx 文件。
 
 这是新增的 Report 汇总页面，展示所有 Run 的最终 report() 输出。
 
@@ -958,7 +958,7 @@ import { useNavigate } from 'react-router-dom'
       name = "page-metrics",
       detail = "创建 Metrics 页面",
       prompt = [=[
-创建 /Users/apple/dev/loom-workflow/web/src/pages/metrics.tsx 文件。
+创建 /Users/apple/dev/anureo-workflow/web/src/pages/metrics.tsx 文件。
 
 这是新增的指标分析页面，展示 Token 消耗、执行时间、成功率趋势。
 
@@ -1043,9 +1043,9 @@ import { useState } from 'react'
       name = "nav-routing",
       detail = "重写 App.tsx 路由和导航",
       prompt = [=[
-重写 /Users/apple/dev/loom-workflow/web/src/App.tsx 文件。
+重写 /Users/apple/dev/anureo-workflow/web/src/App.tsx 文件。
 
-同时重写 /Users/apple/dev/loom-workflow/web/src/components/layout/top-nav.tsx 文件。
+同时重写 /Users/apple/dev/anureo-workflow/web/src/components/layout/top-nav.tsx 文件。
 
 App.tsx 需要：
 1. 增加新路由：/live, /reports, /metrics
@@ -1053,7 +1053,7 @@ App.tsx 需要：
 3. 使用 React.lazy 实现按需加载
 
 top-nav.tsx 需要：
-1. 品牌名从 "maestro" 改为 "loom-workflow"
+1. 品牌名从 "maestro" 改为 "anureo-workflow"
 2. 增加新导航项：Live, Reports, Metrics
 3. 保持原有设计风格
 
@@ -1135,7 +1135,7 @@ export function TopNav() {
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15">
             <span className="text-primary text-base font-bold font-display">L</span>
           </div>
-          <span className="text-base font-semibold font-display tracking-tight">loom-workflow</span>
+          <span className="text-base font-semibold font-display tracking-tight">anureo-workflow</span>
         </div>
         <nav className="flex items-center gap-1">
           {navItems.map(({ to, label, icon: Icon }) => (
@@ -1174,7 +1174,7 @@ export function TopNav() {
       name = "run-detail-enhance",
       detail = "增强 Run Detail 页面",
       prompt = [=[
-重写 /Users/apple/dev/loom-workflow/web/src/pages/run-detail.tsx 文件。
+重写 /Users/apple/dev/anureo-workflow/web/src/pages/run-detail.tsx 文件。
 
 需要增加：
 1. Report 面板（展示 markdown 或 JSON report）
@@ -1227,7 +1227,7 @@ Report 面板：
       name = "workflows-enhance",
       detail = "增强 Workflows 页面",
       prompt = [=[
-重写 /Users/apple/dev/loom-workflow/web/src/pages/workflows.tsx 文件。
+重写 /Users/apple/dev/anureo-workflow/web/src/pages/workflows.tsx 文件。
 
 需要增加：
 1. 文件浏览器（列出所有 workflow 文件）
@@ -1305,9 +1305,9 @@ Schema 预览：
 
   local verify = safe_agent({
     prompt = [=[
-你是一个前端构建工程师。需要验证 Loom Workflow Web Dashboard 能否通过 TypeScript 编译。
+你是一个前端构建工程师。需要验证 Anureo Workflow Web Dashboard 能否通过 TypeScript 编译。
 
-项目路径: /Users/apple/dev/loom-workflow/web
+项目路径: /Users/apple/dev/anureo-workflow/web
 
 任务：
 1. 运行 `npx tsc --noEmit 2>&1` 检查 TypeScript 编译错误
@@ -1414,7 +1414,7 @@ Schema 预览：
 
   report({
     workflow = "web-redesign",
-    project = "loom-workflow-web",
+    project = "anureo-workflow-web",
     phases = {
       {
         name = "audit",

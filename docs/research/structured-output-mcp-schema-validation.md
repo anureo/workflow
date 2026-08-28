@@ -1,9 +1,9 @@
 # Structured Output MCP Schema 校验失败调查
 
 > **状态**：已定位，待修复
-> **调查对象**：`loom-workflow-workflow_1785732656` / `compare:health.get`
-> **影响范围**：所有通过 ACP 注入 `loom-workflow-structured-output` 并使用 `schema` 的 agent
-> **相关代码**：`crates/loom-workflow-cli/src/commands/mcp_server.rs`、`crates/loom-workflow-adapters/src/update_mapper.rs`、`crates/loom-workflow-adapters/src/result_collector.rs`、`crates/loom-workflow-core/src/scheduler/mod.rs`
+> **调查对象**：`anureo-workflow-workflow_1785732656` / `compare:health.get`
+> **影响范围**：所有通过 ACP 注入 `anureo-workflow-structured-output` 并使用 `schema` 的 agent
+> **相关代码**：`crates/anureo-workflow-cli/src/commands/mcp_server.rs`、`crates/anureo-workflow-adapters/src/update_mapper.rs`、`crates/anureo-workflow-adapters/src/result_collector.rs`、`crates/anureo-workflow-core/src/scheduler/mod.rs`
 > **交叉参考**：[agent-session-schema-retry.md](../design/agent-session-schema-retry.md)
 
 ---
@@ -67,7 +67,7 @@ validate(input, PLAN_SCHEMA)
 
 ### 2.1 MCP tool 的真实参数定义
 
-`loom-workflow-structured-output` 使用 RMCP 注册单个 tool。参数 struct 定义为：
+`anureo-workflow-structured-output` 使用 RMCP 注册单个 tool。参数 struct 定义为：
 
 ```rust
 struct WorkflowValidateSchemaInput {
@@ -78,7 +78,7 @@ struct WorkflowValidateSchemaInput {
 }
 ```
 
-位置：`crates/loom-workflow-cli/src/commands/mcp_server.rs:86-107`。
+位置：`crates/anureo-workflow-cli/src/commands/mcp_server.rs:86-107`。
 
 tool handler 直接使用两个字段：
 
@@ -99,12 +99,12 @@ fn workflow_validate_schema(
 当 agent 提供 `output_schema` 时，ACP adapter 在 `session/new` 和 `session/resume` 中注入：
 
 ```text
-server name: loom-workflow-structured-output
-command:     <loom-workflow binary>
+server name: anureo-workflow-structured-output
+command:     <anureo-workflow binary>
 args:        ["mcp-structured-output"]
 ```
 
-位置：`crates/loom-workflow-adapters/src/acp_adapter.rs:908-920`。
+位置：`crates/anureo-workflow-adapters/src/acp_adapter.rs:908-920`。
 
 ### 2.3 rawInput 如何被捕获
 
@@ -118,7 +118,7 @@ if title.contains("workflow_validate_schema") {
 }
 ```
 
-位置：`crates/loom-workflow-adapters/src/update_mapper.rs:87-98`。
+位置：`crates/anureo-workflow-adapters/src/update_mapper.rs:87-98`。
 
 这里保存整个 `{ input, schema }` 是合理的采集行为；问题在于下一层没有解包。
 
@@ -134,7 +134,7 @@ let output = if let Some(json) = workflow_validate_schema {
 }
 ```
 
-位置：`crates/loom-workflow-adapters/src/result_collector.rs:19-44`。
+位置：`crates/anureo-workflow-adapters/src/result_collector.rs:19-44`。
 
 这里应该将 `workflow_validate_schema.input` 作为 `AgentResult.output`，而不是将整个 MCP 参数 wrapper 作为输出。
 
@@ -146,13 +146,13 @@ scheduler 在拿到 `AgentResult` 后，使用 `task.output_schema` 校验 `resu
 validate_output(&result.output, schema)
 ```
 
-位置：`crates/loom-workflow-core/src/scheduler/mod.rs` 的 schema validation 分支。
+位置：`crates/anureo-workflow-core/src/scheduler/mod.rs` 的 schema validation 分支。
 
 因此 scheduler 期望接收的是纯业务对象。它不应该认识 MCP 的 `input`、`schema`、`server` 或 `tool` 元数据。
 
 ## 3. 运行证据
 
-运行：`loom-workflow-workflow_1785732656`。
+运行：`anureo-workflow-workflow_1785732656`。
 
 ### 3.1 agent 的真实行为
 
@@ -201,7 +201,7 @@ tokens:      0
 schema_retry: 3
 ```
 
-没有发现 MCP server 返回的 transport error。失败发生在 MCP 调用结果返回 Loom Workflow 后的业务 schema 校验阶段。
+没有发现 MCP server 返回的 transport error。失败发生在 MCP 调用结果返回 Anureo Workflow 后的业务 schema 校验阶段。
 
 ## 4. 修复方案
 
@@ -278,10 +278,10 @@ workflow agent output
 建议至少执行：
 
 ```text
-cargo test -p loom-workflow-adapters --lib
-cargo test -p loom-workflow-cli --lib mcp_server
-cargo test -p loom-workflow-cli --test workflow_validate_schema_flow
-cargo test -p loom-workflow-core --lib scheduler
+cargo test -p anureo-workflow-adapters --lib
+cargo test -p anureo-workflow-cli --lib mcp_server
+cargo test -p anureo-workflow-cli --test workflow_validate_schema_flow
+cargo test -p anureo-workflow-core --lib scheduler
 cargo check --workspace
 ```
 
@@ -296,4 +296,4 @@ cargo check --workspace
 }
 ```
 
-本调查文档以当前 `crates/loom-workflow-cli/src/commands/mcp_server.rs` 源码为准。
+本调查文档以当前 `crates/anureo-workflow-cli/src/commands/mcp_server.rs` 源码为准。

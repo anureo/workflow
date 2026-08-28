@@ -43,7 +43,7 @@ function main()
   local implementation = agent({
     name = "readability-refactor-implement",
     description = "Implement the approved readability changes",
-    prompt = "你是 Loom Workflow 项目的实现代理。阅读设计文档 " .. document_path .. " 和实施范围分析：\n\n"
+    prompt = "你是 Anureo Workflow 项目的实现代理。阅读设计文档 " .. document_path .. " 和实施范围分析：\n\n"
       .. output_of(plan)
       .. "\n\n请在当前工作区实施明确且低风险的可读性改动。\n"
       .. "要求：\n"
@@ -64,7 +64,7 @@ function main()
   local tests = agent({
     name = "readability-refactor-test",
     description = "Run focused validation for the readability changes",
-    prompt = "请验证刚才对 Loom Workflow 的代码改动。先检查 git diff 和修改文件，再根据实际 crate 选择最小充分的验证：cargo fmt --check 或 cargo fmt --check --all；cargo check -p <affected crates>；相关 cargo test -p <affected crates>。必要时运行 clippy，但不要修改源码。不要把已有失败误报为本次回归：比较错误与改动的关系。输出每个命令、结果、失败原因和是否与本次改动相关。只读分析和运行验证，不再编辑文件。\n\n实现代理报告：\n" .. output_of(implementation)
+    prompt = "请验证刚才对 Anureo Workflow 的代码改动。先检查 git diff 和修改文件，再根据实际 crate 选择最小充分的验证：cargo fmt --check 或 cargo fmt --check --all；cargo check -p <affected crates>；相关 cargo test -p <affected crates>。必要时运行 clippy，但不要修改源码。不要把已有失败误报为本次回归：比较错误与改动的关系。输出每个命令、结果、失败原因和是否与本次改动相关。只读分析和运行验证，不再编辑文件。\n\n实现代理报告：\n" .. output_of(implementation)
   })
 
   phase("review", 1)

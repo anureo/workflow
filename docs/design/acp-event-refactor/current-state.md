@@ -22,15 +22,15 @@ SessionNotification
 
 | 符号 | 位置 |
 |------|------|
-| `Accumulator` 及方法 | `crates/loom-workflow-adapters/src/update_mapper.rs:17-63` |
-| `handle_update` | `crates/loom-workflow-adapters/src/update_mapper.rs:70-189` |
-| `emit` / `to_json` | `crates/loom-workflow-adapters/src/update_mapper.rs:191-201` |
-| `handle_session_update` | `crates/loom-workflow-adapters/src/acp_adapter.rs:611-643` |
-| 调用方 kind 提取 | `crates/loom-workflow-adapters/src/acp_adapter.rs:622-629` |
-| 迁移检测 peek | `crates/loom-workflow-adapters/src/acp_adapter.rs:635-642` |
-| `Accumulator` 字段声明 | `crates/loom-workflow-adapters/src/acp_adapter.rs:99,322` |
-| 最终快照消费 | `crates/loom-workflow-adapters/src/acp_adapter.rs:1189` |
-| prompt 结果写 token | `crates/loom-workflow-adapters/src/acp_adapter.rs:1055-1083` |
+| `Accumulator` 及方法 | `crates/anureo-workflow-adapters/src/update_mapper.rs:17-63` |
+| `handle_update` | `crates/anureo-workflow-adapters/src/update_mapper.rs:70-189` |
+| `emit` / `to_json` | `crates/anureo-workflow-adapters/src/update_mapper.rs:191-201` |
+| `handle_session_update` | `crates/anureo-workflow-adapters/src/acp_adapter.rs:611-643` |
+| 调用方 kind 提取 | `crates/anureo-workflow-adapters/src/acp_adapter.rs:622-629` |
+| 迁移检测 peek | `crates/anureo-workflow-adapters/src/acp_adapter.rs:635-642` |
+| `Accumulator` 字段声明 | `crates/anureo-workflow-adapters/src/acp_adapter.rs:99,322` |
+| 最终快照消费 | `crates/anureo-workflow-adapters/src/acp_adapter.rs:1189` |
+| prompt 结果写 token | `crates/anureo-workflow-adapters/src/acp_adapter.rs:1055-1083` |
 
 ## 问题清单
 
@@ -55,5 +55,5 @@ SessionNotification
 
 - 不改 `AgentEvent`、`ProgressDelta`、`EventSender`（broadcast）等 core 事件类型。
 - 不引入 `EventBus` 双通道。
-- 不改动 `loom-workflow-core` crate（不加 ACP 依赖）。
+- 不改动 `anureo-workflow-core` crate（不加 ACP 依赖）。
 - 不改 `SessionUpdate` 的字段提取语义（哪个变体捕获什么）。

@@ -1,16 +1,16 @@
 [workspace]
 members = [
-    "crates/loom-workflow-core",
-    "crates/loom-workflow-skills",
-    "crates/loom-workflow-storage",
-    "crates/loom-workflow-runtime",
-    "crates/loom-workflow-adapters",
-    "crates/loom-workflow-planner",
-    "crates/loom-workflow-service",
-    "crates/loom-workflow",
-    "crates/loom-workflow-mcp",
-    "crates/loom-workflow-cli",
-    "crates/loom-workflow-daemon",
+    "crates/anureo-workflow-core",
+    "crates/anureo-workflow-skills",
+    "crates/anureo-workflow-storage",
+    "crates/anureo-workflow-runtime",
+    "crates/anureo-workflow-adapters",
+    "crates/anureo-workflow-planner",
+    "crates/anureo-workflow-service",
+    "crates/anureo-workflow",
+    "crates/anureo-workflow-mcp",
+    "crates/anureo-workflow-cli",
+    "crates/anureo-workflow-daemon",
 ]
 resolver = "2"
 
@@ -18,7 +18,7 @@ resolver = "2"
 version = "0.5.1"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/hi-youichi/loom-workflow"
+repository = "https://github.com/anureo/workflow"
 
 [profile.test]
 opt-level = 2

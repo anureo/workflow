@@ -1,10 +1,10 @@
-# Contributing to Loom Workflow
+# Contributing to Anureo Workflow
 
 ## Development Setup
 
 ```bash
 git clone <repo-url>
-cd loom-workflow
+cd anureo-workflow
 cargo build --workspace
 cargo test --workspace
 ```
@@ -25,8 +25,8 @@ cargo test --workspace
 
 ```text
   ┌──────────────────────────────────────────────────────────┐
-  │                      loom-workflow (facade)                       │
-  │  LoomWorkflowBuilder · Loom Workflow · RunHandle · RunOutcome             │
+  │                      anureo-workflow (facade)                       │
+  │  AnureoWorkflowBuilder · Anureo Workflow · RunHandle · RunOutcome             │
   └───────┬──────────┬──────────┬─────────┬────────┬─────────┘
           │          │          │         │        │
      ┌────▼────┐ ┌───▼───┐ ┌───▼────┐ ┌──▼───┐ ┌──▼──────┐
@@ -37,20 +37,20 @@ cargo test --workspace
 
 | Crate | Role |
 |-------|------|
-| `loom-workflow` | Facade: re-exports all sub-crates, provides `Loom Workflow` builder API |
-| `loom-workflow-core` | Frozen contracts: `AgentBackend` trait, types, scheduler, journal |
-| `loom-workflow-runtime` | Sandboxed mlua VM with orchestration SDK primitives |
-| `loom-workflow-storage` | SQLite persistence with UI-ready query API |
-| `loom-workflow-planner` | Natural-language → Lua script generation |
-| `loom-workflow-adapters` | OpenCode ACP backend implementation |
-| `loom-workflow-service` | Presentation-free run lifecycle and query functions |
+| `anureo-workflow` | Facade: re-exports all sub-crates, provides `Anureo Workflow` builder API |
+| `anureo-workflow-core` | Frozen contracts: `AgentBackend` trait, types, scheduler, journal |
+| `anureo-workflow-runtime` | Sandboxed mlua VM with orchestration SDK primitives |
+| `anureo-workflow-storage` | SQLite persistence with UI-ready query API |
+| `anureo-workflow-planner` | Natural-language → Lua script generation |
+| `anureo-workflow-adapters` | OpenCode ACP backend implementation |
+| `anureo-workflow-service` | Presentation-free run lifecycle and query functions |
 
 ## Adding a New Agent Backend
 
-Implement the `AgentBackend` trait from `loom-workflow-core`:
+Implement the `AgentBackend` trait from `anureo-workflow-core`:
 
 ```rust
-use loom_workflow_core::contract::backend::*;
+use anureo_workflow_core::contract::backend::*;
 use async_trait::async_trait;
 
 struct MyBackend;
@@ -69,22 +69,22 @@ impl AgentBackend for MyBackend {
 Register it with the `BackendRegistry`:
 
 ```rust
-use loom_workflow_core::BackendRegistry;
+use anureo_workflow_core::BackendRegistry;
 use std::sync::Arc;
 
 let mut registry = BackendRegistry::new();
 registry.register(Arc::new(MyBackend));
 ```
 
-See `loom-workflow-adapters/src/acp_adapter.rs` for a production reference implementation.
+See `anureo-workflow-adapters/src/acp_adapter.rs` for a production reference implementation.
 
 ## Adding a Lua SDK Primitive
 
-1. **Register** the global in `loom-workflow-runtime/src/sdk/` — call `globals.set(name, callback)`.
-2. **Document** it in `loom-workflow-planner/src/lua_dsl_reference.md` — the DSL spec sent to the planner LLM.
-3. **Test** it in `loom-workflow-runtime/src/sdk/` with unit tests.
+1. **Register** the global in `anureo-workflow-runtime/src/sdk/` — call `globals.set(name, callback)`.
+2. **Document** it in `anureo-workflow-planner/src/lua_dsl_reference.md` — the DSL spec sent to the planner LLM.
+3. **Test** it in `anureo-workflow-runtime/src/sdk/` with unit tests.
 4. **Validate** — if the primitive has structural requirements (e.g., span pairing),
-   add checks to `validate_workflow()` in `loom-workflow-runtime/src/sandbox.rs`.
+   add checks to `validate_workflow()` in `anureo-workflow-runtime/src/sandbox.rs`.
 
 ## Coding Conventions
 

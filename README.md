@@ -1,4 +1,4 @@
-# Loom Workflow
+# Anureo Workflow
 
 A Lua-based multi-agent orchestration runtime. Define complex multi-agent workflows as concise Lua scripts — the runtime handles scheduling, concurrency, checkpointing, and progress tracking automatically.
 
@@ -6,22 +6,22 @@ A Lua-based multi-agent orchestration runtime. Define complex multi-agent workfl
 
 ```bash
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/anureo/workflow/main/install.ps1 | iex
 
 # Specific version
-curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh -s -- --version v0.4.2
+curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh -s -- --version v0.4.2
 
 # From source
-cargo install loom-workflow-cli
+cargo install anureo-workflow-cli
 ```
 
 Verify:
 
 ```bash
-loom-workflow --version
+anureo-workflow --version
 ```
 
 ## Quick Start
@@ -29,19 +29,19 @@ loom-workflow --version
 Run an example workflow with the mock backend (no LLM required):
 
 ```bash
-loom-workflow run --workflow examples/hello.lua --backend mock
+anureo-workflow run --workflow examples/hello.lua --backend mock
 ```
 
-Natural-language prompt — Loom Workflow generates a workflow plan via LLM, then executes it:
+Natural-language prompt — Anureo Workflow generates a workflow plan via LLM, then executes it:
 
 ```bash
-loom-workflow run "audit the codebase for security issues" -o report.md
+anureo-workflow run "audit the codebase for security issues" -o report.md
 ```
 
 Run a saved workflow with arguments:
 
 ```bash
-loom-workflow run --workflow workflows/review_code.lua --args '{"target":"src/"}' --max-concurrency 4
+anureo-workflow run --workflow workflows/review_code.lua --args '{"target":"src/"}' --max-concurrency 4
 ```
 
 ## How It Works
@@ -139,33 +139,33 @@ More examples in [`examples/`](examples/):
 
 | Command | Description |
 |---------|-------------|
-| `loom-workflow run --workflow <file>` | Execute a Lua workflow script |
-| `loom-workflow run "<prompt>"` | Generate a workflow from natural language, then execute |
-| `loom-workflow run --resume` | Resume from the last checkpoint |
-| `loom-workflow run -o <file>` | Write the final report to a file |
-| `loom-workflow run --args '<json>'` | Pass arguments to the workflow |
-| `loom-workflow run --max-concurrency N` | Max parallel agents (default: 1) |
-| `loom-workflow generate "<prompt>"` | Generate a workflow script without executing |
-| `loom-workflow list` | List past runs |
-| `loom-workflow status <run-dir>` | Show run status and results |
-| `loom-workflow logs <run-dir>` | View event log for a run |
-| `loom-workflow phases <run-dir>` | Show planned phases |
-| `loom-workflow backend list` | List available AI backends |
-| `loom-workflow skill-dump <dir>` | Dump the built-in workflow skill to a directory |
-| `loom-workflow install` | Install Loom Workflow bridges for detected agents |
+| `anureo-workflow run --workflow <file>` | Execute a Lua workflow script |
+| `anureo-workflow run "<prompt>"` | Generate a workflow from natural language, then execute |
+| `anureo-workflow run --resume` | Resume from the last checkpoint |
+| `anureo-workflow run -o <file>` | Write the final report to a file |
+| `anureo-workflow run --args '<json>'` | Pass arguments to the workflow |
+| `anureo-workflow run --max-concurrency N` | Max parallel agents (default: 1) |
+| `anureo-workflow generate "<prompt>"` | Generate a workflow script without executing |
+| `anureo-workflow list` | List past runs |
+| `anureo-workflow status <run-dir>` | Show run status and results |
+| `anureo-workflow logs <run-dir>` | View event log for a run |
+| `anureo-workflow phases <run-dir>` | Show planned phases |
+| `anureo-workflow backend list` | List available AI backends |
+| `anureo-workflow skill-dump <dir>` | Dump the built-in workflow skill to a directory |
+| `anureo-workflow install` | Install Anureo Workflow bridges for detected agents |
 
 ## Embed as a Library
 
 ```rust
-use loom-workflow::Loom Workflow;
+use anureo_workflow::AnureoWorkflow;
 
 #[tokio::main]
-async fn main() -> Result<(), loom-workflow::LoomWorkflowError> {
-    let loom-workflow = LoomWorkflow::builder()
+async fn main() -> Result<(), anureo_workflow::AnureoWorkflowError> {
+    let anureo_workflow = AnureoWorkflow::builder()
         .backend(MyBackend::new())
         .build()?;
 
-    let outcome = loom-workflow.run_script(r#"
+    let outcome = anureo_workflow.run_script(r#"
         function main()
             local result = agent({ prompt = "analyze code security" })
             report({ findings = result.output })
@@ -179,10 +179,10 @@ async fn main() -> Result<(), loom-workflow::LoomWorkflowError> {
 
 ## MCP Integration
 
-Loom Workflow includes a built-in MCP (Model Context Protocol) server. Any MCP-compatible agent can submit workflows, poll status, and read results:
+Anureo Workflow includes a built-in MCP (Model Context Protocol) server. Any MCP-compatible agent can submit workflows, poll status, and read results:
 
 ```bash
-loom-workflow mcp serve
+anureo-workflow mcp serve
 ```
 
 Available MCP tools: `workflow_execute`, `workflow_status`, `workflow_events`, `workflow_cancel`, `workflow_list_files`, `workflow_list_runs`.
@@ -191,16 +191,16 @@ Available MCP tools: `workflow_execute`, `workflow_status`, `workflow_events`, `
 
 | Crate | Role |
 |-------|------|
-| `loom-workflow-core` | Core contracts: `AgentBackend` trait, event types, skill model |
-| `loom-workflow-runtime` | Lua sandbox, scheduling, pipeline, checkpoint engine |
-| `loom-workflow-storage` | SQLite-based persistence (runs, events, checkpoints) |
-| `loom-workflow-adapters` | Backend adapters (OpenCode, Claude, Codex, mock) |
-| `loom-workflow-planner` | NL-to-Lua planning via LLM |
-| `loom-workflow-skills` | Compiled-in workflow authoring skill |
-| `loom-workflow-service` | Unified API surface for CLI, MCP, and library consumers |
-| `loom-workflow-mcp` | MCP server (stdio JSON-RPC) |
-| `loom-workflow-daemon` | Background daemon for persistent workflow execution |
-| `loom-workflow-cli` | The `loom-workflow` binary |
+| `anureo-workflow-core` | Core contracts: `AgentBackend` trait, event types, skill model |
+| `anureo-workflow-runtime` | Lua sandbox, scheduling, pipeline, checkpoint engine |
+| `anureo-workflow-storage` | SQLite-based persistence (runs, events, checkpoints) |
+| `anureo-workflow-adapters` | Backend adapters (OpenCode, Claude, Codex, mock) |
+| `anureo-workflow-planner` | NL-to-Lua planning via LLM |
+| `anureo-workflow-skills` | Compiled-in workflow authoring skill |
+| `anureo-workflow-service` | Unified API surface for CLI, MCP, and library consumers |
+| `anureo-workflow-mcp` | MCP server (stdio JSON-RPC) |
+| `anureo-workflow-daemon` | Background daemon for persistent workflow execution |
+| `anureo-workflow-cli` | The `anureo-workflow` binary |
 
 ## Resources
 

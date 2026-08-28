@@ -35,64 +35,64 @@ meta = {
 -- Files grouped by crate for parallel processing.
 -- Each entry: { path, crate, lines, description }
 local FILE_GROUPS = {
-    -- Group 1: loom-workflow-core contracts & types
+    -- Group 1: anureo-workflow-core contracts & types
     {
-        crate = "loom-workflow-core",
+        crate = "anureo-workflow-core",
         files = {
-            { path = "crates/loom-workflow-core/src/contract/event.rs", lines = 280, desc = "Event types and EventSender" },
-            { path = "crates/loom-workflow-core/src/contract/finding.rs", lines = 40, desc = "Finding type definition" },
-            { path = "crates/loom-workflow-core/src/contract/mod.rs", lines = 24, desc = "Contract module re-exports" },
-            { path = "crates/loom-workflow-core/src/mock_backend.rs", lines = 132, desc = "Mock backend for testing" },
-            { path = "crates/loom-workflow-core/src/scheduler/config.rs", lines = 65, desc = "Scheduler configuration" },
-            { path = "crates/loom-workflow-core/src/lib.rs", lines = 75, desc = "Library root re-exports" },
+            { path = "crates/anureo-workflow-core/src/contract/event.rs", lines = 280, desc = "Event types and EventSender" },
+            { path = "crates/anureo-workflow-core/src/contract/finding.rs", lines = 40, desc = "Finding type definition" },
+            { path = "crates/anureo-workflow-core/src/contract/mod.rs", lines = 24, desc = "Contract module re-exports" },
+            { path = "crates/anureo-workflow-core/src/mock_backend.rs", lines = 132, desc = "Mock backend for testing" },
+            { path = "crates/anureo-workflow-core/src/scheduler/config.rs", lines = 65, desc = "Scheduler configuration" },
+            { path = "crates/anureo-workflow-core/src/lib.rs", lines = 75, desc = "Library root re-exports" },
         }
     },
-    -- Group 2: loom-workflow-runtime
+    -- Group 2: anureo-workflow-runtime
     {
-        crate = "loom-workflow-runtime",
+        crate = "anureo-workflow-runtime",
         files = {
-            { path = "crates/loom-workflow-runtime/src/sandbox.rs", lines = 407, desc = "Lua sandbox execution" },
-            { path = "crates/loom-workflow-runtime/src/sdk/mod.rs", lines = 163, desc = "SDK module registration" },
-            { path = "crates/loom-workflow-runtime/src/sdk/agent.rs", lines = 26, desc = "Agent module declaration" },
-            { path = "crates/loom-workflow-runtime/src/sdk/agent/single.rs", lines = 100, desc = "Single agent execution" },
+            { path = "crates/anureo-workflow-runtime/src/sandbox.rs", lines = 407, desc = "Lua sandbox execution" },
+            { path = "crates/anureo-workflow-runtime/src/sdk/mod.rs", lines = 163, desc = "SDK module registration" },
+            { path = "crates/anureo-workflow-runtime/src/sdk/agent.rs", lines = 26, desc = "Agent module declaration" },
+            { path = "crates/anureo-workflow-runtime/src/sdk/agent/single.rs", lines = 100, desc = "Single agent execution" },
         }
     },
-    -- Group 3: loom-workflow crate
+    -- Group 3: anureo-workflow crate
     {
-        crate = "loom-workflow",
+        crate = "anureo-workflow",
         files = {
-            { path = "crates/loom-workflow/src/builder.rs", lines = 437, desc = "Runtime builder pattern" },
-            { path = "crates/loom-workflow/src/error.rs", lines = 39, desc = "Error types" },
-            { path = "crates/loom-workflow/src/lib.rs", lines = 104, desc = "Library entry point" },
-            { path = "crates/loom-workflow/src/prelude.rs", lines = 24, desc = "Prelude re-exports" },
+            { path = "crates/anureo-workflow/src/builder.rs", lines = 437, desc = "Runtime builder pattern" },
+            { path = "crates/anureo-workflow/src/error.rs", lines = 39, desc = "Error types" },
+            { path = "crates/anureo-workflow/src/lib.rs", lines = 104, desc = "Library entry point" },
+            { path = "crates/anureo-workflow/src/prelude.rs", lines = 24, desc = "Prelude re-exports" },
         }
     },
-    -- Group 4: loom-workflow-storage & loom-workflow-service
+    -- Group 4: anureo-workflow-storage & anureo-workflow-service
     {
-        crate = "loom-workflow-storage+service",
+        crate = "anureo-workflow-storage+service",
         files = {
-            { path = "crates/loom-workflow-storage/src/error.rs", lines = 27, desc = "Storage error types" },
-            { path = "crates/loom-workflow-storage/src/lib.rs", lines = 42, desc = "Storage library root" },
-            { path = "crates/loom-workflow-service/src/lib.rs", lines = 30, desc = "Service library root" },
+            { path = "crates/anureo-workflow-storage/src/error.rs", lines = 27, desc = "Storage error types" },
+            { path = "crates/anureo-workflow-storage/src/lib.rs", lines = 42, desc = "Storage library root" },
+            { path = "crates/anureo-workflow-service/src/lib.rs", lines = 30, desc = "Service library root" },
         }
     },
-    -- Group 5: loom-workflow-mcp
+    -- Group 5: anureo-workflow-mcp
     {
-        crate = "loom-workflow-mcp",
+        crate = "anureo-workflow-mcp",
         files = {
-            { path = "crates/loom-workflow-mcp/src/lib.rs", lines = 55, desc = "MCP library entry" },
+            { path = "crates/anureo-workflow-mcp/src/lib.rs", lines = 55, desc = "MCP library entry" },
         }
     },
-    -- Group 6: loom-workflow-cli
+    -- Group 6: anureo-workflow-cli
     {
-        crate = "loom-workflow-cli",
+        crate = "anureo-workflow-cli",
         files = {
-            { path = "crates/loom-workflow-cli/src/config.rs", lines = 131, desc = "CLI configuration loading" },
-            { path = "crates/loom-workflow-cli/src/commands/artifact_writer.rs", lines = 715, desc = "Artifact writer command" },
-            { path = "crates/loom-workflow-cli/src/commands/backend.rs", lines = 357, desc = "Backend management command" },
-            { path = "crates/loom-workflow-cli/src/commands/mock.rs", lines = 120, desc = "Mock data generation command" },
-            { path = "crates/loom-workflow-cli/src/commands/save.rs", lines = 14, desc = "Save command" },
-            { path = "crates/loom-workflow-cli/src/bin/fake_acp.rs", lines = 114, desc = "Fake ACP binary for testing" },
+            { path = "crates/anureo-workflow-cli/src/config.rs", lines = 131, desc = "CLI configuration loading" },
+            { path = "crates/anureo-workflow-cli/src/commands/artifact_writer.rs", lines = 715, desc = "Artifact writer command" },
+            { path = "crates/anureo-workflow-cli/src/commands/backend.rs", lines = 357, desc = "Backend management command" },
+            { path = "crates/anureo-workflow-cli/src/commands/mock.rs", lines = 120, desc = "Mock data generation command" },
+            { path = "crates/anureo-workflow-cli/src/commands/save.rs", lines = 14, desc = "Save command" },
+            { path = "crates/anureo-workflow-cli/src/bin/fake_acp.rs", lines = 114, desc = "Fake ACP binary for testing" },
         }
     },
 }
@@ -129,7 +129,7 @@ function main()
     local results = parallel(FILE_GROUPS, function(group)
         local file_list = json.encode(group.files)
         return {
-            prompt = "You are a senior Rust engineer adding unit tests to the Loom Workflow project "
+            prompt = "You are a senior Rust engineer adding unit tests to the Anureo Workflow project "
                 .. "(a Rust multi-agent orchestration runtime at the current working directory (.)).\n\n"
                 .. "Your task: Add comprehensive #[cfg(test)] unit tests to EVERY file listed below in the '"
                 .. group.crate .. "' module group.\n\n"
@@ -158,8 +158,8 @@ function main()
                 .. "7. Make sure ALL tests will COMPILE and PASS. Use proper imports.\n"
                 .. "8. Do NOT modify any existing code — only append test blocks.\n\n"
                 .. "## Important Notes\n"
-                .. "- The project uses `loom_workflow_core`, `loom_workflow_runtime`, `loom_workflow_storage`, `loom_workflow_service`, "
-                .. "`loom_workflow_adapters`, `loom_workflow_planner`, `loom_workflow_mcp`, `loom-workflow` (builder/mcp), `loom_workflow_cli` as crate names.\n"
+                .. "- The project uses `anureo_workflow_core`, `anureo_workflow_runtime`, `anureo_workflow_storage`, `anureo_workflow_service`, "
+                .. "`anureo_workflow_adapters`, `anureo_workflow_planner`, `anureo_workflow_mcp`, `anureo-workflow` (builder/mcp), `anureo_workflow_cli` as crate names.\n"
                 .. "- For testing types from other crates within the same workspace, use `use crate::...` "
                 .. "or `use <crate_name>::...` as appropriate for the file's location.\n"
                 .. "- Prefer focused unit tests over broad integration tests.\n"
@@ -191,7 +191,7 @@ function main()
 
     phase("verify", 1)
     local verify_result = agent({
-        prompt = "You are verifying the test coverage improvements in the Loom Workflow project at the current working directory (.).\n\n"
+        prompt = "You are verifying the test coverage improvements in the Anureo Workflow project at the current working directory (.).\n\n"
             .. "The following files just had unit tests added:\n" .. json.encode(all_tested) .. "\n\n"
             .. "Your task:\n"
             .. "1. Run `cargo test --workspace` using your shell tool.\n"

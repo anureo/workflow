@@ -1,17 +1,17 @@
 #!/bin/sh
-# Loom Workflow binary installer (Linux / macOS).
+# Anureo Workflow binary installer (Linux / macOS).
 #
 # Install latest:
-#   curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh
 # Install a specific version:
-#   curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh -s -- --version v0.3.3
+#   curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh -s -- --version v0.3.3
 # Run directly:
 #   sh install.sh [--version v0.3.3] [--variant gnu|musl] [--install-dir DIR] [--skip-verify]
 
 set -eu
 
-REPO="hi-youichi/loom-workflow"
-INSTALL_DIR="${LOOM_WORKFLOW_INSTALL_DIR:-${HOME}/.loom/bin}"
+REPO="anureo/workflow"
+INSTALL_DIR="${ANUREO_WORKFLOW_INSTALL_DIR:-${HOME}/.anureo/bin}"
 VERSION=""
 VARIANT=""
 SKIP_VERIFY=0
@@ -39,22 +39,22 @@ done
 
 if [ "$SHOW_HELP" = 1 ]; then
     cat <<EOF
-Loom Workflow installer
+Anureo Workflow installer
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh
-  curl -fsSL https://raw.githubusercontent.com/hi-youichi/loom-workflow/main/install.sh | sh -s -- [options]
+  curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/anureo/workflow/main/install.sh | sh -s -- [options]
   sh install.sh [options]
 
 Options:
   --version <ver>      Version to install, e.g. v0.3.3 (default: latest)
   --variant <variant>  Linux x86_64 build: gnu|musl (default: gnu)
-  --install-dir <dir>  Install directory (default: ~/.loom/bin)
+  --install-dir <dir>  Install directory (default: ~/.anureo/bin)
   --skip-verify        Skip SHA256 verification (not recommended)
   -h, --help           Show this help
 
 Environment:
-  LOOM_WORKFLOW_INSTALL_DIR     Override install directory
+  ANUREO_WORKFLOW_INSTALL_DIR     Override install directory
 EOF
     exit 0
 fi
@@ -74,23 +74,23 @@ esac
 
 case "$OS" in
     Darwin)
-        ASSET="loom-workflow-${ARCH_NORM}-apple-darwin"
+        ASSET="anureo-workflow-${ARCH_NORM}-apple-darwin"
         EXT="tar.gz"
-        BINARY="loom-workflow"
+        BINARY="anureo-workflow"
         ;;
     Linux)
         if [ "$ARCH_NORM" = "aarch64" ]; then
-            ASSET="loom-workflow-aarch64-linux-gnu"
+            ASSET="anureo-workflow-aarch64-linux-gnu"
         else
             VARIANT="${VARIANT:-gnu}"
             case "$VARIANT" in
-                gnu)  ASSET="loom-workflow-x86_64-linux-gnu" ;;
-                musl) ASSET="loom-workflow-x86_64-linux-musl" ;;
+                gnu)  ASSET="anureo-workflow-x86_64-linux-gnu" ;;
+                musl) ASSET="anureo-workflow-x86_64-linux-musl" ;;
                 *) echo "Invalid variant: $VARIANT (use 'gnu' or 'musl')" >&2; exit 1 ;;
             esac
         fi
         EXT="tar.gz"
-        BINARY="loom-workflow"
+        BINARY="anureo-workflow"
         ;;
     *)
         echo "Unsupported OS: $OS" >&2
@@ -110,7 +110,7 @@ else
     VERSION_DISPLAY="v${VERSION}"
 fi
 
-echo "==> Installing loom-workflow ${VERSION_DISPLAY} (${ARCHIVE}) to ${INSTALL_DIR}"
+echo "==> Installing anureo-workflow ${VERSION_DISPLAY} (${ARCHIVE}) to ${INSTALL_DIR}"
 
 # ---- download helper ----
 download() {
@@ -125,7 +125,7 @@ download() {
 }
 
 # ---- temp workspace ----
-TMPDIR_WORK="$(mktemp -d 2>/dev/null || mktemp -d -t loom-workflow-install)"
+TMPDIR_WORK="$(mktemp -d 2>/dev/null || mktemp -d -t anureo-workflow-install)"
 trap 'rm -rf "$TMPDIR_WORK"' EXIT INT TERM
 
 echo "==> Downloading ${ARCHIVE}"
@@ -169,7 +169,7 @@ PATH_LINE="export PATH=\"${INSTALL_DIR}:\$PATH\""
 add_path_to_rc() {
     _rc="$1"
     if ! grep -qF "${INSTALL_DIR}" "$_rc" 2>/dev/null; then
-        printf '\n# Added by loom-workflow installer\n%s\n' "$PATH_LINE" >> "$_rc"
+        printf '\n# Added by anureo-workflow installer\n%s\n' "$PATH_LINE" >> "$_rc"
         echo "    Updated: $_rc"
     else
         echo "    Already present: $_rc"
@@ -195,21 +195,21 @@ echo "==> Verifying installation"
 "${INSTALL_DIR}/${BINARY}" --version
 
 # ---- post-install setup (best effort) ----
-echo "==> Running 'loom-workflow install' (post-install setup)"
+echo "==> Running 'anureo-workflow install' (post-install setup)"
 if "${INSTALL_DIR}/${BINARY}" install; then
     echo "    OK"
 else
     _rc=$?
-    echo "    'loom-workflow install' exited with $_rc (non-fatal)."
+    echo "    'anureo-workflow install' exited with $_rc (non-fatal)."
     echo "    Re-run it later after installing an agent:  ${INSTALL_DIR}/${BINARY} install"
 fi
 
 echo
-echo "==> loom-workflow ${VERSION_DISPLAY} installed to ${INSTALL_DIR}/${BINARY}"
+echo "==> anureo-workflow ${VERSION_DISPLAY} installed to ${INSTALL_DIR}/${BINARY}"
 echo
 echo "Next steps:"
 echo "  Restart your shell, or run:  export PATH=\"${INSTALL_DIR}:\$PATH\""
-echo "  Then:  loom-workflow --version"
+echo "  Then:  anureo-workflow --version"
 if [ "$_shell_name" = "fish" ]; then
     echo "  (fish users: add  set -gx PATH ${INSTALL_DIR} \$PATH  to ~/.config/fish/config.fish)"
 fi

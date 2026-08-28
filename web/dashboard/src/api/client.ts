@@ -1,5 +1,5 @@
 // ============================================================================
-// Loom WorkflowClient — Unified facade combining MCP query API and real-time run
+// Anureo WorkflowClient — Unified facade combining MCP query API and real-time run
 // session streaming.
 //
 // Manages a persistent MCP WebSocket connection for queries (list runs, get
@@ -7,7 +7,7 @@
 // session.  Exposes both through a single, ergonomic interface.
 // ============================================================================
 
-import { LoomWorkflowWsClient } from './ws-client.js';
+import { AnureoWorkflowWsClient } from './ws-client.js';
 import type { WsClientConfig } from './ws-client.js';
 import { McpClient } from './mcp-client.js';
 import type { McpClientConfig } from './mcp-client.js';
@@ -32,7 +32,7 @@ import type {
 
 // ── Configuration ─────────────────────────────────────────────────────────
 
-export interface LoomWorkflowClientConfig {
+export interface AnureoWorkflowClientConfig {
   url: string;
   backend?: string;
   reconnect?: WsClientConfig['reconnect'];
@@ -51,19 +51,19 @@ function buildWsUrl(base: string, path: string, backend?: string): string {
   return url;
 }
 
-// ── Loom WorkflowClient ────────────────────────────────────────────────────────────
+// ── Anureo WorkflowClient ────────────────────────────────────────────────────────────
 
-export class LoomWorkflowClient {
+export class AnureoWorkflowClient {
   private readonly baseUrl: string;
   private readonly backend?: string;
-  private readonly mcpWs: LoomWorkflowWsClient;
+  private readonly mcpWs: AnureoWorkflowWsClient;
   readonly mcp: McpClient;
 
-  constructor(config: LoomWorkflowClientConfig) {
+  constructor(config: AnureoWorkflowClientConfig) {
     this.baseUrl = config.url;
     this.backend = config.backend;
 
-    this.mcpWs = new LoomWorkflowWsClient({
+    this.mcpWs = new AnureoWorkflowWsClient({
       url: buildWsUrl(config.url, '/mcp', config.backend),
       reconnect: config.reconnect ?? true,
       reconnectOptions: config.reconnectOptions,
@@ -149,7 +149,7 @@ export class LoomWorkflowClient {
   // ── Run session streaming ──────────────────────────────────────────────
 
   createRunSession(options: StartOptions): Promise<RunSession> {
-    const runWs = new LoomWorkflowWsClient({
+    const runWs = new AnureoWorkflowWsClient({
       url: buildWsUrl(this.baseUrl, '/run', this.backend),
       reconnect: false,
       connectTimeoutMs: 15_000,

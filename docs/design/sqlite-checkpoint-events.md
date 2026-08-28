@@ -2,7 +2,7 @@
 
 ## 目标
 
-**废弃 `checkpoint.json` + `events.jsonl`，全部进 SQLite。** 文件系统仅保留 `loom-workflow.db` 一个文件。不兼容旧格式。
+**废弃 `checkpoint.json` + `events.jsonl`，全部进 SQLite。** 文件系统仅保留 `anureo-workflow.db` 一个文件。不兼容旧格式。
 
 ## 方案
 
@@ -195,7 +195,7 @@ pub async fn open_run(&self, run_id: RunId) -> Result<Option<RunCheckpoint>> {
 - `query.rs` 中的 `get_checkpoint()` 改为 `async fn`
 
 **同步调用点：**
-- `loom-workflow-cli` 中的 `status` / `logs` / `phases` 命令需要在 `#[tokio::main]` 或 `block_on` 中调用
+- `anureo-workflow-cli` 中的 `status` / `logs` / `phases` 命令需要在 `#[tokio::main]` 或 `block_on` 中调用
 - `gc_runs()` 改为 async
 
 ### 9. 性能对比
@@ -215,7 +215,7 @@ pub async fn open_run(&self, run_id: RunId) -> Result<Option<RunCheckpoint>> {
 1. 新增 3 个 migration 文件（checkpoints 表 + agents 追加列 + agent_sessions 表）
 
 ### Phase 2: RunStore 重构
-1. 在 `loom-workflow-storage` 中新增 `run_store.rs`，实现 `SqliteRunStore`
+1. 在 `anureo-workflow-storage` 中新增 `run_store.rs`，实现 `SqliteRunStore`
 2. 复用 `EventWriter` 的 `apply_event_to_tables` 逻辑
 3. 保持与旧 `RunStore` 相同的公开 API（方法名/语义不变），但改为 async
 4. 完整单元测试覆盖（移植现有 `state.rs` 的 20+ 测试）
@@ -237,4 +237,4 @@ pub async fn open_run(&self, run_id: RunId) -> Result<Option<RunCheckpoint>> {
 |------|------|
 | async 迁移波及面大 | JournalStore 保持同步外观（内部 block_on），仅在 run.rs 中 async |
 | SQLite 单文件损坏 = 全部丢失 | WAL + `PRAGMA synchronous=NORMAL` 已足够；可加 `.backup` API |
-| sqlx 编译时间增加 | 已在依赖中（loom-workflow-storage），无新增 |
+| sqlx 编译时间增加 | 已在依赖中（anureo-workflow-storage），无新增 |

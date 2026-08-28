@@ -2,7 +2,7 @@
 
 > **状态**: 设计阶段
 > **目标**: 把 `update_mapper.rs` 重构为 `session_state.rs`（纯数据 `SessionState` + typed `fold_update` + `SessionEffect`）；把 `acp_adapter.rs` 的 `SessionState` 拆为 `SessionContext`（Clone）+ 独立 `activity_rx`。消除 JSON 挖掘、位置参数爆炸、跨层迁移检测、逐字段 clone。
-> **范围**: 仅 `loom-workflow-adapters` crate。不改动 `AgentEvent`、`ProgressDelta`、`EventSender`（broadcast）等 core 事件类型。
+> **范围**: 仅 `anureo-workflow-adapters` crate。不改动 `AgentEvent`、`ProgressDelta`、`EventSender`（broadcast）等 core 事件类型。
 
 ## 文档索引
 

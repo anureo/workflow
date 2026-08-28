@@ -1,10 +1,10 @@
-# `loom-workflow backend` 命令 — 后端管理 CLI
+# `anureo-workflow backend` 命令 — 后端管理 CLI
 
 > **路线图引用**: `roadmap.md` §CLI 增强
 > **状态**: 设计阶段
 > **交叉参考**: `cli.md` — 当前 CLI 架构；`adapters.md` — 后端适配器架构；`p0-acp-backend.md` — ACP 后端实现设计
 >
-> ⚠️ **部分内容已过时**：本文写作时 `loom-acp` 是内置后端之一，该支持后来已移除（loom-workflow 不再把 loom 当 ACP backend spawn；loom 改为把 `loom-workflow` 当库依赖使用）。下文提到 `loom-acp` 的地方按历史记录保留未改写，当前实际后端为 `mock` / `opencode` / `codex`。
+> ⚠️ **部分内容已过时**：本文写作时 `loom-acp` 是内置后端之一，该支持后来已移除（anureo-workflow 不再把 loom 当 ACP backend spawn；loom 改为把 `anureo-workflow` 当库依赖使用）。下文提到 `loom-acp` 的地方按历史记录保留未改写，当前实际后端为 `mock` / `opencode` / `codex`。
 
 ---
 
@@ -15,15 +15,15 @@
 | # | 问题 | 影响 |
 |---|------|------|
 | 1 | 无命令查看可用后端列表 | 用户不知道有 `mock`/`opencode` 两种选择 |
-| 2 | 无后端连通性检测 | `loom-workflow run` 在 opencode 未安装时静默 fallback 到 mock，或报出不易理解的 spawn 错误 |
+| 2 | 无后端连通性检测 | `anureo-workflow run` 在 opencode 未安装时静默 fallback 到 mock，或报出不易理解的 spawn 错误 |
 | 3 | 后端选择仅靠 `--backend` 参数 + auto-detect | 无法持久化默认后端偏好 |
 | 4 | `AcpConfig` 字段（binary, log-level, timeout）不可在外部查看或修改 | 调试需改代码 |
-| 5 | 在 `opencode` 未安装时，`loom-workflow run` NL 模式的报错信息不精确 | 用户付出时间等待 planner←→mock 循环耗尽后才知道问题 |
+| 5 | 在 `opencode` 未安装时，`anureo-workflow run` NL 模式的报错信息不精确 | 用户付出时间等待 planner←→mock 循环耗尽后才知道问题 |
 
 用户痛点场景：
 
 ```
-$ loom-workflow run "write a research report"
+$ anureo-workflow run "write a research report"
 # ... 等 30+ 秒，mock backend 反复重试 planner 后 ...
 Error: planner exhausted
 # 实际问题是：opencode 未安装，auto-detect 返回了 mock
@@ -33,10 +33,10 @@ Error: planner exhausted
 
 ## 2. 目标架构
 
-新增 `loom-workflow backend` 子命令，5 个子子命令：
+新增 `anureo-workflow backend` 子命令，5 个子子命令：
 
 ```
-loom-workflow backend
+anureo-workflow backend
 ├── list      列出所有可用后端 (id + 能力)
 ├── info [id] 查看指定后端的详细配置与能力
 ├── check [id]探测后端是否可用（binary 在 PATH？能否握手？）
@@ -58,7 +58,7 @@ src/
 ### 2.2 config.rs — 持久化配置
 
 ```toml
-# $XDG_CONFIG_HOME/loom-workflow/config.toml
+# $XDG_CONFIG_HOME/anureo-workflow/config.toml
 [backend]
 default = "opencode"
 
@@ -72,7 +72,7 @@ emit_raw_events = true           # 透传 ACP session/update 为 acp_raw 事件
 
 设计要点：
 
-- 配置路径：`dirs::config_dir()/loom-workflow/config.toml`（跨平台：Linux `~/.config/`, macOS `~/Library/Application Support/`, Windows `%APPDATA%`）
+- 配置路径：`dirs::config_dir()/anureo-workflow/config.toml`（跨平台：Linux `~/.config/`, macOS `~/Library/Application Support/`, Windows `%APPDATA%`）
 - 优先级链：CLI 参数 `--backend` > config 文件 `default` > auto-detect
 - info / check 不指定 id 时使用默认后端（优先级链解析结果）
 - 只读操作（list/info/check）不依赖 config 文件；写操作（config/set）在无 config 文件时自动创建父目录及文件
@@ -80,7 +80,7 @@ emit_raw_events = true           # 透传 ACP session/update 为 acp_raw 事件
 `config.rs` 公开 API：
 
 ```rust
-pub struct Loom WorkflowConfig {
+pub struct Anureo WorkflowConfig {
     pub backend: BackendConfig,
 }
 
@@ -98,8 +98,8 @@ pub struct AcpConfigOverride {
     pub emit_raw_events: Option<bool>,
 }
 
-pub fn load_config() -> Result<Option<Loom WorkflowConfig>>;
-pub fn save_config(config: &Loom WorkflowConfig) -> Result<()>;
+pub fn load_config() -> Result<Option<Anureo WorkflowConfig>>;
+pub fn save_config(config: &AnureoWorkflowConfig) -> Result<()>;
 pub fn merge_with_backend_factory(user_backend: Option<&str>) -> String;  // 参数 > config > detect
 ```
 
@@ -127,38 +127,38 @@ pub enum BackendSubcommand {
 | `list_backends()` | 硬编码已知后端列表（`mock`, `opencode`），各自调用 `capabilities()` |
 | `info_backend(id)` | 通过优先级链解析 id → `backend::create_backend` → 打印全量能力 + 配置 |
 | `check_backend(id)` | `which_exists` 检测 binary；opencode 时尝试 `--version` 确认是 ACP agent；mock 写死 `Ok` |
-| `config_backend(key, val)` | 无参数 → 以 JSON 打印 `Loom WorkflowConfig`；有 `key=value` → 更新并落盘 |
-| `set_default_backend(id)` | 更新 `Loom WorkflowConfig.backend.default` 并落盘；不做 id 校验（run 时失败） |
+| `config_backend(key, val)` | 无参数 → 以 JSON 打印 `Anureo WorkflowConfig`；有 `key=value` → 更新并落盘 |
+| `set_default_backend(id)` | 更新 `Anureo WorkflowConfig.backend.default` 并落盘；不做 id 校验（run 时失败） |
 
 ---
 
 ## 3. 用户交互示例
 
-### 3.1 `loom-workflow backend list`
+### 3.1 `anureo-workflow backend list`
 
 ```
-$ loom-workflow backend list
+$ anureo-workflow backend list
      id     │ streaming │ mcp_injection │ structured_output │ models
 ────────────┼───────────┼───────────────┼───────────────────┼─────────
   opencode  │       ✓   │           ✓   │                ✓  │ (any)
   mock      │       ✗   │           ✗   │                ✗  │ (n/a)
 ```
 
-### 3.2 `loom-workflow backend check opencode`
+### 3.2 `anureo-workflow backend check opencode`
 
 ```
-$ loom-workflow backend check opencode
+$ anureo-workflow backend check opencode
 ✓ opencode binary found at /usr/local/bin/opencode (v1.2.3)
 ✓ ACP initialize handshake succeeded (42ms)
 
-$ loom-workflow backend check mock
+$ anureo-workflow backend check mock
 ✓ mock backend is always available
 ```
 
-### 3.3 `loom-workflow backend info`
+### 3.3 `anureo-workflow backend info`
 
 ```
-$ loom-workflow backend info opencode
+$ anureo-workflow backend info opencode
 {
   "id": "opencode",
   "capabilities": {
@@ -176,7 +176,7 @@ $ loom-workflow backend info opencode
   }
 }
 
-$ loom-workflow backend info
+$ anureo-workflow backend info
 # 未指定 id → 使用默认后端 (通过优先级链解析)
 {
   "id": "opencode",
@@ -184,10 +184,10 @@ $ loom-workflow backend info
 }
 ```
 
-### 3.4 `loom-workflow backend config`
+### 3.4 `anureo-workflow backend config`
 
 ```
-$ loom-workflow backend config
+$ anureo-workflow backend config
 {
     "backend": {
       "default": "opencode",
@@ -201,14 +201,14 @@ $ loom-workflow backend config
     }
 }
 
-$ loom-workflow backend config backend.acp.log_level debug
+$ anureo-workflow backend config backend.acp.log_level debug
 ✓ config updated
 ```
 
-### 3.5 `loom-workflow backend set mock`
+### 3.5 `anureo-workflow backend set mock`
 
 ```
-$ loom-workflow backend set mock
+$ anureo-workflow backend set mock
 ✓ Config saved: default backend = "mock"
 ```
 
@@ -219,7 +219,7 @@ $ loom-workflow backend set mock
 | # | 决策 | 选择 | 理由 |
 |---|------|------|------|
 | D1 | 配置格式 | TOML（`toml` crate） | Rust 生态标准，可读性好，与 Cargo.toml 同风格 |
-| D2 | 配置路径 | `dirs::config_dir()/loom-workflow/config.toml` | XDG 标准（跨平台），非项目本地 |
+| D2 | 配置路径 | `dirs::config_dir()/anureo-workflow/config.toml` | XDG 标准（跨平台），非项目本地 |
 | D3 | 优先级链 | CLI 参数 > config 文件 > auto-detect | 最可预测：显式 > 持久化 > 自动 |
 | D4 | `check` 是否真连 ACP | 发 initialize 但不发 session/new | 验证 binary 是 ACP agent 而非壳，但避免副作用 |
 | D5 | mock 的 `check` 行为 | 永远返回可用 | MockBackend 无需外部依赖 |
@@ -232,8 +232,8 @@ $ loom-workflow backend set mock
 
 ```
          CLI 参数                Config 文件               Auto-detect
-    loom-workflow run --backend X    $XDG_CONFIG_HOME/         detect_available_backends()
-                                loom-workflow/config.toml       (扫描 opencode/loom-acp)
+    anureo-workflow run --backend X    $XDG_CONFIG_HOME/         detect_available_backends()
+                                anureo-workflow/config.toml       (扫描 opencode/loom-acp)
         ↓                         ↓                         ↓
     explicit                   persisted                  fallback
     (最高优先级)                 (次高)                    (最低)

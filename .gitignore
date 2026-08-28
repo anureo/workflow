@@ -17,14 +17,12 @@ dist-ssr/
 /blob-report/
 /.playwright/
 
-# ── Luft runtime data ─────────────────────────────────
-.luft/runs/
-.luft/*.db
-.luft/*.db-*
+# ── Anureo Workflow runtime data ─────────────────────────────────
+.anureo/
+.loom/
+.luft/
 .maestro/
 
-# ── Loom agent workspace ──────────────────────────────
-.loom
 
 # ── Logs ──────────────────────────────────────────────
 logs

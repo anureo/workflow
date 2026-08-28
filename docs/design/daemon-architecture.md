@@ -1,7 +1,7 @@
 # Daemon Architecture: Single-Process Workflow Execution
 
 > **Status**: Design
-> **Goal**: Centralize all workflow instances and tool execution in a single daemon process. Both `loom-workflow mcp serve` (MCP proxy) and `loom-workflow run` (CLI client) connect to the daemon over WebSocket. No `Loom Workflow` instance exists outside the daemon.
+> **Goal**: Centralize all workflow instances and tool execution in a single daemon process. Both `anureo-workflow mcp serve` (MCP proxy) and `anureo-workflow run` (CLI client) connect to the daemon over WebSocket. No `Anureo Workflow` instance exists outside the daemon.
 
 ---
 
@@ -14,15 +14,15 @@ Client (opencode / codex / ...)
   |  stdio (JSON-RPC)
   |
 +--v--------------+
-| loom-workflow mcp serve  |   Each process is independent
-|  Arc<Loom Workflow>      |   Own tokio runtime
+| anureo-workflow mcp serve  |   Each process is independent
+|  Arc<AnureoWorkflow>      |   Own tokio runtime
 |  +- run task 1  |   Workflows run as tokio tasks in-process
 |  +- run task 2  |   base_dir -> shared on disk
 |  +- ...         |
 +-----------------+
 ```
 
-Each `loom-workflow mcp serve` invocation creates a fresh `Loom Workflow` instance with its own:
+Each `anureo-workflow mcp serve` invocation creates a fresh `Anureo Workflow` instance with its own:
 - `BackendRegistry` (backend connections, e.g. ACP subprocess handles)
 - Tokio runtime (workflow tasks, `broadcast::Sender<AgentEvent>`, `CancellationToken`)
 - In-memory `RunHandle` table (join handles, event subscribers)
@@ -49,9 +49,9 @@ There is no mechanism for Process B to interact with workflows owned by Process 
 
 ## 2. Goals
 
-1. **Single process owns all workflows** - every `execute_workflow`, `cancel_run`, `loom-workflow run`, and event subscription hits the same `Arc<Loom Workflow>` instance.
-2. **No `Loom Workflow` outside the daemon** - both `loom-workflow mcp serve` (stdio-to-WS proxy) and `loom-workflow run` (WS client with event streaming) are thin clients.
-3. **Explicit daemon** - `loom-workflow daemon` starts the daemon; all other commands connect to it.
+1. **Single process owns all workflows** - every `execute_workflow`, `cancel_run`, `anureo-workflow run`, and event subscription hits the same `Arc<AnureoWorkflow>` instance.
+2. **No `Anureo Workflow` outside the daemon** - both `anureo-workflow mcp serve` (stdio-to-WS proxy) and `anureo-workflow run` (WS client with event streaming) are thin clients.
+3. **Explicit daemon** - `anureo-workflow daemon` starts the daemon; all other commands connect to it.
 4. **Auto-start** - if a client cannot connect to a running daemon, it spawns one automatically.
 5. **Crash recovery** - on daemon crash, clients auto-reconnect and re-spawn the daemon; in-flight workflows are recoverable via `resume_from_id`.
 6. **Daemon owns one backend** - the daemon is started with a single `--backend <id>` (auto-detected if omitted). All workflows through that daemon share it. Need a different backend? Run a second daemon on another port.
@@ -70,20 +70,20 @@ There is no mechanism for Process B to interact with workflows owned by Process 
 +----------------------------------------------------------+
 |                    Daemon Process                          |
 |  +------------+    +----------------------------------+   |
-|  | Arc<Loom Workflow>  |    |     WebSocket Server              |   |
+|  | Arc<AnureoWorkflow>  |    |     WebSocket Server              |   |
 |  | (all runs) |<-->|     /mcp  -> MCP JSON-RPC          |   |
-|  |            |    |     /run  -> Loom Workflow run protocol     |   |
+|  |            |    |     /run  -> Anureo Workflow run protocol     |   |
 |  +------------+    +----------------------------------+   |
 |  +-----------------------------------------+             |
-|  |  PID file: ~/.loom/daemon.pid            |             |
+|  |  PID file: ~/.anureo/daemon.pid            |             |
 |  |  { pid: 12345, addr: "127.0.0.1:7878" }  |             |
 |  +-----------------------------------------+             |
 +-------+-------------------+------------------+------------+
         | WS /mcp           | WS /run          | WS /mcp
    +----v----------+   +---v-----------+   +---v-----------+
-   | loom-workflow mcp serve|   |  loom-workflow run     |   | loom-workflow mcp serve|
+   | anureo-workflow mcp serve|   |  anureo-workflow run     |   | anureo-workflow mcp serve|
    | (stdio <-> WS)|   |  (WS client)  |   | (stdio <-> WS)|
-   |  No Loom Workflow      |   |  No Loom Workflow      |   |  No Loom Workflow      |
+   |  No Anureo Workflow      |   |  No Anureo Workflow      |   |  No Anureo Workflow      |
    +---------------+   +---------------+   +---------------+
         ^                    ^                    ^
         | stdio              | terminal            | stdio
@@ -95,11 +95,11 @@ There is no mechanism for Process B to interact with workflows owned by Process 
 
 ### Process Roles
 
-| Role | Binary | Protocol | Lifecycle | Owns `Loom Workflow`? |
+| Role | Binary | Protocol | Lifecycle | Owns `Anureo Workflow`? |
 |------|--------|----------|-----------|-------------|
-| **Daemon** | `loom-workflow daemon` | serves both | Long-lived; started explicitly or auto-spawned | Yes - single `Arc<Loom Workflow>` |
-| **MCP proxy** | `loom-workflow mcp serve` | `/mcp` | Short-lived; one per MCP client | No - pure proxy |
-| **Run client** | `loom-workflow run` | `/run` | Short-lived; one per invocation | No - WS client |
+| **Daemon** | `anureo-workflow daemon` | serves both | Long-lived; started explicitly or auto-spawned | Yes - single `Arc<AnureoWorkflow>` |
+| **MCP proxy** | `anureo-workflow mcp serve` | `/mcp` | Short-lived; one per MCP client | No - pure proxy |
+| **Run client** | `anureo-workflow run` | `/run` | Short-lived; one per invocation | No - WS client |
 
 ---
 
@@ -109,26 +109,26 @@ There is no mechanism for Process B to interact with workflows owned by Process 
 
 The daemon is a standalone process that:
 
-1. **Binds a TCP listener** on `127.0.0.1:<port>` (default: `7878`, configurable via `--port` / `LOOM_WORKFLOW_DAEMON_PORT`).
-2. **Constructs a `Loom Workflow` instance** with the backend specified by `--backend` (auto-detected if omitted). All workflows share this single backend.
-3. **Writes a PID file** to `~/.loom/daemon.pid` containing `{ pid, addr, started_at }`.
+1. **Binds a TCP listener** on `127.0.0.1:<port>` (default: `7878`, configurable via `--port` / `ANUREO_WORKFLOW_DAEMON_PORT`).
+2. **Constructs a `Anureo Workflow` instance** with the backend specified by `--backend` (auto-detected if omitted). All workflows share this single backend.
+3. **Writes a PID file** to `~/.anureo/daemon.pid` containing `{ pid, addr, started_at }`.
 4. **Serves two WebSocket protocols**:
-   - `/mcp` - MCP JSON-RPC for MCP clients (via `loom-workflow mcp serve` proxy).
-   - `/run` - Loom Workflow run protocol for `loom-workflow run` CLI (start workflow + stream events).
+   - `/mcp` - MCP JSON-RPC for MCP clients (via `anureo-workflow mcp serve` proxy).
+   - `/run` - Anureo Workflow run protocol for `anureo-workflow run` CLI (start workflow + stream events).
 5. **Manages graceful shutdown** - on `SIGTERM` / `Ctrl+C`, stop accepting new connections, wait for active workflows to complete (with a configurable timeout), then exit.
 
-### 4.2 MCP Proxy Process (`loom-workflow mcp serve`)
+### 4.2 MCP Proxy Process (`anureo-workflow mcp serve`)
 
 The MCP proxy is a **transparent stdio-to-WS forwarder**:
 
 1. **Reads the PID file** to find the daemon address.
 2. **Connects via WebSocket** to `ws://addr/mcp`.
 3. **Forwards MCP JSON-RPC** bidirectionally: client stdio -> WS -> daemon, daemon -> WS -> client stdio.
-4. **No `Loom Workflow` instance** - no backend, no tokio runtime for workflows, no `base_dir` access.
+4. **No `Anureo Workflow` instance** - no backend, no tokio runtime for workflows, no `base_dir` access.
 
 If the daemon is not reachable, the proxy **auto-starts it** (see S5.2).
 
-### 4.3 Run Client Process (`loom-workflow run`)
+### 4.3 Run Client Process (`anureo-workflow run`)
 
 The run client is a **WebSocket client with event streaming**:
 
@@ -138,7 +138,7 @@ The run client is a **WebSocket client with event streaming**:
 4. **Receives real-time events** streamed from the daemon (same `AgentEvent` objects that the in-process `broadcast::Sender` would deliver).
 5. **Prints events** using the existing renderers (pretty terminal output, JSONL `--headless` mode, event log file).
 6. **Receives completion** notification with final status and report.
-7. **No `Loom Workflow` instance** - the client only handles presentation (rendering, file output, user interaction).
+7. **No `Anureo Workflow` instance** - the client only handles presentation (rendering, file output, user interaction).
 
 If the daemon is not reachable, the client **auto-starts it** (see S5.2).
 
@@ -156,8 +156,8 @@ If the daemon is not reachable, the client **auto-starts it** (see S5.2).
 ### 5.1 Discovery
 
 ```
-Client startup (loom-workflow mcp serve / loom-workflow run):
-  1. Read ~/.loom/daemon.pid -> { pid, addr }
+Client startup (anureo-workflow mcp serve / anureo-workflow run):
+  1. Read ~/.anureo/daemon.pid -> { pid, addr }
   2. If file exists:
      a. Check if PID is alive (kill(pid, 0) on Unix; OpenProcess on Windows)
      b. If alive: try WS connect to addr
@@ -170,7 +170,7 @@ Client startup (loom-workflow mcp serve / loom-workflow run):
 ### 5.2 Auto-Start
 
 ```
-  4. Spawn daemon: `loom-workflow daemon --port <port>` as a detached child process
+  4. Spawn daemon: `anureo-workflow daemon --port <port>` as a detached child process
      - Unix:    Command::new(current_exe).arg("daemon")...
                 .spawn()  (child inherits no stdio; daemon redirects to log file)
      - Windows: same, with CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
@@ -200,7 +200,7 @@ The **port bind is the mutex**. No file locking needed.
 }
 ```
 
-Location: `~/.loom/daemon.pid` (or `$LOOM_WORKFLOW_HOME/daemon.pid` if `LOOM_WORKFLOW_HOME` is set).
+Location: `~/.anureo/daemon.pid` (or `$ANUREO_WORKFLOW_HOME/daemon.pid` if `ANUREO_WORKFLOW_HOME` is set).
 
 ---
 
@@ -210,29 +210,29 @@ Location: `~/.loom/daemon.pid` (or `$LOOM_WORKFLOW_HOME/daemon.pid` if `LOOM_WOR
 
 The daemon serves two WebSocket endpoints on the same TCP listener:
 
-- **`/mcp`** - MCP JSON-RPC (for `loom-workflow mcp serve` proxy and any MCP client)
-- **`/run`** - Loom Workflow run protocol (for `loom-workflow run` CLI)
+- **`/mcp`** - MCP JSON-RPC (for `anureo-workflow mcp serve` proxy and any MCP client)
+- **`/run`** - Anureo Workflow run protocol (for `anureo-workflow run` CLI)
 
 The WebSocket upgrade path determines which protocol the connection uses. Both are JSON-over-WS text frames.
 
 ### 6.2 MCP Protocol (`/mcp`)
 
-The MCP protocol itself does not change. The daemon serves the **same 6 tools** as the current `loom-workflow mcp serve`:
+The MCP protocol itself does not change. The daemon serves the **same 6 tools** as the current `anureo-workflow mcp serve`:
 
 | Tool | Daemon executes |
 |------|----------------|
-| `execute_workflow` | `loom-workflow.start_script()` / `start_workflow()` / `start_resume()` -> spawns tokio task |
+| `execute_workflow` | `anureo_workflow.start_script()` / `start_workflow()` / `start_resume()` -> spawns tokio task |
 | `list_files` | Reads workflow directories from disk |
-| `list_runs` | `loom-workflow.list()` -> reads `base_dir` |
-| `get_run_status` | `loom-workflow.status()` -> reads disk + in-memory state |
-| `get_run_events` | `loom-workflow.events()` -> reads SQLite + live broadcast |
-| `cancel_run` | `loom-workflow.cancel()` -> signals `CancellationToken` |
+| `list_runs` | `anureo_workflow.list()` -> reads `base_dir` |
+| `get_run_status` | `anureo_workflow.status()` -> reads disk + in-memory state |
+| `get_run_events` | `anureo_workflow.events()` -> reads SQLite + live broadcast |
+| `cancel_run` | `anureo_workflow.cancel()` -> signals `CancellationToken` |
 
-The daemon's `LoomWorkflowMcpServer` is the **exact same `ServerHandler` impl** as today. The only change is the transport: `stdio()` -> WebSocket.
+The daemon's `AnureoWorkflowMcpServer` is the **exact same `ServerHandler` impl** as today. The only change is the transport: `stdio()` -> WebSocket.
 
 ### 6.3 Run Protocol (`/run`)
 
-The run protocol is a simple JSON message protocol for `loom-workflow run`. It is **not** MCP - it's a purpose-built protocol that supports real-time event streaming.
+The run protocol is a simple JSON message protocol for `anureo-workflow run`. It is **not** MCP - it's a purpose-built protocol that supports real-time event streaming.
 
 #### Client -> Server messages
 
@@ -272,7 +272,7 @@ The run protocol is a simple JSON message protocol for `loom-workflow run`. It i
 Client                          Daemon
   |                               |
   |--- start {script, options} -->|
-  |                               | loom-workflow.start_script() -> RunHandle
+  |                               | anureo_workflow.start_script() -> RunHandle
   |<--- started {run_id} ---------|
   |                               |
   |                               | (workflow runs, events emitted)
@@ -281,7 +281,7 @@ Client                          Daemon
   |<--- event {event} ------------|
   |                               |
   |--- cancel (optional) -------->|  (on Ctrl+C)
-  |                               | loom-workflow.cancel()
+  |                               | anureo_workflow.cancel()
   |                               |
   |<--- complete {status} --------|
   |                               |
@@ -291,10 +291,10 @@ The daemon subscribes to the run's `broadcast::Receiver` and forwards each `Agen
 
 ### 6.4 Multiple Connections
 
-The daemon accepts multiple simultaneous WebSocket connections (any mix of `/mcp` and `/run`). All connections share the same `Arc<Loom Workflow>`. This means:
+The daemon accepts multiple simultaneous WebSocket connections (any mix of `/mcp` and `/run`). All connections share the same `Arc<AnureoWorkflow>`. This means:
 
-- A workflow started by `loom-workflow run` is **immediately visible** to an MCP client via `get_run_status`.
-- An MCP client can `cancel_run` a workflow that `loom-workflow run` started.
+- A workflow started by `anureo-workflow run` is **immediately visible** to an MCP client via `get_run_status`.
+- An MCP client can `cancel_run` a workflow that `anureo-workflow run` started.
 - Both see the same `list_runs` output.
 
 ### 6.5 Session Isolation
@@ -303,7 +303,7 @@ Each WebSocket connection gets its own session:
 - `/mcp` connections: independent MCP `initialize` handshake, independent `client_name` capture.
 - `/run` connections: independent run request, independent event stream.
 
-The `Arc<Loom Workflow>` is shared, but per-connection state is isolated.
+The `Arc<AnureoWorkflow>` is shared, but per-connection state is isolated.
 
 ---
 
@@ -348,7 +348,7 @@ After daemon restart, `list_runs` will show the interrupted run with status `run
 
 ### 7.4 Daemon Graceful Shutdown
 
-`loom-workflow daemon stop` (or `SIGTERM`):
+`anureo-workflow daemon stop` (or `SIGTERM`):
 1. Stop accepting new WS connections.
 2. Signal all active `CancellationToken`s - workflows get a chance to checkpoint.
 3. Wait up to `--shutdown-timeout` (default: 30s) for workflows to drain.
@@ -360,45 +360,45 @@ After daemon restart, `list_runs` will show the interrupted run with status `run
 
 ## 8. Implementation Plan
 
-### 8.1 New Crate: `loom-workflow-daemon`
+### 8.1 New Crate: `anureo-workflow-daemon`
 
 A new workspace member that ties together the daemon process logic.
 
 ```
-crates/loom-workflow-daemon/
-+- Cargo.toml          # depends on: loom-workflow, loom-workflow-mcp, tokio-tungstenite, tokio
+crates/anureo-workflow-daemon/
++- Cargo.toml          # depends on: anureo-workflow, anureo-workflow-mcp, tokio-tungstenite, tokio
 +- src/
     +- lib.rs          # pub API: start_daemon(), discover_or_autostart()
     +- process.rs      # daemon discovery: read/write PID file, liveness check
     +- autostart.rs    # spawn detached daemon child process
     +- server.rs       # WebSocket server: TCP accept loop, route /mcp vs /run
-    +- mcp_session.rs  # per-connection MCP JSON-RPC over WS (reuses LoomWorkflowMcpServer)
+    +- mcp_session.rs  # per-connection MCP JSON-RPC over WS (reuses AnureoWorkflowMcpServer)
     +- run_session.rs  # per-connection run protocol: start workflow + stream events
 ```
 
 **Responsibilities**:
 - Bind TCP listener, accept WebSocket connections.
 - Route by WS path: `/mcp` -> MCP session, `/run` -> run session.
-- MCP session: create a `LoomWorkflowMcpServer` clone, drive MCP JSON-RPC over WS frames.
-- Run session: parse run request, call `loom-workflow.start_script()`, subscribe to events, stream them back.
+- MCP session: create a `AnureoWorkflowMcpServer` clone, drive MCP JSON-RPC over WS frames.
+- Run session: parse run request, call `anureo_workflow.start_script()`, subscribe to events, stream them back.
 - Write/clean PID file.
 - Graceful shutdown.
 
-### 8.2 New Module: `loom-workflow-mcp` WebSocket Transport
+### 8.2 New Module: `anureo-workflow-mcp` WebSocket Transport
 
-Currently `loom-workflow-mcp` only has `serve_rmcp()` which uses `rmcp::transport::stdio`. We need a WebSocket transport:
+Currently `anureo-workflow-mcp` only has `serve_rmcp()` which uses `rmcp::transport::stdio`. We need a WebSocket transport:
 
 ```rust
-// crates/loom-workflow-mcp/src/ws_transport.rs (new)
-pub async fn serve_ws(server: LoomWorkflowMcpServer, ws_stream: WebSocketStream<TcpStream>) -> Result<()>;
+// crates/anureo-workflow-mcp/src/ws_transport.rs (new)
+pub async fn serve_ws(server: AnureoWorkflowMcpServer, ws_stream: WebSocketStream<TcpStream>) -> Result<()>;
 ```
 
 This drives the same `ServerHandler` impl over a WebSocket stream instead of stdio. The `rmcp` SDK supports custom transports via `IntoTransport`, so this should be a thin adapter.
 
-### 8.3 New Module: `loom-workflow-mcp` Proxy
+### 8.3 New Module: `anureo-workflow-mcp` Proxy
 
 ```rust
-// crates/loom-workflow-mcp/src/proxy.rs (new)
+// crates/anureo-workflow-mcp/src/proxy.rs (new)
 pub async fn run_proxy(daemon_addr: &str) -> Result<()>;
 ```
 
@@ -407,10 +407,10 @@ The proxy:
 2. Spawns two tasks: stdio->WS and WS->stdio.
 3. Exits when either side closes.
 
-### 8.4 New Module: `loom-workflow-daemon` Run Client
+### 8.4 New Module: `anureo-workflow-daemon` Run Client
 
 ```rust
-// crates/loom-workflow-daemon/src/run_client.rs (new)
+// crates/anureo-workflow-daemon/src/run_client.rs (new)
 pub async fn run_via_daemon(
     daemon_addr: &str,
     request: RunRequest,
@@ -427,13 +427,13 @@ The run client:
 
 ### 8.5 CLI Changes
 
-#### New command: `loom-workflow daemon`
+#### New command: `anureo-workflow daemon`
 
 ```
-loom-workflow daemon                              Start the daemon (foreground, blocks)
-loom-workflow daemon --backend opencode --port 7878   Specify backend + port
-loom-workflow daemon stop                         Signal the running daemon to shut down
-loom-workflow daemon status                       Check if daemon is running (prints addr, PID, uptime)
+anureo-workflow daemon                              Start the daemon (foreground, blocks)
+anureo-workflow daemon --backend opencode --port 7878   Specify backend + port
+anureo-workflow daemon stop                         Signal the running daemon to shut down
+anureo-workflow daemon status                       Check if daemon is running (prints addr, PID, uptime)
 ```
 
 `--backend` is optional (auto-detected if omitted, same logic as current `detect_backend()`). The daemon creates **one** backend instance shared by all workflows. `mcp serve` and `run` no longer accept `--backend`.
@@ -441,94 +441,94 @@ loom-workflow daemon status                       Check if daemon is running (pr
 Added to `Commands` enum in `main.rs`:
 
 ```rust
-/// Start or manage the Loom Workflow daemon (workflow execution backend).
+/// Start or manage the Anureo Workflow daemon (workflow execution backend).
 #[command(subcommand)]
 Daemon(commands::daemon::DaemonSubcommand),
 ```
 
-#### Modified command: `loom-workflow mcp serve`
+#### Modified command: `anureo-workflow mcp serve`
 
-The `serve` handler changes from "construct `Loom Workflow` + serve stdio" to "discover/connect to daemon + proxy stdio<->WS":
+The `serve` handler changes from "construct `Anureo Workflow` + serve stdio" to "discover/connect to daemon + proxy stdio<->WS":
 
 ```rust
 // Before (current):
 pub async fn serve(args: McpServeArgs) -> Result<()> {
     let backend = create_backend(...)?;
-    let loom-workflow = LoomWorkflow::builder().backend_arc(backend).build()?;
-    let server = LoomWorkflowMcpServer::new(loom-workflow);
-    loom_workflow_mcp::serve_rmcp(server).await?;
+    let anureo_workflow = AnureoWorkflow::builder().backend_arc(backend).build()?;
+    let server = AnureoWorkflowMcpServer::new(anureo-workflow);
+    anureo_workflow_mcp::serve_rmcp(server).await?;
 }
 
 // After:
 pub async fn serve(args: McpServeArgs) -> Result<()> {
-    let addr = loom_workflow_daemon::discover_or_autostart().await?;
-    loom_workflow_mcp::proxy::run_proxy(&addr).await?;
+    let addr = anureo_workflow_daemon::discover_or_autostart().await?;
+    anureo_workflow_mcp::proxy::run_proxy(&addr).await?;
 }
 ```
 
-#### Modified command: `loom-workflow run`
+#### Modified command: `anureo-workflow run`
 
-The `run` handler changes from "construct `Loom Workflow` + start workflow + read events" to "discover/connect to daemon + send run request + stream events":
+The `run` handler changes from "construct `Anureo Workflow` + start workflow + read events" to "discover/connect to daemon + send run request + stream events":
 
 ```rust
 // Before (current):
 pub async fn run(args: RunArgs) -> Result<()> {
     let backend = create_backend(args.backend)?;
-    let loom-workflow = LoomWorkflow::builder().backend_arc(backend).build()?;
-    let handle = loom-workflow.start_script(&script, ...)?;
+    let anureo_workflow = AnureoWorkflow::builder().backend_arc(backend).build()?;
+    let handle = anureo_workflow.start_script(&script, ...)?;
     // read events from handle.events_rx, render, wait for completion
 }
 
 // After:
 pub async fn run(args: RunArgs) -> Result<()> {
-    let addr = loom_workflow_daemon::discover_or_autostart().await?;
+    let addr = anureo_workflow_daemon::discover_or_autostart().await?;
     let request = RunRequest { script, no_acp_raw: args.no_acp_raw, args: args.args_json };
-    loom_workflow_daemon::run_client::run_via_daemon(&addr, request, |event| {
+    anureo_workflow_daemon::run_client::run_via_daemon(&addr, request, |event| {
         renderer.render_event(event);
     }).await?;
 }
 ```
 
-**Client-side** (never sent to daemon): `--confirm`, `--log`, `--log-format`, `--output`, `--workflow`, `--resume`, NL prompt → Lua generation (via `loom-workflow-planner`).
+**Client-side** (never sent to daemon): `--confirm`, `--log`, `--log-format`, `--output`, `--workflow`, `--resume`, NL prompt → Lua generation (via `anureo-workflow-planner`).
 
 **Sent to daemon** in the run request: `no_acp_raw`, `args_json`.
 
-Backend and model are **not** per-request — they are fixed at daemon startup via `loom-workflow daemon --backend <id>`.
+Backend and model are **not** per-request — they are fixed at daemon startup via `anureo-workflow daemon --backend <id>`.
 
 ### 8.6 Dependency Graph
 
 ```
-loom-workflow-daemon
-  +- loom-workflow          (Loom Workflow builder, BackendRegistry, AgentEvent)
-  +- loom-workflow-mcp      (LoomWorkflowMcpServer, ws_transport)
+anureo-workflow-daemon
+  +- anureo-workflow          (Anureo Workflow builder, BackendRegistry, AgentEvent)
+  +- anureo-workflow-mcp      (AnureoWorkflowMcpServer, ws_transport)
   +- tokio-tungstenite  (WebSocket)
 
-loom-workflow-mcp (new modules)
+anureo-workflow-mcp (new modules)
   +- rmcp          (existing)
   +- tokio-tungstenite  (new)
   +- tokio         (existing)
 
-loom-workflow-cli
-  +- loom-workflow-daemon   (new dependency for mcp_server.rs and run.rs)
+anureo-workflow-cli
+  +- anureo-workflow-daemon   (new dependency for mcp_server.rs and run.rs)
 ```
 
 ### 8.7 Phased Implementation
 
-**Phase 1: WebSocket transport for `loom-workflow-mcp`**
-- Add `tokio-tungstenite` dependency to `loom-workflow-mcp`.
+**Phase 1: WebSocket transport for `anureo-workflow-mcp`**
+- Add `tokio-tungstenite` dependency to `anureo-workflow-mcp`.
 - Implement `ws_transport.rs`: adapt WS stream to rmcp's `IntoTransport` trait.
 - Implement `proxy.rs`: stdio<->WS bidirectional forwarder.
 - Test: daemon-mode `serve_ws` + `run_proxy` in-process (no child process spawning).
 
-**Phase 2: `loom-workflow-daemon` crate (MCP only)**
+**Phase 2: `anureo-workflow-daemon` crate (MCP only)**
 - Implement `process.rs`: PID file read/write, liveness check.
-- Implement `autostart.rs`: spawn detached `loom-workflow daemon` child.
+- Implement `autostart.rs`: spawn detached `anureo-workflow daemon` child.
 - Implement `server.rs`: TCP accept loop, WS upgrade, route `/mcp`.
 - Implement `mcp_session.rs`: per-connection MCP JSON-RPC over WS.
 - Implement `lib.rs`: `start_daemon()` + `discover_or_autostart()`.
 
 **Phase 3: Run protocol**
-- Implement `run_session.rs`: parse run request, call `loom-workflow.start_script()`, subscribe to events, stream back.
+- Implement `run_session.rs`: parse run request, call `anureo_workflow.start_script()`, subscribe to events, stream back.
 - Implement `run_client.rs`: connect to `/run`, send request, receive events, return result.
 - Route `/run` in `server.rs`.
 
@@ -541,7 +541,7 @@ loom-workflow-cli
 **Phase 5: Crash recovery & edge cases**
 - Implement WS disconnect detection in proxy and run client.
 - Implement reconnect + re-autostart logic.
-- Add `--shutdown-timeout` to `loom-workflow daemon`.
+- Add `--shutdown-timeout` to `anureo-workflow daemon`.
 - Integration tests: daemon crash, client reconnect, resume_from_id.
 
 ---
@@ -552,36 +552,36 @@ loom-workflow-cli
 
 The daemon is started with **one** `--backend <id>` (auto-detected if omitted). All workflows through that daemon share it.
 
-- `execute_workflow` (MCP tool) and `loom-workflow run` do **not** accept a `backend` parameter.
+- `execute_workflow` (MCP tool) and `anureo-workflow run` do **not** accept a `backend` parameter.
 - The current `BackendRegistry` already supports this: register one backend at startup, it becomes the default.
-- Need a different backend? Run `loom-workflow daemon --backend <other> --port 7879`.
+- Need a different backend? Run `anureo-workflow daemon --backend <other> --port 7879`.
 
 This avoids designing a `BackendFactory` trait — the existing `BackendRegistry` is sufficient.
 
-### 9.2 `loom-workflow run` goes through daemon
+### 9.2 `anureo-workflow run` goes through daemon
 
-`loom-workflow run` is a daemon client, not a standalone process. It connects to `/run` and streams events. This ensures:
+`anureo-workflow run` is a daemon client, not a standalone process. It connects to `/run` and streams events. This ensures:
 - All workflows are visible to all clients (MCP and CLI).
 - `cancel_run` from one client can stop a workflow started by another.
 - Single source of truth for run state.
 
-The daemon must be running for `loom-workflow run` to work. Auto-start handles this transparently.
+The daemon must be running for `anureo-workflow run` to work. Auto-start handles this transparently.
 
 ### 9.3 Daemon logging
 
-- Logs to `~/.loom/logs/daemon.log`.
-- Log level from `LOOM_WORKFLOW_LOG` env var or `--log-level` flag.
+- Logs to `~/.anureo/logs/daemon.log`.
+- Log level from `ANUREO_WORKFLOW_LOG` env var or `--log-level` flag.
 - The daemon logs: startup, WS connections (connect/disconnect), workflow starts/completes, errors.
 
 ### 9.4 Client-side vs daemon-side responsibilities
 
 | Responsibility | Where |
 |---------------|-------|
-| Script generation (NL prompt -> planner -> Lua) | Client (`loom-workflow run`) |
-| Script confirmation (`--confirm`) | Client (`loom-workflow run`) |
-| Event rendering (pretty, JSONL) | Client (`loom-workflow run`) |
-| Event log file (`--log`) | Client (`loom-workflow run`) |
-| Report file (`--output`) | Client (`loom-workflow run`) |
+| Script generation (NL prompt -> planner -> Lua) | Client (`anureo-workflow run`) |
+| Script confirmation (`--confirm`) | Client (`anureo-workflow run`) |
+| Event rendering (pretty, JSONL) | Client (`anureo-workflow run`) |
+| Event log file (`--log`) | Client (`anureo-workflow run`) |
+| Report file (`--output`) | Client (`anureo-workflow run`) |
 | Backend creation | Daemon (once at startup via `--backend`) |
 | Workflow execution | Daemon |
 | Event broadcasting | Daemon (forwards to all connected clients) |
@@ -598,9 +598,9 @@ After a crash, `list_runs` shows interrupted runs as `running` (stale). On daemo
 - Completed phases: skipped (checkpoint exists).
 - In-flight phase: restarts from scratch (not mid-agent).
 
-### 9.7 Leverage `loom-workflow-service` crate
+### 9.7 Leverage `anureo-workflow-service` crate
 
-The daemon's `mcp_session.rs` and `run_session.rs` should delegate to `WorkflowService` (from `loom-workflow-service`) rather than calling `Loom Workflow` methods directly. This matches the existing layered architecture: transport → service → runtime.
+The daemon's `mcp_session.rs` and `run_session.rs` should delegate to `WorkflowService` (from `anureo-workflow-service`) rather than calling `Anureo Workflow` methods directly. This matches the existing layered architecture: transport → service → runtime.
 
 ---
 
@@ -612,7 +612,7 @@ The daemon's `mcp_session.rs` and `run_session.rs` should delegate to `WorkflowS
                      ┌──────────┐
                      │ E2E (13) │  Real binary, process spawning, real WS
                      ├──────────┤
-                     │ Integ(13)│  In-process WS, real Loom Workflow + MockBackend
+                     │ Integ(13)│  In-process WS, real Anureo Workflow + MockBackend
                      ├──────────┤
                      │ Unit (8) │  PID file, WS routing, autostart race
                      └──────────┘
@@ -620,7 +620,7 @@ The daemon's `mcp_session.rs` and `run_session.rs` should delegate to `WorkflowS
 
 - **Unit**: pure logic, no network, no tokio runtime — fast feedback for edge cases.
 - **Integration**: in-process daemon (ephemeral port), real WebSocket connections, `MockBackend` — covers protocol correctness and multi-client semantics.
-- **E2E**: spawn the actual `loom-workflow` binary via `assert_cmd`, real process lifecycle — covers auto-start, PID discovery, crash recovery, signal handling.
+- **E2E**: spawn the actual `anureo-workflow` binary via `assert_cmd`, real process lifecycle — covers auto-start, PID discovery, crash recovery, signal handling.
 
 ### 10.2 Unit Tests
 
@@ -637,7 +637,7 @@ The daemon's `mcp_session.rs` and `run_session.rs` should delegate to `WorkflowS
 
 ### 10.3 Integration Tests
 
-**Harness**: bind `127.0.0.1:0` (ephemeral port), spawn `daemon::serve(loom-workflow, listener)` as a tokio task. Connect via `tokio_tungstenite::connect_async`. Use `MockBackend` for deterministic, instant results.
+**Harness**: bind `127.0.0.1:0` (ephemeral port), spawn `daemon::serve(anureo-workflow, listener)` as a tokio task. Connect via `tokio_tungstenite::connect_async`. Use `MockBackend` for deterministic, instant results.
 
 ```rust
 struct DaemonEnv {
@@ -649,13 +649,13 @@ struct DaemonEnv {
 impl DaemonEnv {
     async fn start() -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let loom-workflow = LoomWorkflow::builder()
+        let anureo_workflow = AnureoWorkflow::builder()
             .backend(MockBackend::new("mock", vec![]))
             .base_dir(tmp.path().join("runs"))
             .build().unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap().to_string();
-        let handle = tokio::spawn(daemon::serve(Arc::new(loom-workflow), listener));
+        let handle = tokio::spawn(daemon::serve(Arc::new(anureo-workflow), listener));
         Self { addr, _handle: handle, _tmp: tmp }
     }
 
@@ -684,7 +684,7 @@ impl DaemonEnv {
 
 ### 10.4 E2E Tests
 
-**Harness**: use `assert_cmd` to spawn the compiled `loom-workflow` binary. Set `LOOM_WORKFLOW_HOME` to a `tempfile::TempDir` to isolate daemon state (PID file, logs, runs). Set `LOOM_WORKFLOW_DAEMON_PORT` to an ephemeral port to avoid conflicts.
+**Harness**: use `assert_cmd` to spawn the compiled `anureo-workflow` binary. Set `ANUREO_WORKFLOW_HOME` to a `tempfile::TempDir` to isolate daemon state (PID file, logs, runs). Set `ANUREO_WORKFLOW_DAEMON_PORT` to an ephemeral port to avoid conflicts.
 
 ```rust
 struct E2eEnv {
@@ -701,10 +701,10 @@ impl E2eEnv {
         Self { home, port, bin }
     }
 
-    fn loom-workflow(&self, args: &[&str]) -> Command {
+    fn anureo-workflow(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(&self.bin);
-        cmd.env("LOOM_WORKFLOW_HOME", self.home.path())
-           .env("LOOM_WORKFLOW_DAEMON_PORT", self.port.to_string());
+        cmd.env("ANUREO_WORKFLOW_HOME", self.home.path())
+           .env("ANUREO_WORKFLOW_DAEMON_PORT", self.port.to_string());
         cmd.args(args);
         cmd
     }
@@ -713,18 +713,18 @@ impl E2eEnv {
 
 | ID | Test | Duration | Description |
 |---|---|---|---|
-| E2E-01 | `daemon_start_stop` | ~3s | `loom-workflow daemon --backend mock` starts, binds port, writes PID file. `loom-workflow daemon stop` shuts down, removes PID file. |
-| E2E-02 | `daemon_status` | ~3s | Start daemon → `loom-workflow daemon status` prints addr, PID, uptime. Stop → `loom-workflow daemon status` prints "not running". |
-| E2E-03 | `autostart_on_mcp_serve` | ~5s | No daemon running → `loom-workflow mcp serve` → daemon auto-starts → send MCP `initialize` via stdin → success. |
-| E2E-04 | `autostart_on_run` | ~5s | No daemon → `loom-workflow run --backend mock "simple task"` → daemon auto-starts → workflow completes → stdout has correct events. |
-| E2E-05 | `mcp_serve_proxy_roundtrip` | ~5s | Daemon already running → `loom-workflow mcp serve` → send `initialize` + `tools/list` + `execute_workflow` via stdin → all proxied correctly, response on stdout. |
-| E2E-06 | `run_pretty_output` | ~10s | `loom-workflow run --backend mock -w tests/fixtures/multi_phase.lua` → verify pretty terminal output shows phases and agents correctly. |
-| E2E-07 | `run_headless_jsonl` | ~10s | `loom-workflow run --backend mock --headless -w tests/fixtures/multi_phase.lua` → verify JSONL output: each line is valid JSON with correct `type` fields. |
-| E2E-08 | `daemon_crash_recovery` | ~10s | Start daemon → start long workflow via `loom-workflow run` (background) → kill daemon PID → workflow stops → `loom-workflow run --resume` → resumes from checkpoint. |
-| E2E-09 | `pid_file_stale_recovery` | ~5s | Write stale PID file (dead PID + valid addr) → `loom-workflow daemon status` detects stale → `loom-workflow mcp serve` clears stale file and auto-starts new daemon. |
-| E2E-10 | `concurrent_autostart` | ~5s | Two `loom-workflow mcp serve` invocations simultaneously, no daemon → one spawns daemon (wins port bind) → both connect successfully. |
-| E2E-11 | `run_then_mcp_visibility` | ~10s | `loom-workflow run --backend mock -w slow.lua` starts (background) → while running, `loom-workflow mcp serve` → `list_runs` shows the active run → `get_run_status` returns `running`. |
-| E2E-12 | `daemon_graceful_shutdown` | ~15s | Start daemon → start workflow via `loom-workflow run` → `loom-workflow daemon stop` → workflow gets cancellation signal → daemon exits after drain → PID file removed. |
+| E2E-01 | `daemon_start_stop` | ~3s | `anureo-workflow daemon --backend mock` starts, binds port, writes PID file. `anureo-workflow daemon stop` shuts down, removes PID file. |
+| E2E-02 | `daemon_status` | ~3s | Start daemon → `anureo-workflow daemon status` prints addr, PID, uptime. Stop → `anureo-workflow daemon status` prints "not running". |
+| E2E-03 | `autostart_on_mcp_serve` | ~5s | No daemon running → `anureo-workflow mcp serve` → daemon auto-starts → send MCP `initialize` via stdin → success. |
+| E2E-04 | `autostart_on_run` | ~5s | No daemon → `anureo-workflow run --backend mock "simple task"` → daemon auto-starts → workflow completes → stdout has correct events. |
+| E2E-05 | `mcp_serve_proxy_roundtrip` | ~5s | Daemon already running → `anureo-workflow mcp serve` → send `initialize` + `tools/list` + `execute_workflow` via stdin → all proxied correctly, response on stdout. |
+| E2E-06 | `run_pretty_output` | ~10s | `anureo-workflow run --backend mock -w tests/fixtures/multi_phase.lua` → verify pretty terminal output shows phases and agents correctly. |
+| E2E-07 | `run_headless_jsonl` | ~10s | `anureo-workflow run --backend mock --headless -w tests/fixtures/multi_phase.lua` → verify JSONL output: each line is valid JSON with correct `type` fields. |
+| E2E-08 | `daemon_crash_recovery` | ~10s | Start daemon → start long workflow via `anureo-workflow run` (background) → kill daemon PID → workflow stops → `anureo-workflow run --resume` → resumes from checkpoint. |
+| E2E-09 | `pid_file_stale_recovery` | ~5s | Write stale PID file (dead PID + valid addr) → `anureo-workflow daemon status` detects stale → `anureo-workflow mcp serve` clears stale file and auto-starts new daemon. |
+| E2E-10 | `concurrent_autostart` | ~5s | Two `anureo-workflow mcp serve` invocations simultaneously, no daemon → one spawns daemon (wins port bind) → both connect successfully. |
+| E2E-11 | `run_then_mcp_visibility` | ~10s | `anureo-workflow run --backend mock -w slow.lua` starts (background) → while running, `anureo-workflow mcp serve` → `list_runs` shows the active run → `get_run_status` returns `running`. |
+| E2E-12 | `daemon_graceful_shutdown` | ~15s | Start daemon → start workflow via `anureo-workflow run` → `anureo-workflow daemon stop` → workflow gets cancellation signal → daemon exits after drain → PID file removed. |
 | E2E-13 | `reconnect_after_disconnect` | ~10s | MCP client connected → kill WS connection → next MCP operation detects disconnect → reconnects (or re-autostarts) → operation succeeds. |
 
 ### 10.5 Test Fixtures

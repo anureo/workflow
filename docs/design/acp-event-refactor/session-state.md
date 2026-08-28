@@ -5,8 +5,8 @@
 ```rust
 // session_state.rs
 use agent_client_protocol::schema::SessionUpdate;
-use loom_workflow_core::contract::event::ProgressDelta;
-use loom_workflow_core::contract::ids::TokenUsage;
+use anureo_workflow_core::contract::event::ProgressDelta;
+use anureo_workflow_core::contract::ids::TokenUsage;
 
 #[derive(Default)]
 pub struct SessionState {

@@ -1,5 +1,5 @@
 --------------------------------------------
--- Goal: Produce complete source-grounded documentation for Loom Workflow
+-- Goal: Produce complete source-grounded documentation for Anureo Workflow
 -- Arch:
 --   discover ==> inspect in parallel ==> draft ==> verify ==> report
 -- Flow: repository map -> evidence[] -> complete document -> verified report
@@ -8,7 +8,7 @@
 --
 -- 参数：
 --   args.document_path 目标文档路径，默认 docs/design/complete-documentation.md
---   args.scope          文档范围，默认整个 Loom Workflow 仓库
+--   args.scope          文档范围，默认整个 Anureo Workflow 仓库
 
 meta = {
     phases = {
@@ -31,13 +31,13 @@ function main()
     budget(360000, 40)
 
     local document_path = (args and args.document_path) or "docs/design/complete-documentation.md"
-    local scope = (args and args.scope) or "整个 Loom Workflow 仓库"
+    local scope = (args and args.scope) or "整个 Anureo Workflow 仓库"
 
     phase("discover", 1)
     local discovery = agent({
         name = "documentation-discover",
-        description = "建立 Loom Workflow 仓库源码地图",
-        prompt = "你是 Loom Workflow 项目的源码勘探员。只读检查 C:\\Users\\heycj\\dev\\loom-workflow，范围是：" .. scope .. "。"
+        description = "建立 Anureo Workflow 仓库源码地图",
+        prompt = "你是 Anureo Workflow 项目的源码勘探员。只读检查 C:\\Users\\heycj\\dev\\anureo-workflow，范围是：" .. scope .. "。"
             .. "使用 rg、git status、git diff --stat、Get-Content 等工具，盘点 workspace/crates、CLI 入口、公共 facade、runtime/scheduler、storage、service、MCP/ACP、配置、测试、示例和现有文档。"
             .. "必须区分当前工作树未提交修改与基线代码。输出普通文本，包含真实相对路径、关键符号、行号、主要执行链路、外部入口、数据流和文档缺口；不要修改文件。",
     })
@@ -58,7 +58,7 @@ function main()
         return {
             name = "documentation-" .. item.name,
             description = "从 " .. item.name .. " 角度收集文档证据",
-            prompt = "请只读审查 Loom Workflow 仓库 C:\\Users\\heycj\\dev\\loom-workflow，不要修改文件。\n\n"
+            prompt = "请只读审查 Anureo Workflow 仓库 C:\\Users\\heycj\\dev\\anureo-workflow，不要修改文件。\n\n"
                 .. "源码地图：\n" .. text_of(discovery)
                 .. "\n\n审查角度：" .. item.focus
                 .. "\n\n回到真实源文件逐项核验，输出完整证据清单。每条包括：相对路径、符号/行号、实际行为、对用户或开发者的意义、容易误解的地方、建议写入文档的示例，以及是否受当前未提交修改影响。不要凭空补充源码不存在的功能。",
@@ -73,8 +73,8 @@ function main()
     phase("draft", 1)
     local draft = agent({
         name = "documentation-draft",
-        description = "编写完整的 Loom Workflow 技术文档",
-        prompt = "你是 Loom Workflow 项目的技术文档作者。根据源码地图和多角度证据，为项目编写一份完整、准确、可执行的中文技术文档。\n\n"
+        description = "编写完整的 Anureo Workflow 技术文档",
+        prompt = "你是 Anureo Workflow 项目的技术文档作者。根据源码地图和多角度证据，为项目编写一份完整、准确、可执行的中文技术文档。\n\n"
             .. "目标文件：" .. document_path .. "\n"
             .. "源码地图：\n" .. text_of(discovery) .. "\n\n"
             .. "独立证据：\n" .. table.concat(evidence, "\n\n--- EVIDENCE ---\n")
@@ -100,7 +100,7 @@ function main()
     local verification = agent({
         name = "documentation-verify",
         description = "核验完整技术文档",
-        prompt = "请审查文档 " .. document_path .. " 与当前 Loom Workflow 源码的一致性。只读，不要修改文件。\n"
+        prompt = "请审查文档 " .. document_path .. " 与当前 Anureo Workflow 源码的一致性。只读，不要修改文件。\n"
             .. "逐项检查：引用的路径/符号/行号是否存在；命令、参数、环境变量和 MCP 工具名是否准确；执行链路是否遗漏关键分支；示例是否符合当前 DSL；是否把设计文档中的未来计划误写成现状；是否混入当前未提交修改造成的错误结论。\n"
             .. "输出按 blocker/high/medium/low 分类的问题清单，并给出精确修订建议。若没有问题，明确写出 verified。",
     })

@@ -1,9 +1,9 @@
 // ============================================================================
-// Loom Workflow Dashboard API — Public Surface
+// Anureo Workflow Dashboard API — Public Surface
 // ============================================================================
 
 // Core transport
-export { LoomWorkflowWsClient } from './ws-client.js';
+export { AnureoWorkflowWsClient } from './ws-client.js';
 export type {
   WsClientConfig,
   ReconnectOptions,
@@ -22,8 +22,8 @@ export type {
 } from './run-client.js';
 
 // Unified facade
-export { LoomWorkflowClient } from './client.js';
-export type { LoomWorkflowClientConfig } from './client.js';
+export { AnureoWorkflowClient } from './client.js';
+export type { AnureoWorkflowClientConfig } from './client.js';
 
 // All protocol types and errors
 export type {
@@ -88,7 +88,7 @@ export type {
 } from './types.js';
 
 export {
-  LoomWorkflowWsError,
+  AnureoWorkflowWsError,
   McpError,
   isRunServerMessage,
   isJsonRpcResponse,

@@ -1,14 +1,14 @@
 # Tool 参考
 
-> Loom Workflow 工具系统的开发者参考：实现、注册、调用、扩展。
+> Anureo Workflow 工具系统的开发者参考：实现、注册、调用、扩展。
 
 ---
 
 ## 1. 概述
 
-Loom Workflow 的所有可调用能力（workflow 执行、结构化输出提交、agent reporting）统一为 `Tool` 抽象：
+Anureo Workflow 的所有可调用能力（workflow 执行、结构化输出提交、agent reporting）统一为 `Tool` 抽象：
 
-- **核心 trait**：`TypedTool`（`loom-workflow-core/src/tool/`），强类型 `Input`/`Output`
+- **核心 trait**：`TypedTool`（`anureo-workflow-core/src/tool/`），强类型 `Input`/`Output`
 - **执行引擎**：`ToolRegistry`，唯一注册/查找/执行入口
 - **传输层**：MCP server / future MCP client / ACP bridge
 - **横切关注点**：Middleware（scope、schema、policy、timeout、output、audit）
@@ -30,7 +30,7 @@ Loom Workflow 的所有可调用能力（workflow 执行、结构化输出提交
 ### 2.2 完整示例
 
 ```rust
-use loom_workflow_core::tool::{TypedTool, ToolScope, ToolContext, ToolError};
+use anureo_workflow_core::tool::{TypedTool, ToolScope, ToolContext, ToolError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -97,11 +97,11 @@ registry.register(EchoTool { max_repeat: 10 })?;
 
 ### 3.1 Global Scope — 工作流控制面
 
-由 `loom-workflow mcp serve` 暴露给外部 MCP client（Claude Code 等）。
+由 `anureo-workflow mcp serve` 暴露给外部 MCP client（Claude Code 等）。
 
 #### `workflow.execute`
 
-执行一个 Loom Workflow workflow。
+执行一个 Anureo Workflow workflow。
 
 ```rust
 #[derive(Debug, Deserialize)]
@@ -224,7 +224,7 @@ struct RunEvent {
 
 ### 3.2 Task Scope — 结构化输出
 
-由 `loom-workflow mcp-structured-output` 暴露给当前 task 的 agent。
+由 `anureo-workflow mcp-structured-output` 暴露给当前 task 的 agent。
 
 #### `structured_output`
 
@@ -527,7 +527,7 @@ async fn test_registry_execute() {
 
 ### 9.3 E2E 测试（经过 MCP）
 
-见 `crates/loom-workflow-cli/tests/structured_output_flow.rs` 模式——用 stdio pipe 模拟完整 MCP 会话。
+见 `crates/anureo-workflow-cli/tests/structured_output_flow.rs` 模式——用 stdio pipe 模拟完整 MCP 会话。
 
 ---
 

@@ -40,7 +40,7 @@ function Catalog() {
   return (
     <div className="min-h-screen space-y-8 bg-bg-base p-6 text-foreground sm:p-10">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Loom Workflow Web</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Anureo Workflow Web</p>
         <h1 className="mt-2 text-2xl font-semibold font-display">Component catalog</h1>
         <p className="mt-1 text-sm text-muted-foreground">Shared states used across the dashboard and run workspace.</p>
       </div>
